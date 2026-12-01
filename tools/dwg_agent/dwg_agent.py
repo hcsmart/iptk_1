@@ -11,7 +11,7 @@ IPTK MES 도면변환 프로그램 (사무실 PC 에서 실행)  — v358
 를 만들어 다시 올린다.  AI 를 쓰지 않는 규칙 기반 변환이다.
 
 쓰는 오픈소스: LibreDWG(dwg2dxf, GPL) · ezdxf(MIT) · matplotlib · shapely · CadQuery/OpenCascade(Apache/LGPL)
-설치는 setup_windows.bat 이 %TEMP%\\iptk_dwg 에 자동으로 받는다.
+설치는 setup_windows.bat 이 %LOCALAPPDATA%\\IPTK\\dwg_tools 에 자동으로 받는다. (v371: 임시 폴더는 윈도우가 정리해 파이썬이 깨졌음)
 
 실행:  python dwg_agent.py            (계속 대기하며 변환)
        python dwg_agent.py --once     (대기 중인 요청 1건만 처리하고 끝)
@@ -20,7 +20,7 @@ IPTK MES 도면변환 프로그램 (사무실 PC 에서 실행)  — v358
 import argparse, configparser, csv, io, json, math, os, re, shutil, socket, subprocess, sys, tempfile, threading, time, traceback, zipfile
 from datetime import datetime, timezone
 
-VERSION = "370"
+VERSION = "371"
 DEFAULT_BASE = "https://hcsmart.github.io/iptk_1/tools/dwg_agent"   # 자동 업데이트를 받아 올 곳 (config.ini 의 base 가 있으면 그것)
 HERE = os.path.dirname(os.path.abspath(__file__))
 PART_RE = re.compile(r"^[A-Z]\d{2}[A-Z]$")
@@ -38,7 +38,10 @@ def log(*a):
 
 
 def work_dir():
-    d = os.environ.get("IPTK_DWG_HOME") or os.path.join(tempfile.gettempdir(), "iptk_dwg")
+    d = os.environ.get("IPTK_DWG_HOME")
+    if not d:   # 옛 run_agent.bat(환경변수 없음): 새 위치에 도구가 있으면 그곳, 없으면 예전 임시 폴더
+        new = os.path.join(os.environ.get("LOCALAPPDATA") or tempfile.gettempdir(), "IPTK", "dwg_tools")
+        d = new if os.path.isdir(os.path.join(new, "libredwg")) else os.path.join(tempfile.gettempdir(), "iptk_dwg")
     os.makedirs(d, exist_ok=True)
     return d
 
