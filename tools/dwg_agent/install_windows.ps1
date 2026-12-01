@@ -2,7 +2,7 @@
 # 웹 [도면변환] 화면의 [이 PC 를 변환 PC 로] 버튼이 내려 준 설치 파일이 이 스크립트를 받아 실행한다.
 #   1) 변환 프로그램 파일을 %LOCALAPPDATA%\IPTK\dwg_agent 에 받기
 #   2) MES 아이디/비밀번호 확인 후 config.ini 만들기 (비밀번호는 이 PC 에만 저장)
-#   3) setup_windows.bat 실행 — 파이썬·ezdxf·CadQuery 등을 %TEMP%\iptk_dwg 에 설치
+#   3) setup_windows.bat 실행 — 파이썬·ezdxf·CadQuery 등을 %LOCALAPPDATA%\IPTK\dwg_tools 에 설치 (v378: 임시 폴더 → 지워지지 않는 폴더)
 #   4) 윈도우 시작 때 자동 실행 등록 + 지금 바로 실행
 param([string]$User = "")
 $ErrorActionPreference = 'Stop'

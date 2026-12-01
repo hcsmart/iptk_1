@@ -3,20 +3,40 @@ chcp 65001 >nul
 setlocal
 rem ===== IPTK MES 도면변환 프로그램 실행 =====
 rem  창을 켜 두면 웹 [도면변환] 화면에서 올린 DWG 를 가져와 변환합니다. 끝내려면 창을 닫으세요.
-set "H=%TEMP%\iptk_dwg"
+rem  v378: 변환 도구 위치 = %LOCALAPPDATA%\IPTK\dwg_tools (임시 폴더는 윈도우가 정리해 파이썬이 깨지곤 했음)
+set "H=%LOCALAPPDATA%\IPTK\dwg_tools"
+set "IPTK_DWG_HOME=%H%"
 set "PYTHONIOENCODING=utf-8"
+set "PYTHONHOME="
+set "PYTHONPATH="
+set "PY=%H%\venv\Scripts\python.exe"
 title IPTK 도면변환
 if not exist "%~dp0config.ini" (
   echo config.ini 가 없습니다. config.sample.ini 를 복사해 config.ini 로 이름을 바꾸고 아이디/비밀번호를 적으세요.
   pause
   exit /b 1
 )
-rem 임시 폴더가 정리돼 도구가 지워졌으면 다시 받는다
-if not exist "%H%\venv\Scripts\python.exe" call "%~dp0setup_windows.bat"
-if not exist "%H%\libredwg\dwg2dxf.exe" call "%~dp0setup_windows.bat"
+set /a BAD=0
+:check
+rem 도구가 없거나(처음·폴더 이사) 파이썬이 깨졌으면 다시 받는다
+if not exist "%PY%" goto setup
+if not exist "%H%\libredwg\dwg2dxf.exe" goto setup
+"%PY%" -c "import encodings, ezdxf, requests" >nul 2>&1
+if errorlevel 1 goto setup
+goto loop
+:setup
+set /a BAD+=1
+if %BAD% GTR 2 (
+  echo 변환 도구를 준비하지 못했습니다. 인터넷 연결을 확인한 뒤 이 창을 닫고 다시 실행하세요.
+  pause
+  exit /b 1
+)
+call "%~dp0setup_windows.bat"
+goto check
 :loop
-"%H%\venv\Scripts\python.exe" "%~dp0dwg_agent.py" %*
+"%PY%" "%~dp0dwg_agent.py" %*
 echo.
 echo 프로그램이 멈췄습니다. 10초 뒤 다시 시작합니다. (끝내려면 창을 닫으세요)
 timeout /t 10 >nul
-goto loop
+set /a BAD=0
+goto check

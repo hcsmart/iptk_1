@@ -32,7 +32,7 @@ AI 를 쓰지 않는 규칙 기반 변환입니다.
 2. config.sample.ini 를 복사해 config.ini 로 이름을 바꾸고 user / password 를 적습니다.
    - MES 로그인 이름과 비밀번호. 도면변환 전용 계정을 하나 만들어 쓰기를 권합니다.
 3. setup_windows.bat 을 더블클릭합니다. (인터넷 필요, 처음 5~10분)
-   모든 파일은 임시 폴더 %TEMP%\iptk_dwg 에만 받습니다:
+   모든 파일은 %LOCALAPPDATA%\IPTK\dwg_tools 폴더에만 받습니다:
      uv(파이썬 관리), Python 3.12, ezdxf, matplotlib, shapely, CadQuery, LibreDWG
 
 매일 — 실행
@@ -52,7 +52,7 @@ LibreDWG(오픈소스)가 못 읽는 DWG 는, 무료 ODA File Converter 가 설�
 
 서버 없이 파일만 시험
 ---------------------
-%TEMP%\iptk_dwg\venv\Scripts\python.exe dwg_agent.py --file 도면.dwg --job 26ILA054A --out 결과폴더
+%LOCALAPPDATA%\IPTK\dwg_tools\venv\Scripts\python.exe dwg_agent.py --file 도면.dwg --job 26ILA054A --out 결과폴더
 
 사용한 오픈소스
 ---------------
