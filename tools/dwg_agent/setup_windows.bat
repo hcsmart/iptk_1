@@ -68,6 +68,6 @@ echo.
 echo 설치 중 문제가 생겼습니다. 인터넷 연결을 확인하고 다시 실행하세요.
 echo (회사 방화벽이 github.com / pypi.org 를 막으면 IT 담당자에게 허용을 요청하세요)
 echo 계속 안 되면 폴더 %H% 를 지운 뒤 다시 실행해 보세요.
-pause
+if not defined IPTK_HIDDEN pause
 endlocal
 exit /b 1
