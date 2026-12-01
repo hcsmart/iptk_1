@@ -211,7 +211,7 @@ setInterval(()=>{if(document.visibilityState==='visible'&&online())agentState()}
 waitDB().then(load);
 window.MES={search:load,setMessage:msg};
 </script>
-<script src="mes_ctx.js?v=306">
+<script>
 /* v377: [PDF zip] → 원재료 / 구매품(표준품) PartList 에 바로 등록 (zip 을 내려받아 다시 올리던 수고를 없앰) 또는 내려받기.
    서버의 PDF zip 을 받아 풀고, 파일 이름 앞의 금형번호(B17A_BUTTON_DIE_A3.pdf → B17A)가 고른 PartList 에 있으면 도면대장(drawings)에 연결 — PartList 일괄등록과 같은 규칙 */
 (function(){
@@ -315,4 +315,5 @@ const css=document.createElement('style');css.textContent=`
 `;document.head.appendChild(css);
 })();
 </script>
+<script src="mes_ctx.js?v=306"></script>
 </body></html>
