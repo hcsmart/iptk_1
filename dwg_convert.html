@@ -114,7 +114,7 @@ async function load(){
 }
 function render(){
  body.innerHTML=ROWS.length?ROWS.map(r=>{
-  const s=r.summary||{},dl=r.status==='done'?`<button class="btn" onclick="dl('${esc(r.pdf_path)}')">⬇ PDF zip</button> <button class="btn" onclick="dl('${esc(r.cad_path)}')">⬇ 가공용 zip</button> <button class="btn" onclick="tog(${r.id})">${OPEN.has(r.id)?'▲':'▼'} 확인목록</button>`
+  const s=r.summary||{},dl=r.status==='done'?`<button class="btn" title="PartList 에 바로 등록하거나 zip 으로 내려받기" onclick="pdfPop(${r.id})">⬇ PDF zip</button> <button class="btn" onclick="dl('${esc(r.cad_path)}')">⬇ 가공용 zip</button> <button class="btn" onclick="tog(${r.id})">${OPEN.has(r.id)?'▲':'▼'} 확인목록</button>`
    :r.status==='waiting'?`<button class="btn" onclick="cancelJob(${r.id})">취소</button>`
    :DELOK.has(r.status)&&r.status!=='done'?`<button class="btn del" title="목록에서 삭제" onclick="delJob(${r.id})">🗑 삭제</button>`:'';
   const det=OPEN.has(r.id)&&s.rows?`<tr class="det"><td colspan="9"><table class="rows"><thead><tr><th>부품</th><th>품명</th><th>용지</th><th>결과</th><th>두께</th><th>윗면 가로</th><th>윗면 세로</th><th>구멍</th><th>주의</th></tr></thead><tbody>${
@@ -210,5 +210,108 @@ setInterval(()=>{if(document.visibilityState==='visible'&&online())agentState()}
 waitDB().then(load);
 window.MES={search:load,setMessage:msg};
 </script>
-<script src="mes_ctx.js?v=306"></script>
+<script src="mes_ctx.js?v=306">
+/* v377: [PDF zip] → 원재료 / 구매품(표준품) PartList 에 바로 등록 (zip 을 내려받아 다시 올리던 수고를 없앰) 또는 내려받기.
+   서버의 PDF zip 을 받아 풀고, 파일 이름 앞의 금형번호(B17A_BUTTON_DIE_A3.pdf → B17A)가 고른 PartList 에 있으면 도면대장(drawings)에 연결 — PartList 일괄등록과 같은 규칙 */
+(function(){
+const PL={mat:{t:'partlist_materials',n:'원재료',scr:'PartList 등록(원재료)'},pur:{t:'partlist_purchases',n:'구매품(표준품)',scr:'PartList 등록(구매품)'}};
+const PART_RE=/^[A-Z]\d{2}[A-Z]$/;
+const stemOf=n=>String(n||'').split(/[\\/]/).pop().replace(/\.pdf$/i,'');
+const partOf=st=>{const p=st.split('_')[0].toUpperCase();return PART_RE.test(p)?p:''};
+const sheetOf=st=>{const m=/_A[0-4]_(\d+)$/i.exec(st);return m?Number(m[1]):1};
+const nameOf=st=>st.split('_').slice(1).filter(w=>!/^A[0-4]$/i.test(w)&&!/^\d+$/.test(w)).join(' ');
+const ASCII=s=>String(s||'').replace(/[^A-Za-z0-9_.-]+/g,'_').replace(/^_+|_+$/g,'')||'dwg';
+const kb=n=>(n/1024).toFixed(0)+'KB';
+const lib=(src,test)=>test()?Promise.resolve():new Promise((ok,ng)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>ng(new Error('ZIP 모듈을 불러오지 못했습니다 (인터넷 연결 확인)'));document.head.appendChild(e)});
+let CUR=null,PLAN=[],KIND='',PN=new Map(),RUNNING=false,FILES=null,FILES_ID=0;
+function box(){let w=document.getElementById('pzPop');
+ if(!w){w=document.createElement('div');w.id='pzPop';w.innerHTML='<div class="pzbox"><div class="pzh"><span id="pzTitle"></span><button type="button" class="x" onclick="pzClose()">×</button></div><div class="pzb" id="pzBody"></div><div class="pzf"><span id="pzMsg"></span><span id="pzBtns"></span><button type="button" class="btn" onclick="pzClose()">닫기</button></div></div>';document.body.appendChild(w)}
+ w.classList.add('on');return w}
+const say=t=>{const e=document.getElementById('pzMsg');if(e)e.textContent=t||''};
+window.pzClose=function(){if(RUNNING&&!confirm('올리는 중입니다. 창을 닫아도 계속 올라갑니다. 닫을까요?'))return;const w=document.getElementById('pzPop');if(w)w.classList.remove('on')};
+window.pdfPop=function(id){
+ const r=ROWS.find(x=>x.id===id);if(!r||!r.pdf_path)return;CUR=r;box();
+ document.getElementById('pzTitle').textContent=`📄 PDF zip — ${r.job_no} (${r.id}번)`;
+ document.getElementById('pzBtns').innerHTML='';say('');
+ document.getElementById('pzBody').innerHTML=`<div class="pzsum">제번 <b>${esc(r.job_no)}</b> 의 부품별 도면 PDF 묶음입니다. 어디에 쓸지 고르세요.</div>
+  <div class="pzpick">
+   <button type="button" class="btn big" onclick="pzPick('mat')">▤ 원재료 PartList 에 등록<small>${esc(r.job_no)} 원재료 목록의 금형번호에 도면 PDF 연결</small></button>
+   <button type="button" class="btn big" onclick="pzPick('pur')">▤ 구매품(표준품) PartList 에 등록<small>${esc(r.job_no)} 구매품 목록의 금형번호에 도면 PDF 연결</small></button>
+   <button type="button" class="btn big" onclick="dl('${esc(r.pdf_path)}')">⬇ zip 파일로 내려받기<small>PC 에 저장 (예전 방식)</small></button>
+  </div>
+  <div class="pzsum" style="color:#6b7a87">파일 이름 앞의 금형번호(예: B17A_BUTTON_DIE_A3.pdf → B17A)로 자동 연결됩니다. 등록 전에 연결될 목록을 한 번 보여 드립니다.</div>`;
+};
+window.pzPick=async function(kind){
+ const r=CUR,k=PL[kind];if(!r||!k||RUNNING)return;KIND=kind;
+ const body=document.getElementById('pzBody');
+ try{
+  body.innerHTML=`<div class="pzsum">${esc(k.n)} PartList 를 확인하는 중…</div>`;
+  const list=await MESDB.table(k.t).select(`select=part_no,part_name&job_no=eq.${encodeURIComponent(r.job_no)}`,{fresh:true})||[];
+  PN=new Map(list.map(x=>[String(x.part_no||'').toUpperCase(),x.part_name||'']));PN.delete('');
+  if(!PN.size){body.innerHTML=`<div class="pzsum"><b class="out">${esc(r.job_no)} 의 ${esc(k.n)} PartList 가 비어 있습니다.</b><br>먼저 「${esc(k.scr)}」 화면에서 목록을 등록한 뒤 다시 눌러 주세요.</div>`;
+   document.getElementById('pzBtns').innerHTML=`<button type="button" class="btn" onclick="pzGo()">「${esc(k.scr)}」 열기</button>`;return}
+  if(!FILES||FILES_ID!==r.id){
+   body.innerHTML=`<div class="pzsum">서버에서 PDF zip 을 받아 푸는 중… (파일이 크면 조금 걸립니다)</div>`;
+   await lib('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',()=>window.JSZip);
+   const u=await MESDB.signedUrl('sb:'+r.pdf_path,900),res=await fetch(u);if(!res.ok)throw new Error('zip 받기 실패 ('+res.status+')');
+   const z=await JSZip.loadAsync(await res.blob()),fs=[];
+   for(const e of Object.values(z.files)){if(e.dir||!/\.pdf$/i.test(e.name)||/(^|\/)(__MACOSX|\.)/.test(e.name))continue;
+    fs.push(new File([await e.async('blob')],e.name.split('/').pop(),{type:'application/pdf'}))}
+   FILES=fs;FILES_ID=r.id}
+  if(!FILES.length){body.innerHTML='<div class="pzsum"><b class="out">zip 안에 PDF 가 없습니다.</b></div>';return}
+  const old=new Set(((await MESDB.table('drawings').select(`select=drawing_no&job_no=eq.${encodeURIComponent(r.job_no)}`,{fresh:true}))||[]).map(x=>x.drawing_no));
+  PLAN=FILES.map(f=>{const st=stemOf(f.name),pn=partOf(st);return {f,st,pn,sheet:sheetOf(st),name:nameOf(st),inList:!!pn&&PN.has(pn),dno:r.job_no+'-'+st,old:old.has(r.job_no+'-'+st),big:f.size>20*1024*1024}})
+   .sort((a,b)=>(b.inList-a.inList)||a.st.localeCompare(b.st));
+  const nIn=PLAN.filter(x=>x.inList).length,nOut=PLAN.length-nIn,cov=new Set(PLAN.filter(x=>x.inList).map(x=>x.pn)),miss=[...PN.keys()].filter(p=>!cov.has(p));
+  body.innerHTML=`<div class="pzsum"><b>${esc(r.job_no)}</b> · <b>${esc(k.n)}</b> PartList — PDF <b>${PLAN.length}</b>개 중 목록의 금형번호와 맞음 <b class="ok">${nIn}</b>개 (금형번호 ${cov.size}/${PN.size}개)${nOut?` · 이 목록에 없음 <b class="out">${nOut}</b>개`:''}${miss.length?`<br><span class="out">PDF 없는 금형번호 ${miss.length}개: ${esc(miss.join(', '))}</span>`:''}</div>
+   <label class="pzopt"><input type="checkbox" id="pzAll"> 이 목록에 없는 파일(조립도·다른 목록의 부품 등)도 도면대장에 함께 등록 <small>(도면관리 화면에서 볼 수 있음)</small></label>
+   <div class="pztbl"><table><thead><tr><th style="width:36px">No</th><th>파일 이름</th><th style="width:80px">금형번호</th><th style="width:48px">장</th><th style="width:70px">크기</th><th style="width:150px">상태</th></tr></thead><tbody>${
+    PLAN.map((x,i)=>`<tr class="${x.inList?'':'o'}"><td class="c">${i+1}</td><td>${esc(x.f.name)}</td><td class="c">${esc(x.pn||'-')}</td><td class="c">${x.sheet}</td><td class="c">${kb(x.f.size)}</td><td class="c" id="pzSt${i}">${x.big?'<span class="out">20MB 초과 — 건너뜀</span>':x.inList?(x.old?'다시 올림(덮어씀)':'연결'):'<span class="out">목록에 없음</span>'}</td></tr>`).join('')
+   }</tbody></table></div>`;
+  document.getElementById('pzBtns').innerHTML=`<button type="button" class="btn" onclick="pdfPop(${r.id})">◀ 다시 고르기</button><button type="button" class="btn primary" id="pzRunBtn" onclick="pzRun()" ${nIn?'':'disabled'}>⇪ ${esc(k.n)} PartList 에 등록</button>`;
+  say(nIn?`연결될 PDF ${nIn}개를 확인하고 [⇪ 등록] 을 누르세요.`:'이 목록의 금형번호와 맞는 PDF 가 없습니다.');
+ }catch(e){body.innerHTML=`<div class="pzsum"><b class="out">실패: ${esc(String(e.message||e).slice(0,160))}</b></div>`}
+};
+window.pzGo=function(){const k=PL[KIND];try{(window.parent.openByName||window.openByName)(k.scr)}catch(e){}};
+window.pzRun=async function(){
+ const r=CUR,k=PL[KIND];if(RUNNING||!r||!k)return;
+ const all=document.getElementById('pzAll').checked,todo=PLAN.map((x,i)=>({...x,i})).filter(x=>!x.big&&(x.inList||all));
+ if(!todo.length)return say('올릴 파일이 없습니다.');
+ RUNNING=true;document.getElementById('pzBtns').querySelectorAll('button').forEach(b=>b.disabled=true);
+ const by=me()||null,dt=new Date().toISOString().slice(0,10),rows=[];let ok=0,ng=0,err='';
+ const flush=async()=>{if(!rows.length)return;const b=rows.splice(0);await MESDB.table('drawings').upsert(b,'drawing_no')};
+ for(let n=0;n<todo.length;n++){const x=todo[n],st=document.getElementById('pzSt'+x.i);
+  say(`올리는 중… ${n+1} / ${todo.length}  (${x.f.name})`);if(st)st.textContent='올리는 중…';
+  try{
+   const ref=await MESDB.drawingUpload(x.f,{job:r.job_no,part:x.pn||'',dno:ASCII(x.st)});
+   rows.push({drawing_no:x.dno,drawing_name:x.st,job_no:r.job_no,part_no:x.pn||null,part_name:PN.get(x.pn)||x.name||null,rev_date:dt,owner:by,drawing_status:'유효',file_url:ref,
+    remark:`도면변환 PDF → ${k.n} PartList 등록`+(x.sheet>1?` (${x.sheet}장째)`:''),updated_at:new Date().toISOString()});
+   if(rows.length>=10)await flush();
+   ok++;if(st)st.innerHTML='<span class="ok">✔ 완료</span>';
+  }catch(e){ng++;if(st){st.innerHTML='<span class="out">✕ 실패</span>';st.title=String(e.message||e)}}
+ }
+ try{await flush()}catch(e){ng+=rows.length;err='도면대장 기록 실패: '+String(e.message||e).slice(0,120)}
+ RUNNING=false;try{MESDB.notify&&MESDB.notify(['drawings'])}catch(e){}
+ const t=err||`도면 PDF ${ok}개를 ${k.n} PartList 에 등록했습니다.${ng?` · 실패 ${ng}개 (상태 칸에 마우스를 올리면 이유)`:''}`;
+ say(t);msg(t);
+ document.getElementById('pzBtns').innerHTML=`<button type="button" class="btn" onclick="pdfPop(${r.id})">◀ 다른 목록에도 등록</button><button type="button" class="btn primary" onclick="pzGo()">「${esc(k.scr)}」 열기</button>`;
+};
+const css=document.createElement('style');css.textContent=`
+#pzPop{position:fixed;inset:0;z-index:9400;background:rgba(30,40,50,.45);display:none;align-items:center;justify-content:center}#pzPop.on{display:flex}
+#pzPop .pzbox{width:min(860px,96vw);max-height:90vh;display:flex;flex-direction:column;background:#fff;border:1px solid #5f7080;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+#pzPop .pzh{height:32px;display:flex;align-items:center;padding:0 6px 0 12px;font-weight:700;color:#fff;background:linear-gradient(#5f7f9f,#3f5f7d)}
+#pzPop .pzh .x{margin-left:auto;width:26px;height:22px;border:1px solid #b04a4a;background:#c9484a;color:#fff;cursor:pointer}
+#pzPop .pzb{flex:1;min-height:0;display:flex;flex-direction:column;padding:12px;gap:10px}
+#pzPop .pzsum{line-height:1.7;white-space:normal}#pzPop .ok{color:#2e7d32}#pzPop .out{color:#b26a00}
+#pzPop .pzpick{display:flex;gap:10px;flex-wrap:wrap}
+#pzPop .btn.big{flex:1 1 220px;height:auto;min-height:64px;padding:10px 12px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;font-size:13.5px;font-weight:700;text-align:left;white-space:normal}
+#pzPop .btn.big small{font-weight:400;color:#6b7a87;font-size:11.5px}
+#pzPop .pzopt{display:flex;gap:5px;align-items:center;white-space:normal}#pzPop .pzopt small{color:#7c8993}
+#pzPop .pztbl{flex:1;min-height:120px;overflow:auto;border:1px solid #c5d0d8}
+#pzPop table{min-width:0;width:100%}#pzPop th,#pzPop td{height:24px}#pzPop tr.o td{color:#8b98a3}
+#pzPop .pzf{display:flex;gap:6px;align-items:center;padding:8px 10px;border-top:1px solid #d5dde3;background:#f6f8fa}
+#pzPop .pzf #pzMsg{flex:1;color:#1d5da3;font-weight:700;white-space:normal}#pzPop .pzf #pzBtns{display:flex;gap:6px}
+`;document.head.appendChild(css);
+})();
+</script>
 </body></html>
