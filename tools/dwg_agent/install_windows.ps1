@@ -21,7 +21,7 @@ try {
 
   Step 1 "변환 프로그램 받는 중..."
   New-Item -ItemType Directory -Force -Path $App | Out-Null
-  foreach ($f in @('dwg_agent.py', 'requirements.txt', 'setup_windows.bat', 'run_agent.bat', 'config.sample.ini', '사용안내.txt')) {
+  foreach ($f in @('dwg_agent.py', 'requirements.txt', 'setup_windows.bat', 'run_agent.bat', 'run_hidden.vbs', 'stop_agent.bat', 'config.sample.ini', '사용안내.txt')) {
     $u = "$Base/" + [uri]::EscapeDataString($f) + "?t=" + [DateTime]::Now.Ticks
     Invoke-WebRequest -UseBasicParsing -Uri $u -OutFile (Join-Path $App $f)
   }
@@ -58,11 +58,18 @@ try {
   Step 4 "윈도우 시작 때 자동 실행 등록 · 지금 실행"
   $W = New-Object -ComObject WScript.Shell
   $lnk = $W.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Startup')) 'IPTK 도면변환.lnk'))
-  $lnk.TargetPath = Join-Path $App 'run_agent.bat'
+  # v379: 검은 창 없이 뒤에서 실행 (wscript 가 run_hidden.vbs → run_agent.bat 을 숨김 창으로)
+  $ws = Join-Path $env:WINDIR 'System32\wscript.exe'
+  $lnk.TargetPath = $ws
+  $lnk.Arguments = '"' + (Join-Path $App 'run_hidden.vbs') + '"'
   $lnk.WorkingDirectory = $App
-  $lnk.WindowStyle = 7
-  $lnk.Description = 'IPTK MES 도면변환 프로그램'
+  $lnk.Description = 'IPTK MES 도면변환 프로그램 (창 없이 실행)'
   $lnk.Save()
+  # 시작 메뉴에 켜기 / 끄기 바로가기
+  $sm = Join-Path ([Environment]::GetFolderPath('Programs')) 'IPTK 도면변환'
+  New-Item -ItemType Directory -Force -Path $sm | Out-Null
+  $l2 = $W.CreateShortcut((Join-Path $sm 'IPTK 도면변환 켜기.lnk')); $l2.TargetPath = $ws; $l2.Arguments = $lnk.Arguments; $l2.WorkingDirectory = $App; $l2.Save()
+  $l3 = $W.CreateShortcut((Join-Path $sm 'IPTK 도면변환 끄기.lnk')); $l3.TargetPath = Join-Path $App 'stop_agent.bat'; $l3.WorkingDirectory = $App; $l3.Save()
   # 절전 모드면 프로그램도 멈춰 '변환 PC 꺼짐' 이 된다 → 전원 연결 시 절전 안 함 (물어보고)
   $ans = Read-Host "이 PC 가 절전 모드로 들어가면 변환이 멈춥니다. 전원 연결 시 절전 모드를 끌까요? (Y/n)"
   if ($ans -notmatch '^[nN]') {
@@ -72,12 +79,13 @@ try {
   }
   # 이전에 켜 둔 변환 프로그램(창 + 파이썬)이 있으면 끄고 새로 켠다 — 두 개가 같이 돌지 않게
   Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -and ($_.CommandLine -like "*$App\run_agent.bat*" -or $_.CommandLine -like "*$App\dwg_agent.py*") } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-  Start-Process -FilePath (Join-Path $App 'run_agent.bat') -WorkingDirectory $App -WindowStyle Minimized
+  Start-Process -FilePath $ws -ArgumentList ('"' + (Join-Path $App 'run_hidden.vbs') + '"') -WorkingDirectory $App
 
   Write-Host ""
   Write-Host "==== 설치 완료 ====" -ForegroundColor Green
   Write-Host "이 PC 가 변환 PC 가 되었습니다. 웹 [도면변환] 화면 오른쪽 위가 '변환 PC 연결됨' 으로 바뀝니다 (30초 안)."
-  Write-Host "작업표시줄의 'IPTK 도면변환' 창은 끄지 마세요. (윈도우를 켜면 자동으로 다시 실행되고, 새 버전은 자동으로 받습니다)"
+  Write-Host "변환 프로그램은 이제 창 없이 뒤에서 돌아갑니다. (윈도우를 켜면 자동으로 실행되고, 새 버전은 자동으로 받습니다)"
+  Write-Host "끄려면: 시작 메뉴 > 'IPTK 도면변환 끄기'   다시 켜려면: 'IPTK 도면변환 켜기'"
 } catch {
   Write-Host ""
   Write-Host "설치 중 문제: $($_.Exception.Message)" -ForegroundColor Red
