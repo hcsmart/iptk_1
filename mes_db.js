@@ -346,6 +346,14 @@ MESDB.drawingUpload=async function(file,o){
   if(!r.ok)throw new Error((await r.text()).slice(0,140));
   return 'sb:'+path;
 };
+/* v376: 도면 저장소(mes-drawing) 파일 지우기 — 도면변환 기록을 지울 때 올린 DXF·결과 zip 도 함께. → true(지움)/false */
+MESDB.drwDelete=async function(paths){
+  const ps=(paths||[]).map(p=>String(p||'').trim().replace(/^sb:/i,'')).filter(Boolean);if(!ps.length)return true;
+  const tok=sbToken();if(!tok)return false;
+  try{const r=await fetch(CFG.url+'/storage/v1/object/'+DRW_BUCKET,{method:'DELETE',
+    headers:{'apikey':CFG.key,'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({prefixes:ps})});return r.ok}
+  catch(e){return false}
+};
 MESDB.signedUrl=async function(ref,sec){
   const path=String(ref||'').trim().replace(/^sb:/i,'');
   if(!path)throw new Error('도면 경로가 비어 있습니다.');
