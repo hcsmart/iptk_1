@@ -195,7 +195,7 @@ function build(plan,pl,lines,res,meta,exps){
  res.forEach(r=>{
   const p=r.part_no||'';const c=stepCode(r.machining_process_code||r.process_code);
   const wt=r.work_type||'가공';
-  if(wt==='설계'||!p||p==='★'||!c){   /* v196: 부품에 딸리지 않는 실적 → 금형 공통비 */
+  if(wt==='설계'||wt==='조립'||!p||p==='★'||!c){   /* v196: 부품에 딸리지 않는 실적 → 금형 공통비 · v381: 조립은 부품별이 아니라 제번별 금액 */
    const g=wt==='설계'?COMMON.din:wt==='조립'?COMMON.asm:wt==='검사'?COMMON.insp:COMMON.etc;
    g.min+=N(r.work_minutes);g.amt+=LABOR(r);g.n++;return}const x=at(r.job_no,p);
   const q=x.proc[c]||(x.proc[c]={min:0,cost:0,out:0,wait:0,dOut:'',dIn:'',st:''});
@@ -221,6 +221,8 @@ function build(plan,pl,lines,res,meta,exps){
  const set=new Set();
  ROWS.forEach(x=>{x.steps.forEach(c=>set.add(c));Object.keys(x.proc).forEach(c=>set.add(c))});
  COLS=[...set].sort((a,b)=>String(pn(a)).localeCompare(String(pn(b)),'ko',{numeric:true})||String(a).localeCompare(String(b)));   /* v196: 공정 열은 공정명 가나다순 */
+ /* v381: 조립 공정 열은 금액이 없으면 숨김 (조립은 제번별로 금형 공통비에) */
+ COLS=COLS.filter(c=>!/랩핑|래핑|조립/.test(String(pn(c)||''))||ROWS.some(x=>{const q=x.proc[c];return q&&(q.out||q.cost||q.wait||q.min)}));
 }
 
 /* v196: 더블클릭 → 근거 자료가 있는 화면으로 이동 (mes_go.js)
@@ -328,7 +330,7 @@ function render(){
    const items=[['dex','외주설계',`입고확정 ${F(C.dex.amt)||0}원`+(C.dex.wait?` · 미확정 ${F(C.dex.wait)}원`:'')+(C.dex.n?` · ${C.dex.n}건`:''),C.dex.amt],
     ['sex','SET외주',`입고확정 ${F(C.sex.amt)||0}원`+(C.sex.wait?` · 미확정 ${F(C.sex.wait)}원`:'')+(C.sex.n?` · ${C.sex.n}건`:''),C.sex.amt],
     ['din','사내설계',C.din.n?`설계실적 ${hh(C.din.min)} · ${C.din.n}건`:'설계실적 없음',C.din.amt],
-    ['asm','조립 (금형 전체)',C.asm.n?`부품에 매지 않은 조립 ${hh(C.asm.min)} · ${C.asm.n}건`:'없음',C.asm.amt],
+    ['asm','조립 (제번별)',C.asm.n?`조립실적 ${hh(C.asm.min)} · ${C.asm.n}건 — 부품별로 나누지 않고 제번 합계`:'없음',C.asm.amt],
     ['insp','검사 (금형 전체)',C.insp.n?`부품에 매지 않은 검사 ${hh(C.insp.min)} · ${C.insp.n}건`:'없음',C.insp.amt],
     ['exp','경비',C.exp.n?`경비 ${C.exp.n}건`:'경비 없음',C.exp.amt]];
    if(C.etc.n)items.push(['etc','기타 (부품 미지정)',`품번 없이 들어온 발주·실적 ${C.etc.n}건`+(C.etc.min?` · 사내 ${hh(C.etc.min)}`:''),C.etc.amt]);
@@ -385,7 +387,7 @@ function csv(){
    ...COLS.flatMap(c=>{const q=x.proc[c];return q?[q.min?(q.min/60).toFixed(1):'',Math.round(q.out+q.cost)||'']:['','']}),
    Math.round(x.procTot)||'',Math.round(x.total)||'']);
   if(COMMON){const w=h.length,row=(l,a)=>{const r=Array(w).fill('');r[0]=l;r[w-1]=Math.round(a)||0;return r};
-   rows.push(Array(w).fill(''),row('금형 공통비 · 외주설계',COMMON.dex.amt),row('금형 공통비 · SET외주',COMMON.sex.amt),row('금형 공통비 · 사내설계',COMMON.din.amt),row('금형 공통비 · 조립(금형 전체)',COMMON.asm.amt),
+   rows.push(Array(w).fill(''),row('금형 공통비 · 외주설계',COMMON.dex.amt),row('금형 공통비 · SET외주',COMMON.sex.amt),row('금형 공통비 · 사내설계',COMMON.din.amt),row('금형 공통비 · 조립(제번별)',COMMON.asm.amt),
     row('금형 공통비 · 검사(금형 전체)',COMMON.insp.amt),row('금형 공통비 · 경비',COMMON.exp.amt),...(COMMON.etc.n?[row('금형 공통비 · 기타(부품 미지정)',COMMON.etc.amt)]:[]),
     row('금형 총원가',v.reduce((a,x)=>a+N(x.total),0)+COMMON.total));
    {const t=tgtCalc(v.reduce((a,x)=>a+N(x.total),0)+COMMON.total);if(t)   /* v345: 목표 대비 (관리비 실적 포함) */
