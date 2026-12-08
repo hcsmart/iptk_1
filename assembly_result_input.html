@@ -56,7 +56,7 @@ tr.all td{background:#fff9ea;font-weight:700}tr.all td.asm{background:#f3e3b8}tr
  <div class="panes">
   <div class="pane"><div class="ph">제번리스트</div><div class="pb"><table><thead><tr><th style="width:110px">제번</th><th>품번</th><th style="width:84px">조립완료예정</th><th style="width:84px">T/O 예정</th><th style="width:60px">누적 h</th><th style="width:84px">조립비</th><th style="width:44px">검사</th></tr></thead><tbody id="jobBody"></tbody></table></div></div>
   <div class="pane"><div class="ph">제번별 조립실적 <span class="lg"><i style="background:#efe0bf"></i>미등록 <i style="background:#cbb894"></i>실적 있음(누적 시간·조립비)</span></div>
-   <div class="pb"><table><thead><tr><th style="width:120px">제번</th><th>품번 · 품명</th><th style="width:240px" id="thProc">랩핑,조립</th><th style="width:150px">최근 작업</th></tr></thead><tbody id="partBody"></tbody></table></div></div>
+   <div class="pb"><table><thead><tr><th style="width:120px">제번</th><th>품번 · 품명</th><th style="width:240px" id="thProc">조립</th><th style="width:150px">최근 작업</th></tr></thead><tbody id="partBody"></tbody></table></div></div>
  </div>
  <footer class="foot"><button class="btn go" onclick="completeAssembly()">▣ 조립 완료</button><button class="btn" onclick="inspectionSheet()">검사시트 작성/수정</button><button class="btn" onclick="exportCsv()">▤ EXCEL</button><button class="btn" onclick="window.parent?.closeActive?.()">⊠ 닫기</button><span class="msg" id="message">제번을 선택하면 제번별 조립실적이 조회됩니다.</span></footer>
 </div>
@@ -66,7 +66,7 @@ tr.all td{background:#fff9ea;font-weight:700}tr.all td.asm{background:#f3e3b8}tr
 <script src="mes_sample.js?v=169"></script><script src="mes_scene.js?v=92"></script><script src="mes_demo.js?v=92"></script><script src="mes_db.js?v=171"></script>
 <script>
 /* ── v169 조립실적등록 — 사내외가공 발주와 같은 격자 구조 ─────────────────────
- * v381: 행 = 선택 제번 한 줄 (조립 금액은 부품별이 아니라 제번별), 칸 = 랩핑,조립 한 공정.
+ * v381: 행 = 선택 제번 한 줄 (조립 금액은 부품별이 아니라 제번별), 칸 = 조립 한 공정.
  * 칸 우클릭 → 실적 창(작업일·작업자·인원·시간·단가) → design_results(work_type=조립) 에 한 줄씩 누적.
  * 체크한 부품이 있으면 같은 실적을 함께 등록(시간을 나누거나 같은 시간). 조립비 = 분/60 × 인원 × 단가. */
 const $=id=>document.getElementById(id);
@@ -79,7 +79,7 @@ const msg=t=>{$('message').textContent=t};
 const online=()=>!!(window.MESDB&&MESDB.online);
 const ALL='★';                           /* 「금형 전체」 행의 part 키 */
 /* 작업 종류 설정 — 검사실적등록은 이 블록만 다르다 */
-const WORK={type:'조립',cost:'조립비',src:'조립실적등록',procRe:/랩핑|래핑/,procRe2:/조립/,def:{code:'AS',name:'랩핑,조립'},rateKeys:['COM','ASM'],allName:'제번 전체 조립 (랩핑·조립·합형·T/O)'};
+const WORK={type:'조립',cost:'조립비',src:'조립실적등록',procRe:/랩핑|래핑/,procRe2:/조립/,def:{code:'AS',name:'조립'},rateKeys:['COM','ASM'],allName:'제번 전체 조립 (조립·합형·T/O)'};
 let PROC={...WORK.def};   /* 기준정보 가공공정에서 이름으로 찾는다 */
 const JOBS=[];let jobView=[],jobIdx=-1;
 const PARTS=[];                          /* {jo,part,name,qty} */
