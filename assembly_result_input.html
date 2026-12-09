@@ -51,14 +51,14 @@ tr.all td{background:#fff9ea;font-weight:700}tr.all td.asm{background:#f3e3b8}tr
   <label style="display:flex;gap:4px;align-items:center;margin-left:8px"><input type="radio" name="mode" value="진행" checked onchange="search()"> 진행</label>
   <label style="display:flex;gap:4px;align-items:center"><input type="radio" name="mode" value="완료" onchange="search()"> 완료</label>
   <button class="btn" onclick="search()">⌕ 조회</button><button class="btn" id="btnRefresh" onclick="refreshAll()">⟳ 새로고침</button>
-  <span class="hint">※ 부품 <b>행</b> <b>우클릭</b> → 실적 등록(작업자·인원·시간) · <b>☑ 체크</b>한 부품은 함께 등록 · 「금형 전체」 행은 특정 부품에 매지 않는 조립시간</span>
+  <span class="hint">※ v381: 조립실적은 <b>제번별</b>로 등록 — 오른쪽 제번 <b>행</b> <b>우클릭</b>(또는 더블클릭) → 실적 등록(작업자·인원·시간)</span>
  </div>
  <div class="panes">
   <div class="pane"><div class="ph">제번리스트</div><div class="pb"><table><thead><tr><th style="width:110px">제번</th><th>품번</th><th style="width:84px">조립완료예정</th><th style="width:84px">T/O 예정</th><th style="width:60px">누적 h</th><th style="width:84px">조립비</th><th style="width:44px">검사</th></tr></thead><tbody id="jobBody"></tbody></table></div></div>
-  <div class="pane"><div class="ph">부품별 조립실적 <span class="lg"><i style="background:#efe0bf"></i>미등록 <i style="background:#cbb894"></i>실적 있음(누적 시간·조립비)</span></div>
-   <div class="pb"><table><thead><tr><th style="width:30px"><input type="checkbox" id="chkAll" onclick="checkAll(this.checked)" title="전체선택/해제"></th><th style="width:34px">조</th><th style="width:100px">부품코드</th><th>부품명</th><th style="width:60px">소요수</th><th style="width:210px" id="thProc">랩핑,조립</th><th style="width:130px">최근 작업</th></tr></thead><tbody id="partBody"></tbody></table></div></div>
+  <div class="pane"><div class="ph">제번별 조립실적 <span class="lg"><i style="background:#efe0bf"></i>미등록 <i style="background:#cbb894"></i>실적 있음(누적 시간·조립비)</span></div>
+   <div class="pb"><table><thead><tr><th style="width:120px">제번</th><th>품번 · 품명</th><th style="width:240px" id="thProc">랩핑,조립</th><th style="width:150px">최근 작업</th></tr></thead><tbody id="partBody"></tbody></table></div></div>
  </div>
- <footer class="foot"><button class="btn go" onclick="completeAssembly()">▣ 조립 완료</button><button class="btn" onclick="inspectionSheet()">검사시트 작성/수정</button><button class="btn" onclick="exportCsv()">▤ EXCEL</button><button class="btn" onclick="window.parent?.closeActive?.()">⊠ 닫기</button><span class="msg" id="message">제번을 선택하면 부품별 조립실적이 조회됩니다.</span></footer>
+ <footer class="foot"><button class="btn go" onclick="completeAssembly()">▣ 조립 완료</button><button class="btn" onclick="inspectionSheet()">검사시트 작성/수정</button><button class="btn" onclick="exportCsv()">▤ EXCEL</button><button class="btn" onclick="window.parent?.closeActive?.()">⊠ 닫기</button><span class="msg" id="message">제번을 선택하면 제번별 조립실적이 조회됩니다.</span></footer>
 </div>
 <div id="hxMask" onclick="hxClose()"></div>
 <div id="hxPop"><div class="ch" id="hxHead"><span id="hxTitle">실적 등록</span><button class="x" onclick="hxClose()">×</button></div><div class="cb" id="hxBody"></div><div class="cf" id="hxFoot"></div></div>
@@ -66,7 +66,7 @@ tr.all td{background:#fff9ea;font-weight:700}tr.all td.asm{background:#f3e3b8}tr
 <script src="mes_sample.js?v=169"></script><script src="mes_scene.js?v=92"></script><script src="mes_demo.js?v=92"></script><script src="mes_db.js?v=171"></script>
 <script>
 /* ── v169 조립실적등록 — 사내외가공 발주와 같은 격자 구조 ─────────────────────
- * 행 = 선택 제번의 부품(PartList 원재료) + 「금형 전체」 행, 칸 = 랩핑,조립 한 공정.
+ * v381: 행 = 선택 제번 한 줄 (조립 금액은 부품별이 아니라 제번별), 칸 = 랩핑,조립 한 공정.
  * 칸 우클릭 → 실적 창(작업일·작업자·인원·시간·단가) → design_results(work_type=조립) 에 한 줄씩 누적.
  * 체크한 부품이 있으면 같은 실적을 함께 등록(시간을 나누거나 같은 시간). 조립비 = 분/60 × 인원 × 단가. */
 const $=id=>document.getElementById(id);
@@ -79,7 +79,7 @@ const msg=t=>{$('message').textContent=t};
 const online=()=>!!(window.MESDB&&MESDB.online);
 const ALL='★';                           /* 「금형 전체」 행의 part 키 */
 /* 작업 종류 설정 — 검사실적등록은 이 블록만 다르다 */
-const WORK={type:'조립',cost:'조립비',src:'조립실적등록',procRe:/랩핑|래핑/,procRe2:/조립/,def:{code:'AS',name:'랩핑,조립'},rateKeys:['COM','ASM'],allName:'금형 전체 (부품에 매지 않는 조립·합형·T/O)'};
+const WORK={type:'조립',cost:'조립비',src:'조립실적등록',procRe:/랩핑|래핑/,procRe2:/조립/,def:{code:'AS',name:'랩핑,조립'},rateKeys:['COM','ASM'],allName:'제번 전체 조립 (랩핑·조립·합형·T/O)'};
 let PROC={...WORK.def};   /* 기준정보 가공공정에서 이름으로 찾는다 */
 const JOBS=[];let jobView=[],jobIdx=-1;
 const PARTS=[];                          /* {jo,part,name,qty} */
@@ -156,14 +156,12 @@ async function loadParts(){
    MESDB.table('partlist_materials').select(`select=part_no,part_name,process_code,qty&job_no=eq.${encodeURIComponent(j.job)}&order=row_no`,{fresh:true}).catch(()=>[]),
    MESDB.table('design_results').select(`select=*&job_no=eq.${encodeURIComponent(j.job)}&work_type=eq.${encodeURIComponent(WORK.type)}&order=work_date,row_no`,{fresh:true}).catch(()=>[])]);
   if(my!==_seq)return;
+  /* v381: 조립은 제번별 금액 — 부품 행 없이 제번 한 줄. 예전에 부품별로 넣은 실적도 이 제번 합계에 함께 보인다 */
   PARTS.push({jo:'',part:ALL,name:WORK.allName,qty:''});
-  const seen=new Set();(pm||[]).forEach(r=>{const k=r.part_no;if(seen.has(k))return;seen.add(k);PARTS.push({jo:joNum(r.process_code),part:r.part_no,name:r.part_name||'',qty:r.qty!=null?Number(r.qty):''})});
-  (rs||[]).forEach(r=>{const k=r.part_no||ALL;(RES[k]=RES[k]||[]).push(r)});
-  /* 실적은 있는데 PartList 에 없는 부품(삭제된 부품 등)도 행으로 */
-  Object.keys(RES).forEach(k=>{if(k!==ALL&&!seen.has(k))PARTS.push({jo:'',part:k,name:'(PartList 에 없음)',qty:''})});
+  void pm;(rs||[]).forEach(r=>{(RES[ALL]=RES[ALL]||[]).push(r)});
   renderParts();
   const tot=(rs||[]).reduce((a,r)=>a+N(r.work_minutes),0),cost=(rs||[]).reduce((a,r)=>a+N(r.labor_cost),0);
-  msg(`${j.job} 부품 ${PARTS.length-1}건 · ${WORK.type}실적 ${(rs||[]).length}건 · 누적 ${H(tot)||'0h'} · ${WORK.cost} ${W(cost)}원`);
+  msg(`${j.job} · ${WORK.type}실적 ${(rs||[]).length}건 · 누적 ${H(tot)||'0h'} · ${WORK.cost} ${W(cost)}원`);
  }catch(e){renderParts();msg(WORK.type+'실적 조회 실패: '+String(e.message||e).slice(0,110))}
 }
 function cell(p){
@@ -173,15 +171,14 @@ function cell(p){
 }
 function renderParts(){
  const j=curJob();
- $('partBody').innerHTML=!j?'<tr><td colspan="7" class="c" style="height:80px;color:#8a97a2">제번을 선택하세요.</td></tr>':
+ $('partBody').innerHTML=!j?'<tr><td colspan="4" class="c" style="height:80px;color:#8a97a2">제번을 선택하세요.</td></tr>':
   PARTS.map(p=>{const a=RES[p.part]||[],last=a.length?a[a.length-1]:null;
-   return `<tr class="${p.part===ALL?'all':''}" data-part="${esc(p.part)}" oncontextmenu="return rowOpen(event,this)" ondblclick="rowOpen(event,this)" title="우클릭 → ${esc(PROC.name)} 실적 등록"><td class="c"><input type="checkbox" data-p="${esc(p.part)}" onclick="event.stopPropagation()"></td><td class="c">${esc(p.jo)}</td><td>${p.part===ALL?'★':esc(p.part)}</td><td title="${esc(p.name)}">${esc(p.name)}</td><td class="c">${esc(p.qty)}</td>${cell(p)}<td style="font-size:11px;color:#55677a">${last?`${esc(last.work_date||'')} ${esc(last.worker_name||'')}`:''}</td></tr>`}).join('')
-  +(PARTS.length<=1?'<tr><td colspan="7" class="c" style="height:60px;color:#8a4f08;background:#fff8ec;white-space:normal">이 제번에 PartList(원재료) 부품이 없습니다. 「금형 전체」 행에 등록하거나 설계관리 › PartList 등록을 먼저 하세요.</td></tr>':'');
- try{$('chkAll').checked=false}catch(e){}
+   return `<tr class="all" data-part="${esc(p.part)}" oncontextmenu="return rowOpen(event,this)" ondblclick="rowOpen(event,this)" title="우클릭 → ${esc(PROC.name)} 실적 등록"><td>${esc(j.job)}</td><td title="${esc(j.item)}">${esc([j.model,j.item].filter(Boolean).join(' · '))}</td>${cell(p)}<td style="font-size:11px;color:#55677a">${last?`${esc(last.work_date||'')} ${esc(last.worker_name||'')}`:''}</td></tr>`}).join('')
+  +'<tr><td colspan="4" class="c" style="height:46px;color:#55677a;background:#f7f9fb;white-space:normal">조립비는 부품별로 나누지 않고 제번 하나에 모아 등록합니다. (금형원가내역 · 월간보고서에도 제번별 금액으로 나옵니다)</td></tr>';
 }
 /* v197 행 전체(부품코드·부품명·소요수·최근작업 포함) 우클릭/더블클릭 → 실적 창 */
 function rowOpen(ev,tr){if(ev.type==='dblclick'&&ev.target.closest('input'))return;return hxOpen(ev,tr.dataset.part)}
-function checkAll(on){document.querySelectorAll('#partBody input[data-p]').forEach(c=>c.checked=on)}
+function checkAll(on){}
 const checkedParts=()=>[...document.querySelectorAll('#partBody input[data-p]:checked')].map(c=>c.dataset.p);
 
 /* ── 실적 창 ── */
@@ -196,8 +193,8 @@ function hxOpen(ev,part){
  const a=RES[part]||[];
  const rows=a.map(r=>`<tr><td class="c">${esc(r.work_date||'')}</td><td>${esc(r.worker_name||'')}</td><td class="c">${N(r.headcount)||1}</td><td class="r">${N(r.work_minutes)}분</td><td class="r">${W(r.hourly_rate)}</td><td class="r">${W(r.labor_cost)}</td><td class="c"><button onclick="hxDel(${Number(r.row_no)})" title="이 실적 삭제">✕</button></td></tr>`).join('');
  const wl=WORKERS.map(w=>`<option value="${esc(w)}">`).join('');
- $('hxTitle').textContent=`${part===ALL?'금형 전체':part} — ${PROC.name} 실적`;
- $('hxBody').innerHTML=`<div class="sub"><b>${esc(j.job)}</b> · ${part===ALL?'★ 금형 전체':esc(part)+' '+esc(p.name)}${p.qty!==''?` · 소요수 ${p.qty}`:''} · 누적 ${H(a.reduce((s,r)=>s+N(r.work_minutes),0))||'0h'} · ${W(a.reduce((s,r)=>s+N(r.labor_cost),0))}원</div>
+ $('hxTitle').textContent=`${curJob()?curJob().job:''} — ${PROC.name} 실적 (제번별)`;
+ $('hxBody').innerHTML=`<div class="sub"><b>${esc(j.job)}</b> · ${part===ALL?'제번 전체':esc(part)+' '+esc(p.name)}${p.qty!==''?` · 소요수 ${p.qty}`:''} · 누적 ${H(a.reduce((s,r)=>s+N(r.work_minutes),0))||'0h'} · ${W(a.reduce((s,r)=>s+N(r.labor_cost),0))}원</div>
   <div class="g">
    <label>작업일</label><input id="hxDate" type="date" value="${T0()}">
    <label>작업자</label><input id="hxWorker" list="hxWL" value="${esc(me())}" placeholder="사용자정보에서 선택"><datalist id="hxWL">${wl}</datalist>
@@ -248,7 +245,7 @@ async function hxSave(){
   SELF_AT=Date.now();await MESDB.table('design_results').upsert(rows,'row_no');
   try{MESDB.notify&&MESDB.notify(['design_results'])}catch(e){}
   hxClose();await loadSums();renderJobs();await loadParts();
-  msg(`${job.job} ${p.part===ALL?'금형 전체':p.part} ${PROC.name} 실적 ${each}분 × ${hc}명 × ${W(rt)}원/h = ${W(Math.round(each/60*hc*rt))}원 등록`+(others.length?` · 함께 ${others.length}개 부품 (${split?'나눠서':'같은 시간'})`:''));
+  msg(`${job.job} ${p.part===ALL?'제번 전체':p.part} ${PROC.name} 실적 ${each}분 × ${hc}명 × ${W(rt)}원/h = ${W(Math.round(each/60*hc*rt))}원 등록`+(others.length?` · 함께 ${others.length}개 부품 (${split?'나눠서':'같은 시간'})`:''));
  }catch(e){msg('등록 실패: '+String(e.message||e).slice(0,120));if(b){b.disabled=false;b.textContent='✔ 실적 등록'}}
 }
 async function hxDel(row){
@@ -259,7 +256,7 @@ async function hxDel(row){
 }
 async function hxUndo(){
  if(!HX||!online())return;const a=RES[HX.p.part]||[];
- if(!confirm(`${HX.p.part===ALL?'금형 전체':HX.p.part} 의 ${PROC.name} 실적 ${a.length}건을 모두 삭제합니다. 되돌릴 수 없습니다. 계속할까요?`))return;
+ if(!confirm(`${HX.p.part===ALL?HX.job.job+' 제번':HX.p.part} 의 ${PROC.name} 실적 ${a.length}건을 모두 삭제합니다. 되돌릴 수 없습니다. 계속할까요?`))return;
  try{SELF_AT=Date.now();for(const r of a){SELF_AT=Date.now();await MESDB.table('design_results').delete({row_no:r.row_no})}hxClose();await loadSums();renderJobs();await loadParts();msg(`실적 ${a.length}건을 삭제했습니다.`)}
  catch(e){msg('삭제 실패: '+String(e.message||e).slice(0,110))}
 }
@@ -319,10 +316,10 @@ MES.go=async function(p){p=p||{};const job=String(p.job||'');if(!job)return;
  const b=document.getElementById('baseQ');if(b)b.value='';
  const rd=document.querySelector('input[name=mode][value="'+(x.done?'완료':'진행')+'"]');if(rd)rd.checked=true;
  $('jobQ').value=job;search(job);
- if(!p.part)return;
+ p.part=ALL;   /* v381: 조립은 제번별 — 부품 대신 제번 행 */
  const k=await MESGO.wait(()=>{const c=curJob();if(!c||c.job!==job)return 0;const n=PARTS.findIndex(q=>q.part===p.part);return n>=0&&$('partBody').children[n]?n+1:0});
  if(!k)return msg(job+' 에서 부품 '+p.part+' 을(를) 찾지 못했습니다.');
- MESGO.hold(()=>{const n=PARTS.findIndex(q=>q.part===p.part);return n>=0?$('partBody').children[n]:null});msg(`${job} · ${p.part} — 금형원가내역에서 이동했습니다.`)};
+ MESGO.hold(()=>{const n=PARTS.findIndex(q=>q.part===p.part);return n>=0?$('partBody').children[n]:null});msg(`${job} — 금형원가내역에서 이동했습니다.`)};
 </script>
 </body>
 </html>
