@@ -31,6 +31,8 @@ table{border-collapse:collapse;min-width:1040px;width:100%;table-layout:fixed}th
 .amt .field.num{margin:0}
 .amt>div>input{margin-bottom:1px}
 .amt .lb.ad{color:#2f5f8a}
+/* v382: 위쪽 이익금은 관리비·절사분이 들어간 금액 — 아래 자동배분의 「전체 이익금」과 헷갈리지 않게 표시 */
+.amt .lb.r2{display:flex;flex-direction:column;justify-content:center;align-items:flex-end;line-height:1.1;white-space:nowrap}.amt .lb.r2 small{font-size:10px;font-weight:400;color:#6b7a87}
 .pct{font-size:11px;color:#5d6d7b;text-align:right;line-height:1}
 .amt>*{min-width:0}
 .adtop{grid-column:2/-1;min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#f4f8fb;border:1px solid #c5d3de;border-radius:3px;padding:4px 8px}
@@ -198,7 +200,7 @@ table.ev td .dcell .wd.late{background:#ffe45c;color:#5a4400;font-weight:700}
 </div>
 <div class="blk"><div class="bt">금액</div>
  <div class="amt" id="amtGrid">
-  <div></div><div class="lb r1">수주가</div><input id="order_price" class="field num" oninput="recalc()"><div class="lb r1">목표가</div><input id="target_price" class="field num" readonly title="아래 8개 금액의 합계 (자동)"><div class="lb r1">이익금</div><input id="profit_amount" class="field num" readonly title="수주가 − 목표가 (자동)"><div class="lb r1">이익률(%)</div><input id="profit_rate_pct" class="field num" readonly title="이익금 ÷ 수주가 (자동)">
+  <div></div><div class="lb r1">수주가</div><input id="order_price" class="field num" oninput="recalc()"><div class="lb r1">목표가</div><input id="target_price" class="field num" readonly title="아래 8개 금액의 합계 (자동)"><div class="lb r1 r2" title="이익금 = 수주가 − 목표가 = 전체 이익금 + 관리비 + 절사분">이익금<small>(관리비 포함)</small></div><input id="profit_amount" class="field num" readonly title="수주가 − 목표가 (자동) = 전체 이익금 + 관리비 + 10만원 미만 절사분"><div class="lb r1">이익률(%)</div><input id="profit_rate_pct" class="field num" readonly title="이익금 ÷ 수주가 (자동)">
   <div class="lb ad">자동배분</div>
   <div class="adtop ad" id="adist"><span class="lb">전체 이익금</span><input id="ad_profit" class="adin" placeholder="원" title="배분총액 = 수주가 − (전체 이익금 + 관리비)">
     <span class="lb">관리비용(%)</span><input id="ad_mgmt_pct" class="adin adpct" value="7" inputmode="decimal" title="관리비 = 수주가 × 관리비용(%). 기본 7%, 고치면 공용 설정으로 기억됩니다">
@@ -804,7 +806,7 @@ async function excel(ExcelJS,X){
  r+=imgRows+1;sect('금액');
  const kv=(pairs)=>{pairs.forEach(([l,id,isNum],k)=>{const c=1+k*2;X.put(ws,ws.getCell(r,c).address,l,{b:true,fill:C.head,al:'center'});
    const v=isNum?X.num(V(id)):V(id);if(k===3)X.merge(ws,r,c+1,r,c+2,v,{al:'right',num:isNum===1?NF:'0.0'});else X.put(ws,ws.getCell(r,c+1).address,v,{al:'right',num:isNum===1?NF:'0.0'})});ws.getRow(r).height=20;r++};
- kv([['수주가','order_price',1],['목표가','target_price',1],['이익금','profit_amount',1],['이익률(%)','profit_rate_pct',2]]);
+ kv([['수주가','order_price',1],['목표가','target_price',1],['이익금(관리비 포함)','profit_amount',1],['이익률(%)','profit_rate_pct',2]]);
  kv([['전체 이익금','ad_profit',1],['관리비용(%)','ad_mgmt_pct',2],['관리비','ad_mgmt',1],['공제 합계','ad_target',1]]);
  X.put(ws,ws.getCell(r,1).address,'항목',{b:true,fill:C.head,al:'center'});AMT.forEach((a,i)=>X.put(ws,ws.getCell(r,2+i).address,a,{b:true,fill:C.head,al:'center'}));r++;
  X.put(ws,ws.getCell(r,1).address,'금액',{b:true,fill:C.label,al:'center'});AMT.forEach((a,i)=>X.put(ws,ws.getCell(r,2+i).address,X.num(V('a'+(i+1))),{al:'right',num:NF}));r++;
