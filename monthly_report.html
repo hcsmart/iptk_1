@@ -97,6 +97,9 @@ async function load(){
   const Dm=(dr||[]).filter(r=>okJ(r.job_no)&&YM(r.work_date)===ym);
   const WT=['설계','가공','조립','검사'];
   const byWork=WT.map(w=>{const a=Dm.filter(r=>(r.work_type||'가공')===w);return {wt:w,n:a.length,min:sum(a,r=>r.work_minutes),amt:sum(a,r=>r.labor_cost!=null&&r.labor_cost!==''?r.labor_cost:Math.round(N(r.work_minutes)/60*30000)),ppl:new Set(a.map(r=>r.worker_name).filter(Boolean)).size}});
+  /* v381·v382: 조립·검사 금액 — 부품별이 아니라 제번별 */
+  const byJobWt=w=>[...Dm.filter(r=>r.work_type===w).reduce((m,r)=>{const k=String(r.job_no||'').trim()||'(제번없음)';const o=m.get(k)||{job:k,n:0,min:0,amt:0,ppl:new Set()};o.n++;o.min+=N(r.work_minutes);o.amt+=(r.labor_cost!=null&&r.labor_cost!==''?N(r.labor_cost):Math.round(N(r.work_minutes)/60*30000));if(r.worker_name)o.ppl.add(r.worker_name);m.set(k,o);return m},new Map()).values()].map(o=>(o.ppl=o.ppl.size,o)).sort((a,b)=>String(a.job).localeCompare(String(b.job)));
+  const byAsm=byJobWt('조립'),byInsp=byJobWt('검사');
   /* 경비 */
   const Em=(ex||[]).filter(e=>okJ(e.job_no)&&YM(e.reason_date||e.reg_date)===ym);
   const byExp=[...Em.reduce((m,e)=>{const k=e.reason_name||'기타';const o=m.get(k)||{k,n:0,amt:0};o.n++;o.amt+=N(e.amount);m.set(k,o);return m},new Map()).values()].sort((a,b)=>b.amt-a.amt);
@@ -200,7 +203,7 @@ async function load(){
   doneM.forEach(g=>{ca(g.cust,'doneN',1);ca(g.cust,'mold',g.price);ca(g.cust,'sale',g.sale)});
   nM.forEach(o=>ca(o.cust,'newC',o.tot));mM.forEach(o=>ca(o.cust,'maint',o.tot));
   const custSettle=[...CS.values()].map(o=>(o.cost=o.newC+o.maint,o)).filter(o=>o.doneN||o.cost).sort((a,b)=>(b.mold+b.cost)-(a.mold+a.cost));
-  R={ym,cu,newOrd,doneM,nextDue,repair,byCat,byVen,byWork,byExp,prog,late,byCust,legBuy,legN,
+  R={ym,cu,newOrd,doneM,nextDue,repair,byCat,byVen,byWork,byAsm,byInsp,model:j=>MODEL.get(j)||'',byExp,prog,late,byCust,legBuy,legN,
      close,unconf,byProc,procTot,outVen,byEq,eqTot,byOutProc,outTot,byModel,pcTot,trend,pc,cmp,maint,maintTot:sum(maint,x=>x.tot),newCost,newMonTot:sum(newCost,x=>x.mon),custSettle,
      buyTot:sum(byCat,x=>x.amt),buyPrev:sum(prevL,confAmt),laborTot:sum(byWork,x=>x.amt),laborMin:sum(byWork,x=>x.min),expTot:sum(Em,e=>e.amount),
      ordAmt:sum(newOrd,g=>g.price),doneAmt:sum(doneM,g=>g.price),progN:prog.length,lateN:late.length};
@@ -234,6 +237,8 @@ function render(){
   <div class="sec"><h3>5. 사내 공수 <span>작업일 기준</span></h3><div class="in">${T(['구분','건수','인원','시간(h)','금액'],R.byWork.map(x=>[x.wt,x.n,x.ppl,H(x.min),F(x.amt)]).concat([['합계',sum(R.byWork,x=>x.n),'',H(R.laborMin),F(R.laborTot)]]),['','c','c','r','r'])}</div></div>
   <div class="sec"><h3>경비 <span>사유일 기준 · ${F(R.expTot)}원</span></h3><div class="in">${T(['사유','건수','금액'],R.byExp.slice(0,10).map(x=>[x.k,x.n,F(x.amt)]),['','c','r'])}</div></div>
  </div>
+  <div class="sec"><h3>5-1. 조립 금액 (제번별) <span>조립실적등록 · 작업일 기준 — 부품별로 나누지 않고 제번별 합계</span></h3><div class="in">${T(['제번','품번','건수','인원','시간(h)','조립 금액'],R.byAsm.map(x=>[x.job,R.model(x.job),x.n,x.ppl,H(x.min),F(x.amt)]).concat(R.byAsm.length?[['합계','',sum(R.byAsm,x=>x.n),'',H(sum(R.byAsm,x=>x.min)),F(sum(R.byAsm,x=>x.amt))]]:[]),['','','c','c','r','r'])||'<div style="color:#8a97a2;padding:4px">이달 조립실적이 없습니다.</div>'}</div></div>
+  <div class="sec"><h3>5-2. 검사 금액 (제번별) <span>검사실적등록 · 작업일 기준 — 부품별로 나누지 않고 제번별 합계</span></h3><div class="in">${T(['제번','품번','건수','인원','시간(h)','검사 금액'],R.byInsp.map(x=>[x.job,R.model(x.job),x.n,x.ppl,H(x.min),F(x.amt)]).concat(R.byInsp.length?[['합계','',sum(R.byInsp,x=>x.n),'',H(sum(R.byInsp,x=>x.min)),F(sum(R.byInsp,x=>x.amt))]]:[]),['','','c','c','r','r'])||'<div style="color:#8a97a2;padding:4px">이달 검사실적이 없습니다.</div>'}</div></div>
  <div class="sec"><h3>6. 고객사별 <span>수주 · 납품 · 매입</span></h3><div class="in">${T(['고객사','수주 건','수주 금액','납품 건','납품 금액','매입 금액'],R.byCust.map(x=>[x.cust,x.ordN,F(x.ordAmt),x.doneN,F(x.doneAmt),F(x.buy)]),['','c','r','c','r','r'])}</div></div>
  <div class="two">
   <div class="sec"><h3>7. 수리·개조 수주 <span>${R.repair.length}건</span></h3><div class="in">${T(['관리제번','원 금형','고객사','품번','유형','수주일','수주가'],R.repair.map(g=>[g.base,g.origin,g.cust,g.model,g.type,g.odate,F(g.price)]),['','','','','c','c','r'])}</div></div>
@@ -321,6 +326,11 @@ async function makePpt(){
    s.addChart(P.ChartType.bar,[{name:'시간(h)',labels:R.byWork.map(x=>x.wt),values:R.byWork.map(x=>Math.round(x.min/60*10)/10)}],{x:0.3,y:3.2,w:4.5,h:2.1,chartColors:[BLUE],showLegend:false,catAxisLabelFontSize:8,valAxisLabelFontSize:7,showValue:true,dataLabelFontSize:8,showTitle:true,title:'구분별 시간(h)',titleFontSize:9});
    s.addText(`경비 · 합계 ${F(R.expTot)}원`,{x:5.2,y:1.0,w:4.5,h:0.3,fontFace:FONT,fontSize:11,bold:true,color:BLUE});
    tbl(s,['사유','건수','금액'],R.byExp.slice(0,14).map(x=>[x.k,x.n,F(x.amt)]),{x:5.2,y:1.35,w:4.5,colW:[2.4,0.7,1.4],align:['l','center','right']});}
+  /* v381: 조립 금액 (제번별) */
+  if(R.byAsm.length){const s=page('5-1. 조립 금액 (제번별)','조립실적등록 · 작업일 기준 — 부품별로 나누지 않고 제번별 합계');
+   tbl(s,['제번','품번','건수','인원','시간(h)','조립 금액'],R.byAsm.slice(0,18).map(x=>[x.job,R.model(x.job),x.n,x.ppl,H(x.min),F(x.amt)]).concat([['합계','',sum(R.byAsm,x=>x.n),'',H(sum(R.byAsm,x=>x.min)),F(sum(R.byAsm,x=>x.amt))]]),{x:0.3,y:1.0,w:9.4,colW:[1.8,2.6,0.9,0.9,1.3,1.9],align:['l','l','center','center','right','right']});}
+  if(R.byInsp.length){const s=page('5-2. 검사 금액 (제번별)','검사실적등록 · 작업일 기준 — 부품별로 나누지 않고 제번별 합계');
+   tbl(s,['제번','품번','건수','인원','시간(h)','검사 금액'],R.byInsp.slice(0,18).map(x=>[x.job,R.model(x.job),x.n,x.ppl,H(x.min),F(x.amt)]).concat([['합계','',sum(R.byInsp,x=>x.n),'',H(sum(R.byInsp,x=>x.min)),F(sum(R.byInsp,x=>x.amt))]]),{x:0.3,y:1.0,w:9.4,colW:[1.8,2.6,0.9,0.9,1.3,1.9],align:['l','l','center','center','right','right']});}
   /* 8 고객사 */
   tbl(page('6. 고객사별 수주 · 납품 · 매입'),['고객사','수주 건','수주 금액','납품 건','납품 금액','매입 금액'],R.byCust.map(x=>[x.cust,x.ordN,F(x.ordAmt),x.doneN,F(x.doneAmt),F(x.buy)]).concat([['합계',sum(R.byCust,x=>x.ordN),F(R.ordAmt),sum(R.byCust,x=>x.doneN),F(R.doneAmt),F(R.buyTot)]]),{colW:[2.4,0.9,1.6,0.9,1.6,2],align:['l','center','right','center','right','right']});
   /* 9 수리개조 + 다음달 */
