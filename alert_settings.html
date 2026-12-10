@@ -22,6 +22,10 @@ button,input,select{font:inherit;color:inherit}
 .qrbox{display:flex;gap:10px;align-items:center}.qrbox .q{width:92px;height:92px;border:1px solid var(--line2);background:#fff;padding:4px;flex:0 0 auto}.qrbox .q svg{width:100%;height:100%}
 .qrbox .t{line-height:1.6;word-break:break-all}
 .hist{grid-column:1/-1;border:1px solid var(--line)}
+/* v388: QR 작업 PIN 카드 (알림 카드와 같은 모양, 저장 대상은 qr_work_settings) */
+.pincard{border:1px solid var(--line);background:#fafbfc}.pincard h2{margin:0;padding:7px 10px;font-size:14px;background:linear-gradient(#f6eedc,#eadbb8);border-bottom:1px solid var(--line2);display:flex;align-items:center;gap:8px}.pincard h2 .sw{margin-left:auto;font-size:12px;font-weight:400}
+.pincard .bd{padding:8px 10px;display:grid;grid-template-columns:110px 1fr;gap:6px 8px;align-items:center}.pincard .bd label.k{font-weight:700;color:#4d5c69;text-align:right}.pincard .bd .v{display:flex;gap:6px;align-items:center;min-width:0}
+#pinState.on{color:#2e7d32!important;font-weight:700}#pinState.off{color:#8a4f08!important}
 .hist h2{margin:0;padding:7px 10px;font-size:14px;background:linear-gradient(#e9f1f8,#d3e1ee);border-bottom:1px solid var(--line2);display:flex;gap:8px;align-items:center}
 .hist .tb{max-height:360px;overflow:auto}
 table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid var(--line2);border-right:1px solid var(--line2);padding:4px 6px;text-align:left;vertical-align:top}
@@ -29,10 +33,10 @@ th{position:sticky;top:0;background:#eef3f8;text-align:center;white-space:nowrap
 .foot{height:43px;display:flex;align-items:center;padding:5px 14px;border-top:1px solid var(--line);background:#eef2f5;gap:5px;position:sticky;bottom:0}
 .msg{margin-left:10px;color:#1d5da3;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tag{display:inline-block;padding:0 6px;border-radius:9px;font-size:11px;line-height:17px}.tag.qr{background:#dbeaf8;color:#1a4f7a}.tag.plan{background:#ffe9c2;color:#8a4f08}.tag.req{background:#e6ddfb;color:#4b2a8a}
-@media(max-width:760px){.wrap{grid-template-columns:1fr;padding:8px 6px}.card .bd{grid-template-columns:1fr}.card .bd label.k{text-align:left}.title h1{font-size:18px}
+@media(max-width:760px){.wrap{grid-template-columns:1fr;padding:8px 6px}.card .bd,.pincard .bd{grid-template-columns:1fr}.card .bd label.k,.pincard .bd label.k{text-align:left}.title h1{font-size:18px}
  .hist td:nth-child(5),.hist th:nth-child(5){display:none}}
 </style></head><body><div class="screen">
-<div class="title"><h1>알림등록</h1><small>앱 상단 🔔 알림과 휴대폰 ntfy 알림을 설정합니다. — 가공 공정 도면 QR 등록 · 제작계획 목표 대비 지연</small></div>
+<div class="title"><h1>알림등록</h1><small>앱 상단 🔔 알림과 휴대폰 ntfy 알림을 설정합니다. — 가공 공정 도면 QR 등록 · QR 작업 PIN · 제작계획 목표 대비 지연 · 수정요청</small></div>
 <div class="wrap">
  <!-- QR -->
  <section class="card" data-kind="qr_receive">
@@ -47,6 +51,15 @@ th{position:sticky;top:0;background:#eef3f8;text-align:center;white-space:nowrap
    <label class="k">ntfy 서버</label><div class="v"><input class="field" data-f="ntfy_server" placeholder="https://ntfy.sh"></div>
    <label class="k">토픽</label><div class="v" style="flex-wrap:nowrap"><input class="field" data-f="ntfy_topic" placeholder="예: iptk-qr-7k3m9x"><button class="btn" data-a="rand" title="남이 추측하기 어려운 이름을 만듭니다">🎲</button><button class="btn" data-a="test">테스트</button></div>
    <div class="note qrbox"><div class="q" data-qr></div><div class="t" data-sub></div></div>
+  </div>
+ </section>
+ <!-- v388: QR 작업 PIN -->
+ <section class="pincard" id="pinCard">
+  <h2>🔐 QR 작업완료 PIN<label class="sw"><input type="checkbox" id="pinOn" onchange="pinUi()"> PIN 사용</label></h2>
+  <div class="bd">
+   <div class="note">도면 QR 의 <b>[작업완료]</b> 는 로그인 없이 누구나 누를 수 있습니다. <b>PIN 사용</b>을 켜면 QR 화면에 「작업 PIN」 칸이 생기고, PIN 을 아는 사람만 입고·가공 실적을 등록할 수 있습니다. 도면이 협력업체로 나갈 때 켜 두기를 권합니다.</div>
+   <label class="k">작업 PIN</label><div class="v" style="flex-wrap:nowrap"><input class="field" id="pinVal" type="password" inputmode="numeric" autocomplete="new-password" maxlength="12" placeholder="숫자 4~12자리" style="max-width:180px"><button class="btn" type="button" onclick="pinShow()" id="pinEye" title="PIN 보이기/숨기기">👁 보기</button><button class="btn" type="button" onclick="pinRand()" title="숫자 6자리를 만듭니다">🎲</button></div>
+   <div class="note" id="pinState" style="color:#5d6d7b">불러오는 중…</div>
   </div>
  </section>
  <!-- 제작계획 -->
@@ -121,16 +134,18 @@ function subQR(c){const srv=(c.querySelector('[data-f=ntfy_server]').value||'htt
  try{const g=qrcode(0,'M');g.addData(url);g.make();q.innerHTML=g.createSvgTag({cellSize:2,margin:0,scalable:true})}catch(e){q.innerHTML=''}
  t.innerHTML=`휴대폰 카메라로 QR → ntfy 앱에서 <b>구독</b><br><a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a>`}
 async function load(){
- if(!await waitDB()){fill();msg('DB 에 연결되지 않았습니다.');return}
+ if(!await waitDB()){fill();pinUi();msg('DB 에 연결되지 않았습니다.');return}
  try{const rs=await MESDB.table('mes_alert_rules').select('select=*',{fresh:true});RULES={};(rs||[]).forEach(r=>RULES[r.kind]=r);fill();
   msg(rs&&rs.length?'알림 설정을 불러왔습니다.':'저장된 설정이 없어 기본값을 보였습니다. [저장]하세요.')}
  catch(e){fill();msg('불러오기 실패 — sql_v230_alerts.sql 을 실행했는지 확인하세요. ('+String(e.message||e).slice(0,80)+')')}
+ await pinLoad();   /* v388 */
  loadHist()}
 async function save(){
  const rows=cards().map(read);
  for(const r of rows)if(r.ntfy&&!r.ntfy_topic)return msg(`${KNAME[r.kind]||r.kind} — ntfy 를 켜려면 토픽을 넣으세요.`);
+ const pe=pinCheck();if(pe){$('#pinVal').focus();return msg(pe)}
  if(!(window.MESDB&&MESDB.online))return msg('DB 미연결 — 저장할 수 없습니다.');
- try{await MESDB.table('mes_alert_rules').upsert(rows,'kind');rows.forEach(r=>RULES[r.kind]=r);msg('알림 설정을 저장했습니다.')}
+ try{await MESDB.table('mes_alert_rules').upsert(rows,'kind');rows.forEach(r=>RULES[r.kind]=r);const pm=await pinSave();msg('알림 설정을 저장했습니다.'+pm)}
  catch(e){msg('저장 실패: '+String(e.message||e).slice(0,110))}}
 async function ntfyTest(c){const r=read(c);if(!r.ntfy_topic)return msg('토픽을 먼저 넣으세요.');
  try{const res=await fetch(r.ntfy_server.replace(/\/+$/,''),{method:'POST',body:JSON.stringify({topic:r.ntfy_topic,title:'IPTK MES 알림 테스트',message:`${({qr_receive:'사내외가공 QR 등록',plan_delay:'제작계획 지연',mod_request:'수정요청게시판 새 글'})[r.kind]||r.kind} 알림이 이 휴대폰으로 옵니다. (${new Date().toLocaleString('ko-KR')})`,tags:['bell']})});
@@ -147,6 +162,25 @@ document.addEventListener('click',e=>{const b=e.target.closest('button[data-a]')
  if(b.dataset.a==='rand'){const t=c.querySelector('[data-f=ntfy_topic]');t.value='iptk-'+(c.dataset.kind==='qr_receive'?'qr':c.dataset.kind==='mod_request'?'req':'plan')+'-'+Math.random().toString(36).slice(2,8)+Math.random().toString(36).slice(2,6);subQR(c)}
  if(b.dataset.a==='test')ntfyTest(c);if(b.dataset.a==='check')planCheck()});
 document.addEventListener('input',e=>{if(e.target.matches('[data-f=ntfy_topic],[data-f=ntfy_server]'))subQR(e.target.closest('section.card'))});
+/* v388: QR 작업 PIN — qr_work_settings(id=1) 의 require_pin · pin (sql_v388_qr_pin_setting.sql) */
+let PIN=null;
+function pinUi(){const on=$('#pinOn').checked,v=$('#pinVal'),st=$('#pinState');v.disabled=!on;
+ if(!PIN){st.className='note';st.textContent='PIN 설정을 불러오지 못했습니다. (로그인·권한을 확인하거나 [⌕ 조회] 로 다시 불러오세요)';return}
+ st.className='note '+(on?'on':'off');
+ st.textContent=on?'켜짐 — QR 화면에서 이 PIN 을 넣어야 작업완료가 됩니다. 바꾼 뒤에는 [▣ 저장] 을 누르고, 작업자·협력업체에 새 PIN 을 알려 주세요.':'꺼짐 — QR 을 읽을 수 있는 사람은 누구나 작업완료를 누를 수 있습니다.'}
+function pinShow(){const v=$('#pinVal');v.type=v.type==='password'?'text':'password';$('#pinEye').textContent=v.type==='password'?'👁 보기':'🙈 숨기기'}
+function pinRand(){const a=new Uint32Array(1);crypto.getRandomValues(a);$('#pinVal').value=String(a[0]%1000000).padStart(6,'0');$('#pinVal').type='text';$('#pinEye').textContent='🙈 숨기기'}
+async function pinLoad(){PIN=null;
+ try{const rs=await MESDB.table('qr_work_settings').select('select=id,require_pin,pin&id=eq.1',{fresh:true});PIN=(rs&&rs[0])||null}catch(e){PIN=null}
+ $('#pinOn').checked=!!(PIN&&PIN.require_pin);$('#pinVal').value=(PIN&&PIN.pin)||'';$('#pinVal').type='password';$('#pinEye').textContent='👁 보기';pinUi()}
+function pinCheck(){if(!PIN)return '';const on=$('#pinOn').checked,p=($('#pinVal').value||'').trim();
+ if(on&&!/^\d{4,12}$/.test(p))return 'QR 작업 PIN 은 숫자 4~12자리로 넣으세요.';return ''}
+async function pinSave(){if(!PIN)return '';const on=$('#pinOn').checked,p=($('#pinVal').value||'').trim();
+ if(on===!!PIN.require_pin&&p===(PIN.pin||''))return '';
+ await MESDB.table('qr_work_settings').update({id:1},{require_pin:on,pin:p||null,updated_at:new Date().toISOString()});
+ const rs=await MESDB.table('qr_work_settings').select('select=id,require_pin,pin&id=eq.1',{fresh:true});
+ if(!rs||!rs[0]||!!rs[0].require_pin!==on||(rs[0].pin||'')!==p)throw new Error('QR 작업 PIN 이 저장되지 않았습니다 (권한 확인)');
+ PIN=rs[0];pinUi();return on?' · QR 작업 PIN 켬':' · QR 작업 PIN 끔'}
 window.MES={search:load,save,setMessage:msg};
 load();
 </script></body></html>
