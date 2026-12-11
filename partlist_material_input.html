@@ -43,11 +43,11 @@ tbody tr:nth-child(even) td{background:#fafcfd}tbody tr:hover td{background:#edf
  <span class="hint">관리제번 · 공정 선택 → 엑셀 <b>금형번호·품명·재질·규격·두께·수량</b> 복사(<b>Ctrl+C</b>) → <b>Ctrl+V</b> → 리스트에 추가 → 체크 → <b>[▤ 등록]</b></span>
 </section>
 
-<div class="gridbox"><table style="min-width:980px"><thead><tr>
+<div class="gridbox"><table style="min-width:1090px"><thead><tr>
  <th style="width:36px"><input type="checkbox" id="chkAll" onclick="chkAllRows(this.checked)" title="전체 선택"></th>
  <th style="width:50px">No</th><th style="width:62px" title="부품 이미지(📷) · 도면 PDF — 빨간 PDF 를 누르면 도면이 열립니다">📷 PDF</th><th style="width:130px">금형번호</th><th style="width:220px">품명</th><th style="width:100px">재질</th><th style="width:64px" title="사각·환봉·파이프 — 중량 계산식이 달라집니다">형태</th>
- <th style="width:190px">규격</th><th style="width:80px">두께</th><th style="width:70px">수량</th>
- <th style="width:90px">등록자</th><th>등록일자</th><th style="width:60px" title="행의 품명·재질·형태·규격·두께·수량을 고칩니다">수정</th>
+ <th style="width:190px">규격</th><th style="width:80px">두께</th><th style="width:70px">수량</th><th style="width:110px" title="엑셀 Notice·비고 칸 (예: 5 STAGE)">비고</th>
+ <th style="width:90px">등록자</th><th>등록일자</th><th style="width:60px" title="행의 품명·재질·형태·규격·두께·수량·비고를 고칩니다">수정</th>
 </tr></thead><tbody id="body"></tbody></table></div>
 
 <footer class="foot">
@@ -70,7 +70,7 @@ tbody tr:nth-child(even) td{background:#fafcfd}tbody tr:hover td{background:#edf
  <div class="xhead"><span>엑셀 불러오기 - 제번 <b id="xJob"></b></span><button onclick="xlsClose()">×</button></div>
  <div class="xbody">
   <div style="padding:7px 9px;background:#e9f1f8;border:1px solid #bfd2e2;margin-bottom:6px;line-height:1.7">
-   <b>① 엑셀 열 순서</b> : <b style="color:#2f75b5">금형번호 → 품명 → 재질 → 규격 → 두께 → 수량</b> <span style="color:#5a6a78">(품명이 두 칸이어도 한 칸으로 합쳐 읽습니다)</span>
+   <b>① 엑셀 열 순서</b> : <b style="color:#2f75b5">금형번호 → 품명 → 재질 → 규격 → 두께 → 수량 → 비고</b> <span style="color:#5a6a78">(품명이 두 칸이어도 한 칸으로 합쳐 읽습니다 · 비고는 Notice·비고 칸, 없어도 됩니다)</span>
    <span style="color:#5a6a78">(제목행은 있어도 되고 없어도 됩니다)</span><br>
    <b>② </b>엑셀에서 범위를 복사(Ctrl+C) → 아래 칸에 붙여넣기(Ctrl+V)<br>
    <b>③ </b><b>[⬇ 리스트에 추가]</b> → 화면 리스트에서 등록할 행 체크 → <b>[▤ 등록]</b> → 등록자·등록일자 입력
@@ -109,6 +109,7 @@ tbody tr:nth-child(even) td{background:#fafcfd}tbody tr:hover td{background:#edf
   <div class="xrow"><span class="lb" style="width:44px">금형번호</span><input id="ePn" class="field" style="flex:1 1 150px;background:#eef1f4" readonly title="금형번호는 바꿀 수 없습니다 — 바꾸려면 행을 지우고 새로 등록하세요"><span class="lb" style="width:44px">품명</span><input id="eName" class="field" style="flex:1 1 150px"></div>
   <div class="xrow"><span class="lb" style="width:44px">재질</span><input id="eMat" class="field" style="flex:1 1 150px" placeholder="예) SKD11"><span class="lb" style="width:44px">형태</span><select id="eShape" class="field" style="width:110px" title="환봉·파이프는 중량 계산식이 다릅니다"><option value=""></option><option>사각</option><option>환봉</option><option>파이프</option><option>판재</option><option>기타</option></select><span class="lb" style="width:44px">규격</span><input id="eSpec" class="field" style="flex:1 1 150px" placeholder="예) 250*180 · Ø50*120"></div>
   <div class="xrow"><span class="lb" style="width:44px">두께</span><input id="eThk" class="field" style="width:110px"><span class="lb" style="width:44px">수량</span><input id="eQty" class="field" style="width:110px" onkeydown="if(event.key==='Enter')editSave()"></div>
+  <div class="xrow"><span class="lb" style="width:44px">비고</span><input id="eRemark" class="field" style="flex:1 1 300px" placeholder="예) 5 STAGE" onkeydown="if(event.key==='Enter')editSave()"></div>
   <div id="eInfo" style="padding:6px 8px;background:#eef4f9;border:1px solid #cfdce6;color:#4a5a68;line-height:1.7"></div>
   <div style="display:flex;justify-content:center;gap:8px;margin-top:10px"><button class="btn pri" onclick="editSave()">✎ 저장</button><button class="btn" onclick="editClose()">⊠ 취소</button></div>
  </div>
@@ -172,8 +173,8 @@ const view=()=>[...data,...pend];
 const rowById=id=>view().find(x=>x.row_no===id);
 function render(){
  const v=view();
- body.innerHTML=v.length?v.map((r,i)=>`<tr class="${r._new?'new':''}" onclick="rowClick(${r.row_no},event)"><td class="c"><input type="checkbox" data-row="${r.row_no}" ${chk.has(r.row_no)?'checked':''} onclick="toggleChk(${r.row_no},this.checked)"></td><td class="c">${i+1}</td><td class="c" style="white-space:nowrap">${r.image_url?MESDB.imgBox(r.image_url,22):''}${window.dwgCell?dwgCell(r.part_no):''}</td><td>${esc(r.part_no)}</td><td>${esc(r.part_name)}</td><td class="c">${esc(r.material||'')}</td><td class="c">${esc(r.shape||'')}</td><td>${esc(SPECOF(r))}</td><td class="num">${fmt(r.thickness_dia)}</td><td class="num">${fmt(r.qty)}</td><td class="c">${r._new?'<span class="tag">미등록</span>':esc(r.registered_by||'')}</td><td class="c">${r._new?'':esc(r.registered_date||'')}</td><td class="c"><button class="btn" style="height:20px;padding:0 8px;font-size:11px" onclick="event.stopPropagation();editOpen(${r.row_no})" title="이 행 수정">✎ 수정</button></td></tr>`).join('')
-  :'<tr><td colspan="13" class="c" style="height:120px;color:#8a97a2">등록된 품목이 없습니다. 엑셀에서 복사(Ctrl+C) 후 이 화면에서 붙여넣기(Ctrl+V) 하세요.</td></tr>';
+ body.innerHTML=v.length?v.map((r,i)=>`<tr class="${r._new?'new':''}" onclick="rowClick(${r.row_no},event)"><td class="c"><input type="checkbox" data-row="${r.row_no}" ${chk.has(r.row_no)?'checked':''} onclick="toggleChk(${r.row_no},this.checked)"></td><td class="c">${i+1}</td><td class="c" style="white-space:nowrap">${r.image_url?MESDB.imgBox(r.image_url,22):''}${window.dwgCell?dwgCell(r.part_no):''}</td><td>${esc(r.part_no)}</td><td>${esc(r.part_name)}</td><td class="c">${esc(r.material||'')}</td><td class="c">${esc(r.shape||'')}</td><td>${esc(SPECOF(r))}</td><td class="num">${fmt(r.thickness_dia)}</td><td class="num">${fmt(r.qty)}</td><td class="c">${esc(r.remark||'')}</td><td class="c">${r._new?'<span class="tag">미등록</span>':esc(r.registered_by||'')}</td><td class="c">${r._new?'':esc(r.registered_date||'')}</td><td class="c"><button class="btn" style="height:20px;padding:0 8px;font-size:11px" onclick="event.stopPropagation();editOpen(${r.row_no})" title="이 행 수정">✎ 수정</button></td></tr>`).join('')
+  :'<tr><td colspan="14" class="c" style="height:120px;color:#8a97a2">등록된 품목이 없습니다. 엑셀에서 복사(Ctrl+C) 후 이 화면에서 붙여넣기(Ctrl+V) 하세요.</td></tr>';
  chkAll.checked=v.length>0&&v.every(r=>chk.has(r.row_no));
  countText.textContent=`${v.length}건`+(pend.length?` (미등록 ${pend.length})`:'')+(chk.size?` · 선택 ${chk.size}`:'');
 }
@@ -232,7 +233,7 @@ async function saveChecked(){
   const jo=r._new?joOf(r.part_no):r.process_code;
   mp.set(jo+'|'+r.part_no,{job_no:job,process_code:jo,part_no:r.part_no,part_name:r.part_name||'',
    material:r.material||null,shape:r.shape||null,image_url:r.image_url||null,spec:r.spec||null,thickness_dia:r.thickness_dia??null,length:r.length??null,width:r.width??null,
-   qty:r.qty??null,registered_by:by,registered_date:dt});
+   qty:r.qty??null,remark:r.remark??null,registered_by:by,registered_date:dt});
  }
  const fin=[...mp.values()];
  if(window.MESPARTNAME)MESPARTNAME.fillRows(fin);   /* 품명 비어 있으면 금형번호 코드로 */
@@ -304,7 +305,7 @@ async function bulkRun(){
 }
 
 /* ── 엑셀 불러오기 (Ctrl+C → Ctrl+V) ────────────────────────────
- * 열 순서: 품번 · 품명 · 재질 · 규격 · 두께 · 수량
+ * 열 순서: 품번 · 품명 · 재질 · 규격 · 두께 · 수량 · 비고(v394, 선택)
  * 제목행이 있으면 제목 이름으로 열을 찾고, 없으면 위 순서대로 읽는다.
  * 같은 제번+품번은 수정(upsert). 등록자·등록일자는 등록창에서 입력. */
 const COLS=[
@@ -314,7 +315,9 @@ const COLS=[
  {k:'shape',    t:'형태',re:/형\s*태|모\s*양|shape|^\s*type\s*$/i},
  {k:'spec',     t:'규격',re:/규\s*격|설계\s*치수|치\s*수|사\s*양|spec|size|dimension/i},
  {k:'thickness_dia',t:'두께',re:/두\s*께|직\s*경|Ø|\u00d8|thick|^\s*thk\s*$|^\s*t\s*$/i},
- {k:'qty',      t:'수량',re:/수\s*량|q'?\s*ty|quantity|^\s*ea\s*$|^\s*pcs\s*$/i}];
+ {k:'qty',      t:'수량',re:/수\s*량|q'?\s*ty|quantity|^\s*ea\s*$|^\s*pcs\s*$/i},
+ /* v394: 비고 — 엑셀 Notice(예: 5 STAGE) 칸. 없어도 된다(선택 열) */
+ {k:'remark',   t:'비고',re:/비\s*고|notice|remark|메\s*모|^\s*notes?\s*$/i}];
 function xls(pasted){
  const job=curJobNo();
  if(!job){msg('제번을 먼저 선택하세요.');q_job.focus();return false}
@@ -386,6 +389,7 @@ function xlsMap(){
   for(let c=2;c<w;c++){const n=g.filter(r=>isSpec(r[c]||'')).length;if(n>best){best=n;sc=c}}
   if(sc>=3&&best>=Math.ceil(g.length/2)){
    idx.part_no=0;idx.part_name=1;idx.material=sc-1;idx.spec=sc;idx.thickness_dia=sc+1;idx.qty=sc+2;
+   if(w-1>sc+2)idx.remark=w-1;                      /* v394: 수량 뒤에 열이 더 있으면 맨 오른쪽 열을 비고로 */
   }else if(w>6){                                    /* 열이 더 많으면 오른쪽 4열을 재질·규격·두께·수량으로 */
    idx.part_no=0;idx.part_name=1;idx.material=w-4;idx.spec=w-3;idx.thickness_dia=w-2;idx.qty=w-1;
   }else COLS.forEach((x,i)=>idx[x.k]=i);             /* 고정 순서 */
@@ -424,17 +428,17 @@ function xlsRows(){
   if(!isPartNo(pn)){skipNote++;continue}
   const sp=get(r,'spec');
   rows.push({part_no:pn,part_name:get(r,'part_name')||(window.MESPARTNAME?MESPARTNAME.nameOf(pn):''),material:get(r,'material')||null,shape:get(r,'shape')||null,
-   spec:sp||null,...dims(sp,XNUM(get(r,'thickness_dia'))),qty:XNUM(get(r,'qty'))});
+   spec:sp||null,...dims(sp,XNUM(get(r,'thickness_dia'))),qty:XNUM(get(r,'qty')),...(idx.remark!=null?{remark:get(r,'remark')||null}:{})});
  }
  return {g,idx,head,rows,skipEx,skipNo,skipNote};
 }
 function xlsPreview(){
  const {g,idx,head,rows,skipEx,skipNo,skipNote}=xlsRows();
  if(!g.length){xMap.innerHTML='붙여넣으면 읽은 결과가 여기 표시됩니다.';xPrev.innerHTML='';return}
- const miss=COLS.filter(x=>idx[x.k]==null).map(x=>x.t);
+ const miss=COLS.filter(x=>idx[x.k]==null&&x.k!=='remark').map(x=>x.t);
  xMap.innerHTML=(head>=0
   ?`<span style="color:#1d6b3a">✔ ${head+1}행을 제목행으로 인식 · 등록 대상 <b>${rows.length}</b>행</span>`
-  :`<span style="color:#1d6b3a">✔ 제목행 없음 → 금형번호·품명·재질·규격·두께·수량 순서로 읽음 · 등록 대상 <b>${rows.length}</b>행</span>`)
+  :`<span style="color:#1d6b3a">✔ 제목행 없음 → 금형번호·품명·재질·규격·두께·수량(·비고) 순서로 읽음 · 등록 대상 <b>${rows.length}</b>행</span>`)
   +(()=>{const ex=new Set(data.map(x=>x.part_no)),u=[...new Set(rows.map(r=>r.part_no))];
     const up=u.filter(k=>ex.has(k)).length;return ` <span style="color:#456">(신규 ${u.length-up} · 수정 ${up})</span>`})()
   +(skipEx||skipNo||skipNote?` <span style="color:#8a6d1d">(제외: 예시행 ${skipEx} · 금형번호 빈 행 ${skipNo} · 주기·메모 행 ${skipNote})</span>`:'')+(XCLEAN?` <span style="color:#8a6d1d">(주기·메모 행 ${XCLEAN} 지움)</span>`:'')
@@ -442,8 +446,8 @@ function xlsPreview(){
  const cnt={};rows.forEach(r=>cnt[r.part_no]=(cnt[r.part_no]||0)+1);
  const exist=new Set(data.map(x=>x.part_no));
  const show=rows.slice(0,300);
- xPrev.innerHTML=rows.length?`<table style="min-width:620px"><thead><tr><th style="width:44px">No</th><th style="width:120px">금형번호</th><th style="width:180px">품명</th><th style="width:90px">재질</th><th style="width:150px">규격</th><th style="width:60px">두께</th><th style="width:56px">수량</th></tr></thead><tbody>${
-  show.map((r,i)=>{const dup=cnt[r.part_no]>1;return `<tr class="${dup?'bad':''}" title="${dup?'중복 금형번호 — 마지막 행으로 합쳐집니다':exist.has(r.part_no)?'기존 금형번호 — 수정됩니다':''}"><td class="c">${i+1}</td><td>${esc(r.part_no)}</td><td>${esc(r.part_name)}</td><td class="c">${esc(r.material||'')}</td><td>${esc(r.spec||'')}</td><td class="num">${fmt(r.thickness_dia)}</td><td class="num">${fmt(r.qty)}</td></tr>`}).join('')
+ xPrev.innerHTML=rows.length?`<table style="min-width:730px"><thead><tr><th style="width:44px">No</th><th style="width:120px">금형번호</th><th style="width:180px">품명</th><th style="width:90px">재질</th><th style="width:150px">규격</th><th style="width:60px">두께</th><th style="width:56px">수량</th><th style="width:110px">비고</th></tr></thead><tbody>${
+  show.map((r,i)=>{const dup=cnt[r.part_no]>1;return `<tr class="${dup?'bad':''}" title="${dup?'중복 금형번호 — 마지막 행으로 합쳐집니다':exist.has(r.part_no)?'기존 금형번호 — 수정됩니다':''}"><td class="c">${i+1}</td><td>${esc(r.part_no)}</td><td>${esc(r.part_name)}</td><td class="c">${esc(r.material||'')}</td><td>${esc(r.spec||'')}</td><td class="num">${fmt(r.thickness_dia)}</td><td class="num">${fmt(r.qty)}</td><td>${esc(r.remark||'')}</td></tr>`}).join('')
  }</tbody></table>${rows.length>show.length?`<div class="c" style="padding:4px;color:#687784">… 외 ${rows.length-show.length}행</div>`:''}`:'';
 }
 /* v91: 붙여넣은 행 → 리스트에 '미등록'으로 추가 (체크된 상태) */
@@ -591,7 +595,7 @@ let EDIT=null;
 function editOpen(id){
  const r=rowById(id);if(!r)return;EDIT=id;
  eJob.textContent=r.job_no||curJob||'';ePn.value=r.part_no||'';eName.value=r.part_name||(window.MESPARTNAME?MESPARTNAME.nameOf(r.part_no):'');eMat.value=r.material||'';
- eShape.value=r.shape||'';eSpec.value=SPECOF(r)||'';eThk.value=fmt(r.thickness_dia);eQty.value=fmt(r.qty);
+ eShape.value=r.shape||'';eSpec.value=SPECOF(r)||'';eThk.value=fmt(r.thickness_dia);eQty.value=fmt(r.qty);eRemark.value=r.remark||'';
  eInfo.innerHTML=r._new?'<b>미등록</b> 행입니다. 리스트 값만 바뀌며, 체크 후 <b>[▤ 등록]</b>을 눌러야 저장됩니다.'
   :'저장하면 바로 DB 에 반영됩니다. (등록자·등록일자는 그대로)';
  eMask.classList.add('on');setTimeout(()=>eName.focus(),50);
@@ -612,7 +616,8 @@ async function editSave(){
  const r=rowById(EDIT);if(!r)return editClose();
  const sp=(eSpec.value||'').trim();
  const d={part_name:(eName.value||'').trim(),material:(eMat.value||'').trim()||null,shape:(eShape.value||'').trim()||null,
-  spec:sp||null,...dims(sp,XNUM(eThk.value)),qty:XNUM(eQty.value)};
+  spec:sp||null,...dims(sp,XNUM(eThk.value)),qty:XNUM(eQty.value),remark:(eRemark.value||'').trim()||null};
+
  if(r._new){Object.assign(r,d);editClose();render();msg(`${r.part_no} 을(를) 고쳤습니다 (미등록). 체크 후 [▤ 등록]을 누르세요.`);return}
  if(!online()){msg('DB 미연결 상태에서는 수정할 수 없습니다.');return}
  try{
