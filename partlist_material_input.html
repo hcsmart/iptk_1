@@ -76,7 +76,7 @@ tbody tr:nth-child(even) td{background:#fafcfd}tbody tr:hover td{background:#edf
    <b>③ </b><b>[⬇ 리스트에 추가]</b> → 화면 리스트에서 등록할 행 체크 → <b>[▤ 등록]</b> → 등록자·등록일자 입력
    <button class="btn" style="margin-left:8px;height:24px" onclick="tplDown()">⤓ 서식 받기</button>
   </div>
-  <textarea id="xText" placeholder="여기에 붙여넣기 (Ctrl+V)&#10;예)  M-001	상형 다이	SKD11	250*180	30	1" oninput="xlsPreview()" onpaste="setTimeout(xlsPreview,30)"></textarea>
+  <textarea id="xText" placeholder="여기에 붙여넣기 (Ctrl+V)&#10;예)  M-001	상형 다이	SKD11	250*180	30	1" oninput="xlsPreview()" onpaste="setTimeout(xlsPasted,30)"></textarea>
   <div id="xMap">붙여넣으면 읽은 결과가 여기 표시됩니다.</div>
   <div id="xPrev"></div>
   <div class="xrow" style="margin-top:8px;padding:7px 9px;background:#fff8e6;border:1px solid #e6d3a0">
@@ -319,9 +319,9 @@ function xls(pasted){
  const job=curJobNo();
  if(!job){msg('제번을 먼저 선택하세요.');q_job.focus();return false}
  if(!online()){msg('DB 미연결 상태에서는 불러올 수 없습니다.');return false}
- xJob.textContent=job;xText.value=pasted||'';
+ xJob.textContent=job;xText.value=pasted||'';XCLEAN=0;
  if(!xBy.value){try{xBy.value=localStorage.getItem('pl_mat_by')||''}catch(e){}}if(!xDate.value)xDate.value=today();
- xlsPreview();
+ if(pasted)xlsPasted();else xlsPreview();
  xMask.classList.add('on');
  setTimeout(()=>xText.focus(),50);
  return true;
@@ -400,6 +400,16 @@ function xlsMap(){
 }
 /* v389: 금형번호가 아닌 줄(엑셀 주기·Note·「*」 설명 줄)은 건너뛴다 — 숫자가 있고 공백 없는 짧은 코드만 금형번호로 본다 */
 const isPartNo=s=>{s=String(s||'').trim();return !!s&&s.length<=30&&/\d/.test(s)&&!/\s/.test(s)&&!/^[*※#•·\-–—]/.test(s)};
+/* v390: 붙여넣은 글상자에서도 주기·Note·「*」 설명 줄을 지운다 (엑셀이 선택하지 않은 주기 칸까지 복사해 오는 경우) */
+let XCLEAN=0;
+function xlsClean(){
+ const {g,idx,start}=xlsMap();const pc=idx.part_no;if(pc==null||!g.length)return 0;
+ let n=0;const keep=g.filter((r,i)=>{if(i<start)return true;const pn=String(r[pc]??'').trim();
+  if(pn&&!isPartNo(pn)&&!/^예\s*\)/.test(pn)&&!COLS[0].re.test(pn)){n++;return false}return true});
+ if(n)xText.value=keep.map(r=>r.map(c=>String(c??'')).join('\t')).join('\n');
+ return n;
+}
+function xlsPasted(){XCLEAN=xlsClean();xlsPreview()}
 function xlsRows(){
  const {g,idx,head,start,nameCols}=xlsMap();
  const get=(r,k)=>{
@@ -427,7 +437,7 @@ function xlsPreview(){
   :`<span style="color:#1d6b3a">✔ 제목행 없음 → 금형번호·품명·재질·규격·두께·수량 순서로 읽음 · 등록 대상 <b>${rows.length}</b>행</span>`)
   +(()=>{const ex=new Set(data.map(x=>x.part_no)),u=[...new Set(rows.map(r=>r.part_no))];
     const up=u.filter(k=>ex.has(k)).length;return ` <span style="color:#456">(신규 ${u.length-up} · 수정 ${up})</span>`})()
-  +(skipEx||skipNo||skipNote?` <span style="color:#8a6d1d">(제외: 예시행 ${skipEx} · 금형번호 빈 행 ${skipNo} · 주기·메모 행 ${skipNote})</span>`:'')
+  +(skipEx||skipNo||skipNote?` <span style="color:#8a6d1d">(제외: 예시행 ${skipEx} · 금형번호 빈 행 ${skipNo} · 주기·메모 행 ${skipNote})</span>`:'')+(XCLEAN?` <span style="color:#8a6d1d">(주기·메모 행 ${XCLEAN} 지움)</span>`:'')
   +(miss.length?`<br><span style="color:#b04a4a">⚠ 제목행에서 찾지 못한 열: ${miss.join(', ')} — 빈 값으로 등록됩니다</span>`:'');
  const cnt={};rows.forEach(r=>cnt[r.part_no]=(cnt[r.part_no]||0)+1);
  const exist=new Set(data.map(x=>x.part_no));

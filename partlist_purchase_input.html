@@ -109,7 +109,7 @@ body.drag-on .screen{outline:3px dashed #2f75b5;outline-offset:-6px}
    <b>③ </b><b>[⬇ 리스트에 추가]</b> → 리스트에서 등록할 행 체크 → <b>[▤ 등록]</b> → 등록자·등록일자 입력
    <button class="btn" style="margin-left:8px;height:24px" onclick="tplDown()">⤓ 서식 받기</button>
   </div>
-  <textarea id="xText" placeholder="여기에 붙여넣기 (Ctrl+V)&#10;예)  D38A	SET,POST-BUSH	BRPK	BRPK50-200	4" oninput="xlsPreview()" onpaste="setTimeout(xlsPreview,30)"></textarea>
+  <textarea id="xText" placeholder="여기에 붙여넣기 (Ctrl+V)&#10;예)  D38A	SET,POST-BUSH	BRPK	BRPK50-200	4" oninput="xlsPreview()" onpaste="setTimeout(xlsPasted,30)"></textarea>
   <div id="xMap">붙여넣으면 읽은 결과가 여기 표시됩니다.</div><div id="xStrike"></div>
   <div id="xPrev"></div>
   <div style="display:flex;justify-content:center;gap:8px;margin-top:8px">
@@ -320,8 +320,8 @@ function xls(pasted){
  xJob.textContent=job||'(미선택 — 파일의 관리제번으로 선택)';
  XF=null;xSheet.style.display='none';xStrike.textContent='';
  xFileInfo.innerHTML='PART LIST(표준품) 엑셀파일을 고르거나 여기로 끌어놓으세요. 관리제번은 파일에서 읽고, <s>취소선</s> 행은 제외합니다.';
- xText.value=pasted||'';
- xMask.classList.add('on');xlsPreview();
+ xText.value=pasted||'';XCLEAN=0;
+ xMask.classList.add('on');if(pasted)xlsPasted();else xlsPreview();
  if(!pasted)setTimeout(()=>xText.focus(),50);
  return true;
 }
@@ -343,6 +343,16 @@ function xlsGrid(){
 }
 /* v389: 금형번호가 아닌 줄(엑셀 주기·Note·「*」 설명 줄)은 건너뛴다 — 숫자가 있고 공백 없는 짧은 코드만 금형번호로 본다 */
 const isPartNo=s=>{s=String(s||'').trim();return !!s&&s.length<=30&&/\d/.test(s)&&!/\s/.test(s)&&!/^[*※#•·\-–—]/.test(s)};
+/* v390: 붙여넣은 글상자에서도 주기·Note·「*」 설명 줄을 지운다 (엑셀이 선택하지 않은 주기 칸까지 복사해 오는 경우) */
+let XCLEAN=0;
+function xlsClean(){
+ const {g,idx,start}=xlsMap();const pc=idx.part_no;if(pc==null||!g.length)return 0;
+ let n=0;const keep=g.filter((r,i)=>{if(i<start)return true;const pn=String(r[pc]??'').trim();
+  if(pn&&!isPartNo(pn)&&!/^예\s*\)/.test(pn)&&!COLS[0].re.test(pn)){n++;return false}return true});
+ if(n)xText.value=keep.map(r=>r.map(c=>String(c??'')).join('\t')).join('\n');
+ return n;
+}
+function xlsPasted(){XCLEAN=xlsClean();xlsPreview()}
 function xlsMap(){
  let g=xlsGrid();
  let head=-1;const idx={};
@@ -379,7 +389,7 @@ function xlsPreview(){
  if(!g.length){xMap.textContent='붙여넣으면 읽은 결과가 여기 표시됩니다.';xPrev.innerHTML='';return}
  const map=COLS.map(x=>`<b>${x.t}</b> ← ${idx[x.k]==null?'<span style="color:#b04a4a">(없음)</span>':(head>=0?esc(g[head][idx[x.k]]):(idx[x.k]+1)+'열')}`).join(' · ');
  xMap.innerHTML=(head>=0?`<span style="color:#1d6b3a">✔ 제목행 인식</span>`:`<span style="color:#8a5a00">제목행 없음 — 순서대로 읽음</span>`)
-  +` · 읽은 행 <b>${rows.length}</b>`+(skipNo?` · 금형번호 빈 행 ${skipNo} 제외`:'')+(skipNote?` · 주기·메모 행 ${skipNote} 제외`:'')+'<br>'+map;
+  +` · 읽은 행 <b>${rows.length}</b>`+(skipNo?` · 금형번호 빈 행 ${skipNo} 제외`:'')+(skipNote?` · 주기·메모 행 ${skipNote} 제외`:'')+(XCLEAN?` · 주기·메모 행 ${XCLEAN} 지움`:'')+'<br>'+map;
  xPrev.innerHTML=`<table><thead><tr><th style="width:40px">No</th><th>금형번호</th><th>품명</th><th>형식</th><th>규격</th><th style="width:60px">수량</th></tr></thead><tbody>`
   +rows.map((r,i)=>`<tr class="${r.qty==null?'bad':''}"><td class="c">${i+1}</td><td>${esc(r.part_no)}</td><td>${esc(r.part_name)}</td><td class="c">${esc(r.type||'')}</td><td>${esc(r.spec||'')}</td><td class="num">${r.qty??'?'}</td></tr>`).join('')
   +'</tbody></table>';
@@ -494,7 +504,7 @@ function xlsSheet(i){
  if(!XF)return;i=Number(i)||0;XF.cur=i;const sh=XF.sheets[i];if(!sh)return;
  XF.job=sh.job||'';
  xText.value=sh.grid.map(r=>r.map(c=>String(c??'').replace(/[\t\r\n]+/g,' ')).join('\t')).join('\n');   /* v389: 셀 안 줄바꿈은 공백으로 */
- xlsPreview();
+ xlsPasted();
  const cj=curJobNo();
  xFileInfo.innerHTML=`📄 <b>${esc(XF.name)}</b>`+(XF.sheets.length>1?` · 시트 <b>${esc(sh.name)}</b>`:'')
   +(sh.job?` · 관리제번 <b style="color:${cj&&cj!==sh.job?'#b45309':'#1d6b3a'}">${esc(sh.job)}</b>`+(cj&&cj!==sh.job?` <span style="color:#b45309">(화면 제번 ${esc(cj)} 과 다름 — 추가할 때 선택)</span>`:(!cj?' <span style="color:#1d6b3a">(추가할 때 이 제번으로 선택)</span>':'')):' · <span style="color:#8a5a00">관리제번 칸 없음 — 화면 제번으로 추가</span>')
