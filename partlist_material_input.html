@@ -398,25 +398,28 @@ function xlsMap(){
  }
  return {g,idx,head,start:head+1,nameCols};
 }
+/* v389: 금형번호가 아닌 줄(엑셀 주기·Note·「*」 설명 줄)은 건너뛴다 — 숫자가 있고 공백 없는 짧은 코드만 금형번호로 본다 */
+const isPartNo=s=>{s=String(s||'').trim();return !!s&&s.length<=30&&/\d/.test(s)&&!/\s/.test(s)&&!/^[*※#•·\-–—]/.test(s)};
 function xlsRows(){
  const {g,idx,head,start,nameCols}=xlsMap();
  const get=(r,k)=>{
   /* v373: 품명이 두 칸에 같은 값이면(엑셀 병합/복사) 한 번만 — 'BUTTON, DIE BUTTON, DIE' → 'BUTTON, DIE'. 한 칸에 'X X' 로 반복돼 있어도 하나로 */
   if(k==='part_name'){const v=[];nameCols.forEach(c=>{const s=String(r[c]??'').trim();if(s&&!v.some(x=>x.toUpperCase()===s.toUpperCase()))v.push(s)});const t=v.join(' ');const m=t.match(/^(.+?)\s+\1$/i);return m?m[1]:t}
   return idx[k]==null?'':String(r[idx[k]]??'').trim()};
- const rows=[];let skipEx=0,skipNo=0;
+ const rows=[];let skipEx=0,skipNo=0,skipNote=0;
  for(let i=start;i<g.length;i++){
   const r=g[i],pn=get(r,'part_no');
   if(/^예\s*\)/.test(pn)){skipEx++;continue}
   if(!pn){skipNo++;continue}
+  if(!isPartNo(pn)){skipNote++;continue}
   const sp=get(r,'spec');
   rows.push({part_no:pn,part_name:get(r,'part_name')||(window.MESPARTNAME?MESPARTNAME.nameOf(pn):''),material:get(r,'material')||null,shape:get(r,'shape')||null,
    spec:sp||null,...dims(sp,XNUM(get(r,'thickness_dia'))),qty:XNUM(get(r,'qty'))});
  }
- return {g,idx,head,rows,skipEx,skipNo};
+ return {g,idx,head,rows,skipEx,skipNo,skipNote};
 }
 function xlsPreview(){
- const {g,idx,head,rows,skipEx,skipNo}=xlsRows();
+ const {g,idx,head,rows,skipEx,skipNo,skipNote}=xlsRows();
  if(!g.length){xMap.innerHTML='붙여넣으면 읽은 결과가 여기 표시됩니다.';xPrev.innerHTML='';return}
  const miss=COLS.filter(x=>idx[x.k]==null).map(x=>x.t);
  xMap.innerHTML=(head>=0
@@ -424,7 +427,7 @@ function xlsPreview(){
   :`<span style="color:#1d6b3a">✔ 제목행 없음 → 금형번호·품명·재질·규격·두께·수량 순서로 읽음 · 등록 대상 <b>${rows.length}</b>행</span>`)
   +(()=>{const ex=new Set(data.map(x=>x.part_no)),u=[...new Set(rows.map(r=>r.part_no))];
     const up=u.filter(k=>ex.has(k)).length;return ` <span style="color:#456">(신규 ${u.length-up} · 수정 ${up})</span>`})()
-  +(skipEx||skipNo?` <span style="color:#8a6d1d">(제외: 예시행 ${skipEx} · 금형번호 빈 행 ${skipNo})</span>`:'')
+  +(skipEx||skipNo||skipNote?` <span style="color:#8a6d1d">(제외: 예시행 ${skipEx} · 금형번호 빈 행 ${skipNo} · 주기·메모 행 ${skipNote})</span>`:'')
   +(miss.length?`<br><span style="color:#b04a4a">⚠ 제목행에서 찾지 못한 열: ${miss.join(', ')} — 빈 값으로 등록됩니다</span>`:'');
  const cnt={};rows.forEach(r=>cnt[r.part_no]=(cnt[r.part_no]||0)+1);
  const exist=new Set(data.map(x=>x.part_no));

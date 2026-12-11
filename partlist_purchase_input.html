@@ -326,9 +326,23 @@ function xls(pasted){
  return true;
 }
 function xlsClose(){xMask.classList.remove('on')}
+/* v389: 엑셀 셀 안 줄바꿈("…" 로 감싼 여러 줄 주기 칸)을 한 칸으로 읽는다 — 전엔 줄마다 따로 읽혀 주기 문장이 품목으로 들어갔다 */
 function xlsGrid(){
- return xText.value.replace(/\r/g,'').split('\n').map(l=>l.split('\t').map(c=>c.replace(/^"|"$/g,'').trim())).filter(r=>r.some(c=>c!==''));
+ const t=String(xText.value).replace(/^\ufeff/,'').replace(/\u00a0/g,' ');
+ const out=[];let row=[],f='',q=false;
+ for(let i=0;i<t.length;i++){const ch=t[i];
+  if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}
+  else if(ch==='"'&&f==='')q=true;
+  else if(ch==='\t'){row.push(f);f=''}
+  else if(ch==='\r'){}
+  else if(ch==='\n'){row.push(f);out.push(row);row=[];f=''}
+  else f+=ch;
+ }
+ if(f!==''||row.length){row.push(f);out.push(row)}
+ return out.map(r=>r.map(c=>String(c).replace(/\s*\n\s*/g,' ').trim())).filter(r=>r.some(c=>c!==''));
 }
+/* v389: 금형번호가 아닌 줄(엑셀 주기·Note·「*」 설명 줄)은 건너뛴다 — 숫자가 있고 공백 없는 짧은 코드만 금형번호로 본다 */
+const isPartNo=s=>{s=String(s||'').trim();return !!s&&s.length<=30&&/\d/.test(s)&&!/\s/.test(s)&&!/^[*※#•·\-–—]/.test(s)};
 function xlsMap(){
  let g=xlsGrid();
  let head=-1;const idx={};
@@ -349,22 +363,23 @@ function xlsMap(){
 function xlsRows(){
  const {g,idx,head,start}=xlsMap();
  const get=(r,k)=>idx[k]==null?'':String(r[idx[k]]??'').trim();
- const rows=[],bad=[];let skipNo=0;
+ const rows=[],bad=[];let skipNo=0,skipNote=0;
  for(let i=start;i<g.length;i++){
   const r=g[i],pn=get(r,'part_no');
   if(/^예\s*\)/.test(pn))continue;
   if(COLS[0].re.test(pn)&&!XNUM(get(r,'qty')))continue;   /* v232: 다음 쪽 반복 머리행 */
   if(!pn){skipNo++;bad.push(i);continue}
+  if(!isPartNo(pn)){skipNote++;continue}
   rows.push({part_no:pn,part_name:get(r,'part_name')||(window.MESPARTNAME?MESPARTNAME.nameOf(pn):''),type:get(r,'type')||null,spec:get(r,'spec')||null,qty:XNUM(get(r,'qty'))});
  }
- return {g,idx,head,rows,skipNo};
+ return {g,idx,head,rows,skipNo,skipNote};
 }
 function xlsPreview(){
- const {g,idx,head,rows,skipNo}=xlsRows();
+ const {g,idx,head,rows,skipNo,skipNote}=xlsRows();
  if(!g.length){xMap.textContent='붙여넣으면 읽은 결과가 여기 표시됩니다.';xPrev.innerHTML='';return}
  const map=COLS.map(x=>`<b>${x.t}</b> ← ${idx[x.k]==null?'<span style="color:#b04a4a">(없음)</span>':(head>=0?esc(g[head][idx[x.k]]):(idx[x.k]+1)+'열')}`).join(' · ');
  xMap.innerHTML=(head>=0?`<span style="color:#1d6b3a">✔ 제목행 인식</span>`:`<span style="color:#8a5a00">제목행 없음 — 순서대로 읽음</span>`)
-  +` · 읽은 행 <b>${rows.length}</b>`+(skipNo?` · 금형번호 빈 행 ${skipNo} 제외`:'')+'<br>'+map;
+  +` · 읽은 행 <b>${rows.length}</b>`+(skipNo?` · 금형번호 빈 행 ${skipNo} 제외`:'')+(skipNote?` · 주기·메모 행 ${skipNote} 제외`:'')+'<br>'+map;
  xPrev.innerHTML=`<table><thead><tr><th style="width:40px">No</th><th>금형번호</th><th>품명</th><th>형식</th><th>규격</th><th style="width:60px">수량</th></tr></thead><tbody>`
   +rows.map((r,i)=>`<tr class="${r.qty==null?'bad':''}"><td class="c">${i+1}</td><td>${esc(r.part_no)}</td><td>${esc(r.part_name)}</td><td class="c">${esc(r.type||'')}</td><td>${esc(r.spec||'')}</td><td class="num">${r.qty??'?'}</td></tr>`).join('')
   +'</tbody></table>';
@@ -478,7 +493,7 @@ async function xlsFile(file){
 function xlsSheet(i){
  if(!XF)return;i=Number(i)||0;XF.cur=i;const sh=XF.sheets[i];if(!sh)return;
  XF.job=sh.job||'';
- xText.value=sh.grid.map(r=>r.join('\t')).join('\n');
+ xText.value=sh.grid.map(r=>r.map(c=>String(c??'').replace(/[\t\r\n]+/g,' ')).join('\t')).join('\n');   /* v389: 셀 안 줄바꿈은 공백으로 */
  xlsPreview();
  const cj=curJobNo();
  xFileInfo.innerHTML=`📄 <b>${esc(XF.name)}</b>`+(XF.sheets.length>1?` · 시트 <b>${esc(sh.name)}</b>`:'')
