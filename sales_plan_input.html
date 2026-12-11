@@ -78,6 +78,15 @@ table.ev tbody th{background:#f3f6f9;text-align:center;font-weight:700;font-size
 table.ev tr.goal td{background:#f4f9ff}
 table.ev tr.goal th{background:#e3eef8;color:#1d5da3}
 table.ev tr.sub th{background:#fafbfc;font-weight:400;color:#6b7a87}
+/* v393: 요구·목표·가능 3줄을 셀 바탕색으로 구분 — 요구 = 주황, 목표 = 파랑, 가능 = 보라 (날짜 글자는 검정 그대로). 가능일정의 늦음(노랑)·앞당김(연두) 표시는 그대로 위에 칠해진다 */
+table.ev tr.req th{background:#f9c99f;color:#7a3306;box-shadow:inset 5px 0 0 #e07b2e}
+table.ev tr.req td{background:#fde2cb}
+table.ev tr.goal th{background:#b9d4f3;color:#123f73;box-shadow:inset 5px 0 0 #2f75b5}
+table.ev tr.goal td{background:#dbe9fb}
+table.ev tr.can th{background:#d5c2ef;color:#4b2580;box-shadow:inset 5px 0 0 #8e5cc8}
+table.ev tr.can td{background:#ece2f9}
+table.ev tr.req td input.keepcolor,table.ev tr.goal td input.keepcolor{background:transparent}
+table.ev tr.req th,table.ev tr.goal th,table.ev tr.can th{border-bottom:2px solid #fff}
 table.ev td input{width:100%;height:24px;border:1px solid transparent;background:transparent;padding:0 3px;font:inherit;font-size:11.5px;min-width:0}
 table.ev td input:hover{border-color:#cfd8df}
 table.ev td input:focus{border-color:#2f75b5;background:#fff;outline:none}
@@ -138,19 +147,19 @@ table.ev td .dcell .wd.late{background:#ffe45c;color:#5a4400;font-weight:700}
 
 <div class="blk two">
  <div>
-  <div class="bt">금형제작 EVENT <span class="bthint">요구 = 고객 요구일 · 목표 = 우리 계획 · 가능 = 현재 예상 (목표보다 늦으면 <i class="late-sw"></i>노랑) &nbsp;|&nbsp; 날짜 칸 위에서 <b>휠</b> = ±1일 (같은 줄 오른쪽 일정도 같이 밀림) · <b>Shift+휠</b> = ±7일 · <b>Alt+휠</b> = 그 칸만</span></div>
+  <div class="bt">금형제작 EVENT <span class="bthint"><b style="background:#fde2cb;padding:0 4px;border-radius:3px">요구</b> = 고객 요구일 · <b style="background:#dbe9fb;padding:0 4px;border-radius:3px">목표</b> = 우리 계획 · <b style="background:#ece2f9;padding:0 4px;border-radius:3px">가능</b> = 현재 예상 (목표보다 늦으면 <i class="late-sw"></i>노랑) &nbsp;|&nbsp; 날짜 칸 위에서 <b>휠</b> = ±1일 (같은 줄 오른쪽 일정도 같이 밀림) · <b>Shift+휠</b> = ±7일 · <b>Alt+휠</b> = 그 칸만</span></div>
   <table class="ev"><thead><tr>
    <th style="width:70px">구분</th><th>접수</th><th>설계</th><th>가공</th><th>조립</th><th>초품</th><th>완료</th><th style="width:196px">담당·비고</th></tr></thead>
   <tbody>
-   <tr><th>요구일정</th>
-    <td><input type="date" id="req_receipt_date"></td><td><input type="date" id="req_design_date"></td><td><input type="date" id="req_machining_date"></td>
-    <td><input type="date" id="req_assembly_date"></td><td><input type="date" id="req_tryout_date"></td><td><input type="date" id="req_complete_date"></td>
+   <tr class="req"><th>요구일정</th>
+    <td><input type="date" id="req_receipt_date" class="keepcolor"></td><td><input type="date" id="req_design_date" class="keepcolor"></td><td><input type="date" id="req_machining_date" class="keepcolor"></td>
+    <td><input type="date" id="req_assembly_date" class="keepcolor"></td><td><input type="date" id="req_tryout_date" class="keepcolor"></td><td><input type="date" id="req_complete_date" class="keepcolor"></td>
     <td class="c" style="color:#8b98a3">고객 요구 <button type="button" class="btn" style="height:20px;min-width:0;padding:0 6px;font-size:11px;margin-left:4px" onclick="const n=fillTodayAll();markLate();msg(n?`빈 날짜 ${n}칸을 오늘로 채웠습니다 — 휠로 조절하세요.`:`빈 날짜 칸이 없습니다.`)" title="비어 있는 날짜 칸을 전부 오늘로 채웁니다">오늘로</button></td></tr>
    <tr class="goal"><th>목표일정</th>
-    <td><input type="date" id="receipt_date"></td><td><input type="date" id="design_end_date"></td><td><input type="date" id="machining_end_date"></td>
-    <td><input type="date" id="assembly_end_date"></td><td><input type="date" id="s1_planned_date"></td><td><input type="date" id="delivery_planned_date"></td>
+    <td><input type="date" id="receipt_date" class="keepcolor"></td><td><input type="date" id="design_end_date" class="keepcolor"></td><td><input type="date" id="machining_end_date" class="keepcolor"></td>
+    <td><input type="date" id="assembly_end_date" class="keepcolor"></td><td><input type="date" id="s1_planned_date" class="keepcolor"></td><td><input type="date" id="delivery_planned_date" class="keepcolor"></td>
     <td class="c" style="color:#8b98a3">현황·진척에 쓰는 기준</td></tr>
-   <tr><th>가능일정</th>
+   <tr class="can"><th>가능일정</th>
     <td><input type="date" id="can_receipt_date" class="keepcolor"></td><td><input type="date" id="can_design_date" class="keepcolor"></td><td><input type="date" id="can_machining_date" class="keepcolor"></td>
     <td><input type="date" id="can_assembly_date" class="keepcolor"></td><td><input type="date" id="can_tryout_date" class="keepcolor"></td><td><input type="date" id="can_complete_date" class="keepcolor"></td>
     <td class="c" style="color:#8b98a3">지금 예상</td></tr>
