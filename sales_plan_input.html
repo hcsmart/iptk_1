@@ -72,6 +72,8 @@ table.ev td input,table.ev td .mescb{width:100%!important;max-width:none!importa
 .bthint{font-weight:400;color:#7c8993;font-size:11px;margin-left:8px}
 .late-sw{display:inline-block;width:10px;height:10px;background:#ffe45c;border:1px solid #d8b400;vertical-align:-1px;margin:0 2px}
 table.ev{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse}
+/* v396: 뒤 일정 함께 밀기 */
+.evchain{display:inline-flex;align-items:center;gap:3px;margin:0 6px;padding:0 6px;border:1px solid #9fb6cc;border-radius:3px;background:#eef5fc;font-size:11.5px;font-weight:700;color:#1d5da3;cursor:pointer;vertical-align:middle}.evchain input{margin:0}
 table.ev th,table.ev td{height:28px;border:1px solid var(--line2);padding:1px 3px;white-space:nowrap;overflow:visible}
 table.ev thead th{background:linear-gradient(var(--head1),var(--head2));color:#405266;text-align:center;font-size:11.5px}
 table.ev tbody th{background:#f3f6f9;text-align:center;font-weight:700;font-size:11.5px;color:#4b5c6a}
@@ -147,7 +149,7 @@ table.ev td .dcell .wd.late{background:#ffe45c;color:#5a4400;font-weight:700}
 
 <div class="blk two">
  <div>
-  <div class="bt">금형제작 EVENT <span class="bthint"><b style="background:#fde2cb;padding:0 4px;border-radius:3px">요구</b> = 고객 요구일 · <b style="background:#dbe9fb;padding:0 4px;border-radius:3px">목표</b> = 우리 계획 · <b style="background:#ece2f9;padding:0 4px;border-radius:3px">가능</b> = 현재 예상 (목표보다 늦으면 <i class="late-sw"></i>노랑) &nbsp;|&nbsp; 날짜 칸 위에서 <b>휠</b> = ±1일 (같은 줄 오른쪽 일정도 같이 밀림) · <b>Shift+휠</b> = ±7일 · <b>Alt+휠</b> = 그 칸만</span></div>
+  <div class="bt">금형제작 EVENT <label class="evchain" title="날짜를 직접 입력하거나 달력에서 고치면 같은 줄 오른쪽(이후 공정) 날짜도 같은 날수만큼 함께 밀립니다"><input type="checkbox" id="evChain" checked> 뒤 일정 함께 밀기</label> <span class="bthint"><b style="background:#fde2cb;padding:0 4px;border-radius:3px">요구</b> = 고객 요구일 · <b style="background:#dbe9fb;padding:0 4px;border-radius:3px">목표</b> = 우리 계획 · <b style="background:#ece2f9;padding:0 4px;border-radius:3px">가능</b> = 현재 예상 (목표보다 늦으면 <i class="late-sw"></i>노랑) &nbsp;|&nbsp; 날짜를 <b>직접 입력·달력·휠</b>로 고치면 같은 줄 오른쪽 일정도 같이 밀림 · <b>휠</b> = ±1일 · <b>Shift+휠</b> = ±7일 · <b>Alt+휠</b> = 그 칸만</span></div>
   <table class="ev"><thead><tr>
    <th style="width:70px">구분</th><th>접수</th><th>설계</th><th>가공</th><th>조립</th><th>초품</th><th>완료</th><th style="width:196px">담당·비고</th></tr></thead>
   <tbody>
@@ -375,10 +377,10 @@ function wheelDate(e){
  e.preventDefault();
  const n=(e.deltaY>0?1:-1)*(e.shiftKey?7:1);
  const tr=inp.closest('tr'),cells=[...tr.querySelectorAll('input[type=date]')],i=cells.indexOf(inp);
- const targets=e.altKey?[inp]:cells.slice(i);
+ const targets=(e.altKey||!document.getElementById('evChain').checked)?[inp]:cells.slice(i);   /* v396: 「뒤 일정 함께 밀기」 끄면 그 칸만 */
  if(!inp.value)inp.value=new Date().toLocaleDateString('sv-SE');
  let moved=0;
- targets.forEach((c,idx)=>{if(idx>0&&!c.value)return;c.value=addDays(c.value,n);c.dispatchEvent(new Event('change',{bubbles:true}));moved++});
+ targets.forEach((c,idx)=>{if(idx>0&&!c.value)return;c.value=addDays(c.value,n);c.__f=c.value;c.dispatchEvent(new Event('change',{bubbles:true}));moved++});
  inp.classList.add('bump');setTimeout(()=>inp.classList.remove('bump'),160);
  msg(`${tr.querySelector('th')?.textContent||''} ${n>0?'+':''}${n}일 → ${inp.value}${moved>1?` (오른쪽 ${moved-1}칸도 함께)`:''}`);
 }
@@ -395,6 +397,26 @@ document.querySelectorAll('table.ev input[type=date]').forEach(inp=>{
  inp.addEventListener('change',()=>wdSet(inp));inp.addEventListener('input',()=>wdSet(inp));wdSet(inp)});
 const _markLate=markLate;markLate=function(){_markLate();wdAll()};
 document.querySelector('table.ev').addEventListener('wheel',wheelDate,{passive:false});
+/* v396: 날짜를 직접 입력하거나 달력에서 고르면 (휠이 아니어도) 같은 줄 오른쪽(이후 공정) 날짜도 같은 날수만큼 함께 민다.
+   입력 중 한 글자마다 밀리지 않도록, 칸에 들어갈 때의 값과 칸을 벗어날 때의 값을 비교한다. 빈 칸은 건드리지 않는다.
+   「뒤 일정 함께 밀기」 체크를 끄면 그 칸만 바뀐다 (설정은 이 PC 에 기억) */
+(function(){
+ const tb=document.querySelector('table.ev'),chk=document.getElementById('evChain'),KEY='ipmes.sp.evChain';
+ try{if(localStorage.getItem(KEY)==='0')chk.checked=false}catch(e){}
+ chk.addEventListener('change',()=>{try{localStorage.setItem(KEY,chk.checked?'1':'0')}catch(e){}msg(chk.checked?'뒤 일정 함께 밀기 — 켬 (날짜를 고치면 같은 줄 오른쪽 일정도 같은 날수만큼 밀립니다)':'뒤 일정 함께 밀기 — 끔 (고친 칸만 바뀝니다)')});
+ const days=(a,b)=>Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/864e5);
+ tb.addEventListener('focusin',e=>{const inp=e.target.closest&&e.target.closest('input[type=date]');if(inp)inp.__f=inp.value});
+ tb.addEventListener('focusout',e=>{
+  const inp=e.target.closest&&e.target.closest('input[type=date]');if(!inp)return;
+  const was=inp.__f,now=inp.value;inp.__f=now;
+  if(!chk.checked||!was||!now||was===now)return;
+  const n=days(was,now);if(!n||isNaN(n))return;
+  const tr=inp.closest('tr'),cells=[...tr.querySelectorAll('input[type=date]')],rest=cells.slice(cells.indexOf(inp)+1).filter(c=>c.value);
+  if(!rest.length)return;
+  rest.forEach(c=>{c.value=addDays(c.value,n);c.__f=c.value;c.dispatchEvent(new Event('change',{bubbles:true}))});
+  msg(`${tr.querySelector('th')?.textContent||''} ${was} → ${now} (${n>0?'+':''}${n}일) · 오른쪽 일정 ${rest.length}칸도 함께 밀었습니다${chk.checked?' — 그 칸만 고치려면 「뒤 일정 함께 밀기」를 끄세요':''}`);
+ });
+})();
 /* v169: 목표 접수일이 비어 있으면 수주일로 채운다 (직접 입력한 값은 유지) */
 document.getElementById('order_date').addEventListener('change',()=>{const r=document.getElementById('receipt_date');if(order_date.value&&(!r.value||r.value===r.__fromOrder)){r.value=order_date.value;r.__fromOrder=r.value;r.dispatchEvent(new Event('change',{bubbles:true}))}});
 /* 시작일 줄은 일수 재계산 */
@@ -493,7 +515,7 @@ function load(o){
 }
 var DEF_MAKER='일평기연';   /* v293: 제작계획등록 제작처 기본값 */
 function clearForm(quiet){
- document.querySelectorAll('input:not(.adr):not(#ad_mgmt_pct)').forEach(n=>{if(n.type==='checkbox')n.checked=false;else if(n.type!=='radio')n.value=''});   /* v328: 관리비율은 설정값이라 비우지 않는다 */
+ document.querySelectorAll('input:not(.adr):not(#ad_mgmt_pct):not(#evChain)').forEach(n=>{if(n.type==='checkbox')n.checked=false;else if(n.type!=='radio')n.value=''});   /* v328: 관리비율은 설정값이라 비우지 않는다 */
  try{adCalc()}catch(e){}
  document.getElementById('remark').value='';PLOG=[];plRender();shapeShow('');markLate();
  setSel('maker_name',DEF_MAKER);   /* v294: 빈 화면에서도 제작처 기본값 */
