@@ -1,4 +1,4 @@
-/* drawboard.js (v391: 저장된 가공계획은 열 때 띠에 바로 표시 · v356: 도면 PDF 를 그림 칸에 표시 · v260: 가공계획 적용 결과 회신·확인창 이 창에서 · v221: 적용 공정 1열·나머지 3열 · v220: 공정 목록 3열 · v219: 확인란에 업체명(5자)·사내 표시, 공정명 한 줄 · v217: 그림에 박힌 머리글 자동 잘라내기 · v215: 공정 순서 띠 → 격자(확인란) + QR · v214: 이전·다음 품번은 열 때 받은 부품 리스트 순서로 · v213: ◀ 이전 · 다음 ▶ 품번 — 가공계획이 등록된 부품은 등록된 순서로, 아니면 띠 공정 그대로 / v212: 오른쪽 목록 끌어서 순서·해제 · 기준공정 불러오기 / v211: 공정 목록 — 선택한 공정 위 · 구분선 · 나머지 가나다 / v210: 그림 등록 / v209: 끌어서 순서) — 부품 그림보드 화면 스크립트
+/* drawboard.js (v397: 공정 칸 아래 「예비단가」 줄 — 눌러서 입력·수정·삭제, 발주 단가로 쓰인다 · v391: 저장된 가공계획은 열 때 띠에 바로 표시 · v356: 도면 PDF 를 그림 칸에 표시 · v260: 가공계획 적용 결과 회신·확인창 이 창에서 · v221: 적용 공정 1열·나머지 3열 · v220: 공정 목록 3열 · v219: 확인란에 업체명(5자)·사내 표시, 공정명 한 줄 · v217: 그림에 박힌 머리글 자동 잘라내기 · v215: 공정 순서 띠 → 격자(확인란) + QR · v214: 이전·다음 품번은 열 때 받은 부품 리스트 순서로 · v213: ◀ 이전 · 다음 ▶ 품번 — 가공계획이 등록된 부품은 등록된 순서로, 아니면 띠 공정 그대로 / v212: 오른쪽 목록 끌어서 순서·해제 · 기준공정 불러오기 / v211: 공정 목록 — 선택한 공정 위 · 구분선 · 나머지 가나다 / v210: 그림 등록 / v209: 끌어서 순서) — 부품 그림보드 화면 스크립트
  * 사내외가공 발주(mes_drawboard.js)가 sessionStorage 'mes_drawboard' 에 넣어 준 자료를 읽어 그린다.
  * 문서를 스크립트로 써 넣지 않고(document.write 없음) DOM 만 만든다. */
 (function(){
@@ -115,10 +115,47 @@
   /* v260: 가공계획 미저장 부품은 QR 화면에 발주된 공정만 나온다 → 알림 (인쇄에는 안 나옴) */
   if(!o.saved){const w=el('div','qrwarn','⚠ 가공계획 미저장 — [가공계획 적용] 후 QR 이 전체 공정을 보여줍니다');w.style.cssText='font-size:9px;color:#b45309;line-height:1.3;margin-top:2px';w.setAttribute('data-noprint','1');box.appendChild(w)}
   box.title='협력업체·사내 작업자가 휴대폰으로 읽으면(로그인 없음) 이 부품의 공정 목록이 열려 작업완료를 할 수 있습니다 — 외주: 입고 처리 · 사내: 가공 실적\n'+qrUrl();return box}
+ /* v397: 예비단가 — 공정코드별 단가(o.pre). 저장은 이 창을 연 사내외가공 발주 화면이 DB(part_pre_prices)에 한다 */
+ const won=v=>(Number(v)||0).toLocaleString('ko-KR');
+ const num=v=>Number(String(v==null?'':v).replace(/[^0-9]/g,''))||0;
+ const preGet=code=>{const p=o.pre||{};return Number(p[String(code||'').trim().toUpperCase()])||0};
+ let PP_SEQ=0,PPBOX=null;const PP_WAIT={};
+ window.addEventListener('message',ev=>{const d=ev.data;if(!d||d.type!=='mes_drawboard_price_done'||ev.origin!==location.origin)return;
+  const w=PP_WAIT[d.id];if(!w)return;delete PP_WAIT[d.id];d.ok?w.res(d):w.rej(new Error(d.err||'저장 실패'))});
+ function sendPrice(code,price){return new Promise((res,rej)=>{const op=window.opener;
+  if(!op||op.closed)return rej(new Error('사내외가공 발주 화면이 닫혀 있어 예비단가를 저장할 수 없습니다.'));
+  const id='pp'+(++PP_SEQ);PP_WAIT[id]={res,rej};
+  setTimeout(()=>{if(PP_WAIT[id]){delete PP_WAIT[id];rej(new Error('사내외가공 발주 화면이 응답하지 않습니다. 그 화면을 새로고침한 뒤 다시 시도하세요.'))}},15000);
+  op.postMessage({type:'mes_drawboard_price',id,job:o.job||'',part:o.part||'',code,price},location.origin)})}
+ function ppClose(){if(PPBOX){PPBOX.remove();PPBOX=null}document.querySelectorAll('.pp.on').forEach(x=>x.classList.remove('on'))}
+ function ppOpen(cellEl,s){ppClose();
+  const cur=preGet(s.code),box=el('div','pppop');box.setAttribute('data-noprint','');PPBOX=box;cellEl.classList.add('on');
+  box.appendChild(el('b',null,'예비단가'+(cur?' 수정':' 입력')));box.appendChild(el('small',null,(o.part||'')+' · '+(s.name||s.code)));
+  const inp=el('input');inp.type='text';inp.inputMode='numeric';inp.placeholder='예: 45,000';inp.value=cur?won(cur):'';inp.maxLength=14;box.appendChild(inp);
+  /* 천 단위 구분 — 치는 동안 바로 쉼표를 넣는다 */
+  inp.addEventListener('input',()=>{const n=num(inp.value);inp.value=n?won(n):''});
+  const bt=el('div','bt'),bOk=el('button','ok',cur?'수정':'저장'),bDel=el('button','del','삭제'),bNo=el('button',null,'취소');
+  [bOk,bDel,bNo].forEach(b=>{b.type='button'});bt.appendChild(bOk);if(cur)bt.appendChild(bDel);bt.appendChild(bNo);box.appendChild(bt);
+  document.body.appendChild(box);
+  const r=cellEl.getBoundingClientRect(),bw=box.offsetWidth,bh=box.offsetHeight;
+  box.style.left=Math.max(6,Math.min(window.innerWidth-bw-6,r.left))+'px';
+  box.style.top=(r.bottom+bh+8>window.innerHeight?Math.max(6,r.top-bh-4):r.bottom+4)+'px';
+  inp.focus();inp.select();
+  const save=async price=>{[bOk,bDel,bNo].forEach(b=>{b.disabled=true});
+   try{const d=await sendPrice(s.code,price);
+    o.pre=d.pre||{};if(Array.isArray(o.list)){const k=o.list.findIndex(x=>x.part===o.part&&String(x.jo??'')===String(o.jo??''));if(k>=0)o.list[k].pre=o.pre}
+    try{sessionStorage.setItem('mes_drawboard',JSON.stringify(o))}catch(e){}
+    ppClose();draw()}
+   catch(e){alert('예비단가를 저장하지 못했습니다.\n\n'+(e.message||e));[bOk,bDel,bNo].forEach(b=>{b.disabled=false})}};
+  bOk.addEventListener('click',()=>{const n=num(inp.value);if(!n){if(cur){if(confirm('단가를 비웠습니다. 예비단가를 삭제할까요?'))save(0)}else{inp.focus()}return}if(n===cur)return ppClose();save(n)});
+  bDel.addEventListener('click',()=>{if(confirm((s.name||s.code)+' 예비단가 '+won(cur)+'원을 삭제할까요?'))save(0)});
+  bNo.addEventListener('click',ppClose);
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();bOk.click()}else if(e.key==='Escape'){e.preventDefault();ppClose()}})}
+ document.addEventListener('pointerdown',e=>{if(PPBOX&&!PPBOX.contains(e.target)&&!(e.target.closest&&e.target.closest('.pp')))ppClose()});
  function draw(){
-  const st=$('strip');st.textContent='';
+  const st=$('strip');st.textContent='';ppClose();
   const L=el('div','stripL');st.appendChild(L);
-  const lab=el('div','lab');lab.appendChild(el('b',null,'가공공정 순서'));lab.appendChild(el('small',null,'확인란: 작업자 · 일자'));L.appendChild(lab);
+  const lab=el('div','lab');lab.appendChild(el('b',null,'가공공정 순서'));lab.appendChild(el('small',null,'확인란: 작업자 · 일자 / 아랫줄: 예비단가'));L.appendChild(lab);
   const grid=el('div','cells');L.appendChild(grid);
   /* 공정이 많을수록 글자를 조금 줄여 한 줄에 맞춘다 (4개 이하 12px … 10개 10px) */
   grid.style.setProperty('--fs',Math.max(9.5,Math.min(12,13-SEQ.length*0.3)).toFixed(1)+'px');grid.classList.toggle('many',SEQ.length>=8);
@@ -134,7 +171,12 @@
    /* v219: 발주된 업체명(앞 5자) 또는 「사내」 를 확인란 왼쪽 위에 — 작업자 서명은 그 아래 빈 자리에 */
    const who=s.inhouse?'사내':String(s.vendor||'').trim();
    if(who){const v=el('b','who',who.length>5?who.slice(0,5):who);v.title=who+(s.state?' · '+s.state:'');sg.appendChild(v)}
-   sg.appendChild(el('i',null,'확인'));cell.appendChild(sg);grid.appendChild(cell)});
+   sg.appendChild(el('i',null,'확인'));cell.appendChild(sg);
+   /* v397: 예비단가 칸 */
+   const pv=preGet(s.code),pp=el('div','pp',pv?won(pv):'');pp.dataset.code=s.code;
+   pp.title='예비단가'+(pv?' '+won(pv)+'원 — 누르면 수정·삭제':' — 누르면 입력')+' ('+(s.name||s.code)+') · 발주할 때 단가로 가져옵니다';
+   pp.addEventListener('click',e=>{e.stopPropagation();ppOpen(pp,s)});
+   cell.appendChild(pp);grid.appendChild(cell)});
   st.appendChild(qrBox());
   STEPS.forEach(s=>{const b=btns.querySelector('.pbtn[data-i="'+s.idx+'"]'),n=$('n'+s.idx);const k=SEQ.indexOf(s.idx);
    if(b){b.classList.toggle('on',k>=0);b.classList.toggle('lock',k>=0&&k<LK);b.classList.toggle('done',isDone(s.idx))}if(n)n.textContent=k>=0?String(k+1):''});
