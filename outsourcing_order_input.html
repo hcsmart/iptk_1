@@ -357,6 +357,13 @@ function pickRow(ri,on){if(on){pickOnlyJob(ri);if(!PICK.has(ri))PICK.set(ri,1)}e
 let PICKT=null;
 function pickCellLater(ri,i){clearTimeout(PICKT);PICKT=setTimeout(()=>pickCell(ri,i),220)}
 const ROUTES=[];     /* v39: 선택 제번의 가공공정(machining_plan_parts / PartList)에서 로드 */
+/* v397: 그림보드 「예비단가」 — 제번|품번|공정코드 → 단가 (part_pre_prices). 발주 단가 칸에 먼저 채운다 */
+const PRE=new Map();const preKey=(job,part,code)=>String(job||'')+'|'+String(part||'')+'|'+String(code||'').trim().toUpperCase();
+const preOf=(job,part,code)=>Number(PRE.get(preKey(job,part,code)))||0;
+function preMap(job,part){const o={},h=String(job||'')+'|'+String(part||'')+'|';PRE.forEach((v,k)=>{if(k.startsWith(h))o[k.slice(h.length)]=v});return o}
+async function loadPre(jobs){let rs=[];try{rs=await qMany('part_pre_prices','job_no,part_no,step_code,price',jobs,'')}catch(e){return}
+ jobs.forEach(j=>{const h=String(j)+'|';[...PRE.keys()].forEach(k=>{if(k.startsWith(h))PRE.delete(k)})});
+ (rs||[]).forEach(x=>{if(Number(x.price)>0)PRE.set(preKey(x.job_no,x.part_no,x.step_code),Number(x.price))})}
 let PIMG={};let PDWG={};   /* v354: 품번 → 도면 PDF 목록 (도면대장 drawings — PartList 도면PDF 일괄등록) */         /* v202: 품번 → PartList 부품 그림 URL */
 const REQ=[];
 let jobIdx=0,venIdx=6,jobView=[...JOBS],venView=[...VENDORS];
@@ -503,8 +510,9 @@ async function pushDown(){const j=jobView[jobIdx];if(!j)return;
  if(window.MESPRICE){
   for(const r of REQ){
    if(r.amount)continue;
-   const hit=await MESPRICE.process(r.mp,r.vendor,{asOf:r.odate});   /* v40: 발주일 시점 단가 */
-   r.price=hit?hit.price:0;
+   const pp=preOf(r.job,r.part,r.mp);   /* v397: 그림보드 예비단가가 있으면 그 값 */
+   const hit=pp?null:await MESPRICE.process(r.mp,r.vendor,{asOf:r.odate});   /* v40: 발주일 시점 단가 */
+   r.price=pp||(hit?hit.price:0);
    r.amount=(r.price||0)*(Number(r.qty)||1);
   }
  }
@@ -640,6 +648,7 @@ async function loadAll(){
   const OL=c=>`line_id,job_no,part_no,vendor_name,machining_process_code,step_no,status,order_qty,receipt_qty,unit_price,quote_price,confirm_price,nego_rate,order_date,required_date,receipt_date,confirm_date,remark${c?',cycle_no':''}`;
   const oq=`&category=eq.${encodeURIComponent('외주가공')}&order=line_id`;
   const [rs,pm,std,ol,hs,pu,cyc,dw]=await Promise.all([
+   /* v397: 예비단가는 따로 읽어 둔다 */
    qMany('machining_plan_parts','*',jobs,'&order=row_no'),
    qMany('partlist_materials','job_no,part_no,part_name,process_code,qty,image_url',jobs,'&order=row_no'),
    MESDB.table('machining_standard_routes').select('select=*&order=standard_process_no&limit=1'),
@@ -649,6 +658,7 @@ async function loadAll(){
    qMany('partlist_purchases','job_no,part_no,image_url',jobs,'').catch(()=>[]),
    (window.MESCYCLE&&MESCYCLE.loadMany)?MESCYCLE.loadMany(jobs,'외주가공').catch(()=>null):null,
    qMany('drawings',DWG_COLS,jobs,DWG_Q).catch(()=>[])]);
+  await loadPre(jobs);   /* v397 */
   if(my!==_routeSeq||!ALL)return;
   const gR=byJob(rs),gP=byJob(pm),gO=byJob(ol),gH=byJob(hs),img=new Map(),dwg=dwgGroup(dw);
   [...(pm||[]),...(pu||[])].forEach(x=>{if(!x.image_url)return;const k=String(x.job_no);const o=img.get(k)||{};o[x.part_no]=x.image_url;img.set(k,o)});
@@ -742,6 +752,7 @@ async function loadRoutes(){
   /* v226: 차수별 줄 — 품번마다 1차 … 현재차수 (1차 위, 새 차수 아래). 이전 차수 줄은 old 표시 */
   for(const r of base){const n=window.MESCYCLE?MESCYCLE.cur(r.part):1;for(let c=1;c<=n;c++)ROUTES.push(Object.assign({},r,{cyc:c,old:c<n}))}
   await loadHouse(j.job);
+  await loadPre([j.job]);   /* v397 */
   try{PIMG=(MESDB.partImages?await MESDB.partImages(j.job):{})||{}}catch(e){PIMG={}}   /* v202 */
   try{PDWG=dwgGroup(await qMany('drawings',DWG_COLS,[j.job],DWG_Q)).get(j.job)||{}}catch(e){PDWG={}}   /* v354 */
   if(my!==_routeSeq)return;
@@ -1087,12 +1098,19 @@ async function ctxPrice(){
  const {r,idx}=CTX||{};if(!idx)return;
  const v=_v('cxVendor'),d=_v('cxOdate')||T0();
  const note=document.getElementById('cxNote');
- if(!v||!window.MESPRICE)return ctxAmt();
+ const pj=(CTX.job&&CTX.job.job)||r.job||'',pre=[];
+ /* v397: 그림보드 예비단가가 있으면 먼저 채운다 (업체를 고르기 전에도). 직접 고친 칸은 건드리지 않는다 */
+ const preFill=(el,part,c)=>{const pp=preOf(pj,part,c);if(!pp||!el)return false;
+  if(el.dataset.auto||!_n(el.value)){el.value=_won(pp);el.dataset.auto='pre'}return el.dataset.auto==='pre'};
+ for(const k of idx){const c=stepCode(r.steps[k]);if(preFill(document.getElementById(idx.length>1?('cxP'+k):'cxPrice'),r.part,c))pre.push(procName(c))}
+ if(CTX.tableRows)for(const x of CTX.tableRows)preFill(document.getElementById('cxEP'+x.ri+'_'+x.k),x.r.part,stepCode(x.r.steps[x.k]));
+ const preNote=pre.length?` · 예비단가 적용: ${pre.join(', ')}`:'';
+ if(!v||!window.MESPRICE){if(note&&pre.length)note.textContent='그림보드 예비단가를 단가로 가져왔습니다 ('+pre.join(', ')+').';return ctxAmt()}
  const miss=[],got=[];
  for(const k of idx){
   const c=stepCode(r.steps[k]);
   const el=document.getElementById(idx.length>1?('cxP'+k):'cxPrice');
-  if(!el)continue;
+  if(!el||el.dataset.auto==='pre')continue;
   let hit=null;try{hit=await MESPRICE.process(c,v,{asOf:d})}catch(e){}
   /* v112: 이력이 없으면 0 을 남기지 않는다. 자동조회로 채운 값(data-auto)만 업체를 바꿀 때 비운다 */
   if(hit&&hit.price){el.value=_won(hit.price);el.dataset.auto='1';got.push(procName(c))}
@@ -1100,14 +1118,15 @@ async function ctxPrice(){
  }
  /* v318: 함께 발주 품번(같은 공정)도 자동조회 — 직접 고친 칸은 두고, 자동으로 채운 칸만 바꾼다 */
  if(CTX.tableRows&&CTX.tableRows.length){const hits={};
-  for(const x of CTX.tableRows){const el=document.getElementById('cxEP'+x.ri+'_'+x.k);if(!el)continue;
+  for(const x of CTX.tableRows){const el=document.getElementById('cxEP'+x.ri+'_'+x.k);if(!el||el.dataset.auto==='pre')continue;
    const c2=stepCode(x.r.steps[x.k]);if(!(c2 in hits)){let h2=null;try{h2=await MESPRICE.process(c2,v,{asOf:d})}catch(e){}hits[c2]=h2}
    const h2=hits[c2];
    if(h2&&h2.price){if(el.dataset.auto==='1'||!_n(el.value)){el.value=_won(h2.price);el.dataset.auto='1'}}
    else if(el.dataset.auto==='1'||!_n(el.value)){el.value='';el.dataset.auto=''}}}
  if(note)note.textContent=miss.length
-  ? `${v} · ${miss.join(', ')} 단가 이력이 없습니다 — 직접 입력하세요. (공정단가변동등록에 등록해 두면 다음부터 자동조회)`
-  : `${v} · ${d} 기준 단가를 자동 조회했습니다${got.length>1?` (${got.length}개 공정)`:''}.`;
+  ? `${v} · ${miss.join(', ')} 단가 이력이 없습니다 — 직접 입력하세요. (공정단가변동등록에 등록해 두면 다음부터 자동조회)`+preNote
+  : got.length?`${v} · ${d} 기준 단가를 자동 조회했습니다${got.length>1?` (${got.length}개 공정)`:''}.`+preNote
+  : `그림보드 예비단가를 단가로 가져왔습니다 (${pre.join(', ')}).`;
  ctxAmt();
 }
 /* 사용자가 단가를 직접 고치면 자동조회 표시를 해제한다 (업체를 바꿔도 값이 유지된다) */
@@ -1614,7 +1633,7 @@ function boardData(ri){
  const r=ROUTES[ri];if(!r)return null;const j=jobView[jobIdx]||{};
  const steps=(r.steps||[]).map((s,i)=>{const c=stepCode(s);if(!c)return null;const o=isHouse(r,i)?{vendor:'',st:''}:stepInfo(r,i);
   return {code:c,name:procName(c),inhouse:isHouse(r,i),vendor:o.vendor||'',state:o.st||''}}).filter(Boolean);
- return {job:j.job||'',item:j.item||'',part:r.part,name:r.name||'',qty:r.qty,image:PIMG[r.part]||'',pdfs:(PDWG[r.part]||[]).map(x=>({ref:x.file_url,name:x.drawing_name||x.drawing_no})),steps,all:PROCLIST,by:OWNER,ri,jo:r.jo??null,saved:!!r.saved,cyc:rowCyc(r),cycOld:!!r.old,cycEnded:!!(window.MESCYCLE&&MESCYCLE.isEnded(r.part,rowCyc(r)))};   /* v228: 차수 → QR·머리글 */   /* v213: saved = 가공계획에 저장된 부품 */
+ return {job:j.job||'',item:j.item||'',part:r.part,name:r.name||'',qty:r.qty,image:PIMG[r.part]||'',pdfs:(PDWG[r.part]||[]).map(x=>({ref:x.file_url,name:x.drawing_name||x.drawing_no})),steps,pre:preMap(j.job||'',r.part),all:PROCLIST,by:OWNER,ri,jo:r.jo??null,saved:!!r.saved,cyc:rowCyc(r),cycOld:!!r.old,cycEnded:!!(window.MESCYCLE&&MESCYCLE.isEnded(r.part,rowCyc(r)))};   /* v228: 차수 → QR·머리글 */   /* v213: saved = 가공계획에 저장된 부품 */
 }
 function drawBoard(ri){
  if(!window.MESDRAW)return msg('그림보드 모듈(mes_drawboard.js)이 없습니다.');
@@ -1632,6 +1651,22 @@ window.addEventListener('message',ev=>{const d=ev.data;if(!d||d.type!=='mes_draw
  if(ALL&&ROUTES[nx]&&!sameJ(ROUTES[nx]))return reply(false,d.dir<0?'이 제번의 첫 번째 품번입니다.':'이 제번의 마지막 품번입니다.');
  if(nx<0)return reply(false,'첫 번째 품번입니다.');if(nx>=ROUTES.length)return reply(false,'마지막 품번입니다.');
  reply(true,boardData(nx))});
+/* v397: 그림보드 「예비단가」 저장·삭제 — 공정 칸 아래 줄을 눌러 적은 단가를 part_pre_prices 에 넣는다 (price 0 = 삭제) */
+window.addEventListener('message',ev=>{const d=ev.data;if(!d||d.type!=='mes_drawboard_price'||ev.origin!==location.origin)return;
+ const reply=x=>{try{ev.source&&ev.source.postMessage(Object.assign({type:'mes_drawboard_price_done',id:d.id},x),location.origin)}catch(e){}};
+ (async()=>{
+  const job=String(d.job||'').trim(),part=String(d.part||'').trim(),code=String(d.code||'').trim(),price=Math.round(_n(d.price));
+  if(!job||!part||!code)throw new Error('제번·품번·공정이 없습니다.');
+  if(!_online())throw new Error('DB 미연결 - 예비단가를 저장할 수 없습니다.');
+  if(price<0||price>9999999999)throw new Error('단가가 올바르지 않습니다.');
+  const T=MESDB.table('part_pre_prices');
+  if(price>0){await T.upsert([{job_no:job,part_no:part,step_code:code,price,updated_by:OWNER||null,updated_at:new Date().toISOString()}],'job_no,part_no,step_code');
+   const chk=await T.select(`select=price&job_no=eq.${encodeURIComponent(job)}&part_no=eq.${encodeURIComponent(part)}&step_code=eq.${encodeURIComponent(code)}`,{fresh:true});
+   if(!chk||!chk.length||Number(chk[0].price)!==price)throw new Error('저장을 확인하지 못했습니다. 다시 시도해 주세요.');
+   PRE.set(preKey(job,part,code),price)}
+  else{await T.delete({job_no:job,part_no:part,step_code:code});PRE.delete(preKey(job,part,code))}
+  msg(part+' · '+procName(code)+' 예비단가 '+(price>0?_won(price)+'원 저장':'삭제')+' (그림보드)');
+  return {ok:true,price,pre:preMap(job,part)}})().then(reply,e=>reply({ok:false,err:String(e&&e.message||e)}))});
 /* v207: 그림보드에서 고른 공정 순서를 이 부품의 가공계획(machining_plan_parts)에 적용 — 공정편집의 [가공계획 적용]과 같은 규칙 */
 /* v212: 그림보드 [기준공정 불러오기] — 가공 기준공정관리 목록을 읽어 보낸다 */
 window.addEventListener('message',ev=>{const d=ev.data;if(!d||d.type!=='mes_drawboard_std'||ev.origin!==location.origin)return;
@@ -1901,7 +1936,7 @@ window.MESLOOK_RELOAD_VENDORS=async()=>{MESLOOK.invalidate('vendor_outsourcing')
  if(typeof renderRoutes==='function')renderRoutes();};
 </script>
 <script src="mes_price.js?v=162"></script>
-<script src="mes_mail.js?v=175"></script><script src="mes_drawboard.js?v=391"></script><script src="mes_cycle.js?v=269"></script>
+<script src="mes_mail.js?v=175"></script><script src="mes_drawboard.js?v=397"></script><script src="mes_cycle.js?v=269"></script>
 <script>
 /* v227: 차수 관리 — 체크한 부품(없으면 전체)의 차수 취소·종료 */
 async function cycManage(){if(ALL){const ck=[...document.querySelectorAll('#routeBody input[data-i]:checked')].map(c=>ROUTES[Number(c.dataset.i)]).filter(Boolean);
