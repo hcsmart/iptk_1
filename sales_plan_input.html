@@ -121,7 +121,7 @@ table.ev td .dcell .wd.late{background:#ffe45c;color:#5a4400;font-weight:700}
 .pllist li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .pllist li button{border:0;background:transparent;color:#b3261e;cursor:pointer;padding:0 3px}
 /* v307: 진척현황 줄을 끌어서 위아래 순서 바꾸기 */
-.pllist li[draggable]{cursor:grab}.pllist li .grip{color:#aab4bd;font-size:11px;letter-spacing:-2px;cursor:grab;user-select:none}
+.pllist li[draggable]{cursor:grab}.pllist li .grip{flex:0 0 auto;color:#aab4bd;font-size:11px;letter-spacing:-2px;cursor:grab;user-select:none}
 .pllist li.dragging{opacity:.35}.pllist li.over-top{box-shadow:inset 0 2px 0 #2f75b5}.pllist li.over-bot{box-shadow:inset 0 -2px 0 #2f75b5}
 .pllist li.empty{color:#9aa5ad;justify-content:center}.pllist li.empty:before{content:''}
 .remark{width:calc(100% - 16px);height:150px;margin:8px;border:1px solid #b5c0c9;padding:5px 6px;font:inherit;resize:vertical}
@@ -139,6 +139,7 @@ table.ev td .dcell .wd.late{background:#ffe45c;color:#5a4400;font-weight:700}
  <div class="lb">제작구분</div><div><input id="make_type" class="field cbo" list="dl_make" autocomplete="off" placeholder="신규제작 / 수정 / 추가"></div>
  <div class="lb">조수</div><div><input id="process_set_qty" class="field" placeholder="예) 1"></div>
  <div class="lb">수주일</div><div><input id="order_date" type="date" class="field"></div>
+ <div class="lb" title="수주 완료(납기 완료) 일자 — 비어 있으면 수주등록의 납기완료일을 가져옵니다 (v399)">수주완료일</div><div><input id="order_complete_date" type="date" class="field"></div>
  <div class="lb" title="재질과 두께 (예: GI 2.0T)">재질·두께</div><div><input id="material_spec" class="field" placeholder="예) GI 2.0T"></div>
  <div class="lb" title="제품 크기 (예: W150 · P46)">사이즈</div><div><input id="size_spec" class="field" placeholder="예) W150 · P46"></div>
  <div class="lb" title="고객사 담당자와 연락처">고객담당</div><div><input id="customer_contact" class="field" placeholder="예) 김정호 책임 010-0000-0000"></div>
@@ -532,7 +533,7 @@ const PCT={design_internal_amount:'design_internal_pct',design_external_amount:'
 /* v167: 엑셀(제번관리) 항목 — 도번·제작구분·재질·사이즈·고객담당·설계처·제작처·양산처·그림·요구/가능일정·특기사항 */
 const EXTK=['receipt_manager','tryout_manager','complete_manager','tryout_start_date','complete_start_date','drawing_no','make_type','material_spec','size_spec','customer_contact','design_partner','maker_name','mass_vendor','image_url',
  'receipt_date','req_receipt_date','req_design_date','req_machining_date','req_assembly_date','req_tryout_date','req_complete_date',
- 'can_receipt_date','can_design_date','can_machining_date','can_assembly_date','can_tryout_date','can_complete_date'];
+ 'can_receipt_date','can_design_date','can_machining_date','can_assembly_date','can_tryout_date','can_complete_date','order_complete_date'];
 const HK=['job_no','product_name','customer_name','process_set_qty','item_name','order_date','design_vendor',
  'mold_type_name','s1_planned_date','model','delivery_planned_date','design_start_date','design_end_date',
  'design_days','design_manager','machining_start_date','machining_end_date','machining_manager',
@@ -621,6 +622,13 @@ async function loadMasters(){
 (function(){const bind=()=>{if(window.MESDB&&MESDB.onChange){MESDB.onChange(['sale_orders','jobs','vendors','item_categories','mold_types','users'],()=>{loadMasters()});return true}return false};
  if(!bind()){let n=0;const iv=setInterval(()=>{if(bind()||++n>40)clearInterval(iv)},100)}})();
 
+/* v399: 비어 있는 제작구분·조수·수주완료일은 수주등록 값으로 채운다 — 제작구분 = 수주구분(신작 → 신규제작),
+   조수 = 수주등록 조수(없으면 공정 제번 수 A~C → 3), 수주완료일 = 수주등록 납기완료일. 직접 입력한 값은 그대로 둔다 */
+function fillFromSO(so,jobs){const s0=(so&&so[0])||{};
+ if(!String(make_type.value||'').trim()){const t=String(s0.order_type||'').trim();const m=({'신작':'신규제작','신규':'신규제작'})[t]||t;if(m)setSel('make_type',m)}
+ if(!String(process_set_qty.value||'').trim()){const q=num(s0.process_set_qty)||(jobs||[]).length;if(q)setSel('process_set_qty',q)}
+ const dc=(so||[]).map(r=>r.delivery_completed_date).filter(Boolean).map(v=>String(v).slice(0,10)).sort().pop();
+ if(!order_complete_date.value&&dc)setSel('order_complete_date',dc)}
 /* 관리제번 선택 → 공정 제번 중 기존 계획이 있으면 그것, 없으면 수주정보(sale_orders)로 헤더 채움 */
 async function loadJob(j){
  if(typeof j==='string'&&j)setSel('job_no',j);
@@ -643,6 +651,7 @@ async function loadJob(j){
    /* v238: 계획에 비어 있는 양산처·도번은 수주등록 값으로 채운다 */
    if(so&&so[0]){if(!mass_vendor.value)setSel('mass_vendor',so[0].mass_production_vendor_name);if(!drawing_no.value)setSel('drawing_no',so[0].drawing_no);if(!design_partner.value&&so[0].design_vendor_name)setSel('design_partner',so[0].design_vendor_name)}   /* v242: 수주등록 설계업체 */
    if(!maker_name.value)setSel('maker_name',DEF_MAKER);   /* v293: 비어 있는 제작처는 기본값 */
+   fillFromSO(so,jobs);   /* v399 */
    if(designGate(so)&&!design_vendor.value&&so&&so[0]&&so[0].design_vendor_name)setSel('design_vendor',so[0].design_vendor_name);   /* v278 */
    if(soSum)order_price.value=fmt(soSum);recalc();
    msg(`${b} ${rg} 기존 제작계획을 불러왔습니다. (공정 제번 ${jobs.length}건 중 계획 ${ex.length}건${ex.length<jobs.length?' — 저장하면 나머지 공정에도 들어갑니다':''})`);return}
@@ -656,6 +665,7 @@ async function loadJob(j){
   setSel('drawing_no',s0.drawing_no);setSel('receipt_date',s0.order_date);
   setSel('mass_vendor',s0.mass_production_vendor_name);   /* v238: 수주등록의 양산처 */
   setSel('maker_name',DEF_MAKER);   /* v293: 제작처 기본값 */
+  fillFromSO(so,jobs);   /* v399: 제작구분·조수·수주완료일 */
   if(s0.design_vendor_name)setSel('design_partner',s0.design_vendor_name);   /* v242: 수주등록의 설계업체 → 설계처 */
   if(designGate(so)&&s0.design_vendor_name)setSel('design_vendor',s0.design_vendor_name);   /* v278: 외주설계 체크 시 설계 외주업체 칸도 채움 */
   /* v168: 새 계획은 EVENT 표의 빈 날짜 칸을 전부 오늘로 채운다 — 휠로 밀어 가며 잡기 쉽게 */
@@ -794,7 +804,7 @@ function sampleFill(){
 const V=id=>{const e=document.getElementById(id);return e?String(e.value??'').trim():''};
 const WD='일월화수목금토';
 const dt=v=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(v||''))return v||'';const d=new Date(v+'T00:00:00');return `${v} (${WD[d.getDay()]})`};
-const BASIC=[['관리제번','job_no'],['고객사','customer_name'],['아이템','item_name'],['금형타입','mold_type_name'],['도번','drawing_no'],['품명','product_name'],['품번','model'],['제작구분','make_type'],['조수','process_set_qty'],['수주일','order_date'],['재질·두께','material_spec'],['사이즈','size_spec'],['고객담당','customer_contact'],['설계처','design_partner'],['제작처','maker_name'],['양산처','mass_vendor']];
+const BASIC=[['관리제번','job_no'],['고객사','customer_name'],['아이템','item_name'],['금형타입','mold_type_name'],['도번','drawing_no'],['품명','product_name'],['품번','model'],['제작구분','make_type'],['조수','process_set_qty'],['수주일','order_date'],['수주완료일','order_complete_date'],['재질·두께','material_spec'],['사이즈','size_spec'],['고객담당','customer_contact'],['설계처','design_partner'],['제작처','maker_name'],['양산처','mass_vendor']];
 const STEP=['접수','설계','가공','조립','초품','완료'];
 const EVR=[['요구일정',['req_receipt_date','req_design_date','req_machining_date','req_assembly_date','req_tryout_date','req_complete_date'],'고객 요구',1],
  ['목표일정',['receipt_date','design_end_date','machining_end_date','assembly_end_date','s1_planned_date','delivery_planned_date'],'우리 계획',1],
@@ -816,7 +826,7 @@ async function excel(ExcelJS,X){
  sect('기본정보');
  for(let i=0;i<BASIC.length;i+=4){
   BASIC.slice(i,i+4).forEach(([l,id],k)=>{const c=1+k*2;X.put(ws,ws.getCell(r,c).address,l,{b:true,fill:C.head,al:'center'});
-   const v=id==='order_date'?dt(V(id)):(id==='process_set_qty'?X.num(V(id)):V(id));
+   const v=(id==='order_date'||id==='order_complete_date')?dt(V(id)):(id==='process_set_qty'?X.num(V(id)):V(id));
    if(k===3)X.merge(ws,r,c+1,r,c+2,v,{});else X.put(ws,ws.getCell(r,c+1).address,v,{})});
   ws.getRow(r).height=20;r++}
  r++;sect('금형제작 EVENT  (가능일정이 목표보다 늦으면 노랑, 앞당기면 연두)');
