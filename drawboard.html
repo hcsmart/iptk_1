@@ -82,7 +82,7 @@ h1{font-size:18px;margin:0 0 6px;letter-spacing:3px;text-align:center}
 .pppop input{width:100%;box-sizing:border-box;height:30px;padding:0 8px;border:1px solid #333;border-radius:3px;font:700 15px/1 inherit;color:#0b46d8;text-align:right}
 .pppop .bt{display:flex;gap:5px;margin-top:8px}.pppop .bt button{flex:1;height:27px;border:1px solid #8a99a6;border-radius:3px;background:linear-gradient(#fff,#eef3f7);cursor:pointer;font:inherit}
 .pppop .bt .ok{color:#fff;border-color:#0b46d8;background:#1f5ae0;font-weight:700}.pppop .bt .del{color:#b3261e;border-color:#d9a3a0}.pppop .bt button:disabled{opacity:.5;cursor:wait}
-@media print{.pppop{display:none!important}.cell .pp{height:17px;line-height:16px;cursor:default;background:#fff!important;box-shadow:none!important}.cell .pp:empty:after{content:none!important}}
+@media print{.pppop{display:none!important}.cell .pp{height:17px;line-height:16px;cursor:default;background:#fff!important;box-shadow:none!important}.cell .pp:empty:after{content:none!important}body.pphide .cell .pp,body.pphide .lab .pphint{display:none!important}}   /* v398: 인쇄에서 예비단가 숨김 */
 .cell .sign i{position:absolute;right:3px;bottom:1px;font-style:normal;font-size:9px;color:#aab}
 .cell .sign .who{position:absolute;left:4px;top:2px;font-size:10.5px;color:#2f5f8a;white-space:nowrap}.cell.house .sign .who{color:#8a6d3b}
 .strip .qr{flex:0 0 auto;width:118px;border-left:2px solid #333;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px;gap:3px}
@@ -184,6 +184,7 @@ body.portrait .sheet{width:198mm}
    <div id="moveTip" class="movetip"></div>
    <button id="bApply" class="go" style="background:linear-gradient(#5aa05a,#3d7f3d);border-color:#2f6a2f" title="띠에 표시된 순서를 이 부품의 부품별 가공공정 리스트(가공계획)에 저장합니다">▣ 가공계획 적용</button>
    <button id="bOri" title="도면 방향에 맞춰 자동으로 정해집니다. 눌러서 바꿀 수 있습니다">용지: 가로</button>
+   <button id="bPP" title="인쇄·PDF 에 예비단가 줄을 넣을지 고릅니다. 화면에는 항상 보입니다. 선택은 이 브라우저에 기억됩니다.">단가 인쇄: 숨김</button>
    <button class="go" id="bPrint" title="인쇄창에서 대상을 「PDF로 저장」으로 고르면 PDF 파일로 저장됩니다">🖨 인쇄 / PDF 저장</button>
    <button id="bClose">닫기</button>
   </div>
@@ -192,5 +193,5 @@ body.portrait .sheet{width:198mm}
 <div class="ov" id="ov"><div class="bar"><b id="ovT">원본 이미지</b><span id="ovS"></span><span class="sp"></span><button id="ovFit">화면 맞춤</button><button id="ovReal">실제 크기</button><button id="ovClose">닫기 (Esc)</button></div><div class="body" id="ovB"></div></div>
 <script src="mes_qr.js?v=92"></script>
 <script src="mes_imgedit.js?v=196"></script>
-<script src="drawboard.js?v=397"></script>
+<script src="drawboard.js?v=398"></script>
 </body></html>
