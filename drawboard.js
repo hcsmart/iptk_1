@@ -1,4 +1,4 @@
-/* drawboard.js (v397: 공정 칸 아래 「예비단가」 줄 — 눌러서 입력·수정·삭제, 발주 단가로 쓰인다 · v391: 저장된 가공계획은 열 때 띠에 바로 표시 · v356: 도면 PDF 를 그림 칸에 표시 · v260: 가공계획 적용 결과 회신·확인창 이 창에서 · v221: 적용 공정 1열·나머지 3열 · v220: 공정 목록 3열 · v219: 확인란에 업체명(5자)·사내 표시, 공정명 한 줄 · v217: 그림에 박힌 머리글 자동 잘라내기 · v215: 공정 순서 띠 → 격자(확인란) + QR · v214: 이전·다음 품번은 열 때 받은 부품 리스트 순서로 · v213: ◀ 이전 · 다음 ▶ 품번 — 가공계획이 등록된 부품은 등록된 순서로, 아니면 띠 공정 그대로 / v212: 오른쪽 목록 끌어서 순서·해제 · 기준공정 불러오기 / v211: 공정 목록 — 선택한 공정 위 · 구분선 · 나머지 가나다 / v210: 그림 등록 / v209: 끌어서 순서) — 부품 그림보드 화면 스크립트
+/* drawboard.js (v398: 예비단가를 인쇄에서 숨김/표시 (기본 숨김) · v397: 공정 칸 아래 「예비단가」 줄 — 눌러서 입력·수정·삭제, 발주 단가로 쓰인다 · v391: 저장된 가공계획은 열 때 띠에 바로 표시 · v356: 도면 PDF 를 그림 칸에 표시 · v260: 가공계획 적용 결과 회신·확인창 이 창에서 · v221: 적용 공정 1열·나머지 3열 · v220: 공정 목록 3열 · v219: 확인란에 업체명(5자)·사내 표시, 공정명 한 줄 · v217: 그림에 박힌 머리글 자동 잘라내기 · v215: 공정 순서 띠 → 격자(확인란) + QR · v214: 이전·다음 품번은 열 때 받은 부품 리스트 순서로 · v213: ◀ 이전 · 다음 ▶ 품번 — 가공계획이 등록된 부품은 등록된 순서로, 아니면 띠 공정 그대로 / v212: 오른쪽 목록 끌어서 순서·해제 · 기준공정 불러오기 / v211: 공정 목록 — 선택한 공정 위 · 구분선 · 나머지 가나다 / v210: 그림 등록 / v209: 끌어서 순서) — 부품 그림보드 화면 스크립트
  * 사내외가공 발주(mes_drawboard.js)가 sessionStorage 'mes_drawboard' 에 넣어 준 자료를 읽어 그린다.
  * 문서를 스크립트로 써 넣지 않고(document.write 없음) DOM 만 만든다. */
 (function(){
@@ -152,10 +152,15 @@
   bNo.addEventListener('click',ppClose);
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();bOk.click()}else if(e.key==='Escape'){e.preventDefault();ppClose()}})}
  document.addEventListener('pointerdown',e=>{if(PPBOX&&!PPBOX.contains(e.target)&&!(e.target.closest&&e.target.closest('.pp')))ppClose()});
+ /* v398: 예비단가를 인쇄·PDF 에 넣을지 — 기본은 숨김(협력업체에 나가는 도면에 단가가 찍히지 않게). 브라우저에 기억 */
+ let PPHIDE=true;try{PPHIDE=localStorage.getItem('ipmes.draw.ppPrint')!=='1'}catch(e){}
+ function ppPrintUi(){document.body.classList.toggle('pphide',PPHIDE);const b=$('bPP');if(b){b.textContent='단가 인쇄: '+(PPHIDE?'숨김':'표시');b.style.color=PPHIDE?'':'#0b46d8';b.style.fontWeight=PPHIDE?'':'700'}}
+ if($('bPP'))$('bPP').addEventListener('click',()=>{PPHIDE=!PPHIDE;try{localStorage.setItem('ipmes.draw.ppPrint',PPHIDE?'0':'1')}catch(e){}ppPrintUi()});
+ ppPrintUi();
  function draw(){
   const st=$('strip');st.textContent='';ppClose();
   const L=el('div','stripL');st.appendChild(L);
-  const lab=el('div','lab');lab.appendChild(el('b',null,'가공공정 순서'));lab.appendChild(el('small',null,'확인란: 작업자 · 일자 / 아랫줄: 예비단가'));L.appendChild(lab);
+  const lab=el('div','lab');lab.appendChild(el('b',null,'가공공정 순서'));const hs=el('small',null,'확인란: 작업자 · 일자');hs.appendChild(el('span','pphint',' / 아랫줄: 예비단가'));lab.appendChild(hs);L.appendChild(lab);
   const grid=el('div','cells');L.appendChild(grid);
   /* 공정이 많을수록 글자를 조금 줄여 한 줄에 맞춘다 (4개 이하 12px … 10개 10px) */
   grid.style.setProperty('--fs',Math.max(9.5,Math.min(12,13-SEQ.length*0.3)).toFixed(1)+'px');grid.classList.toggle('many',SEQ.length>=8);
