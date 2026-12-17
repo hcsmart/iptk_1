@@ -6,6 +6,7 @@
  *     · 기준공정 고르기 → [적용]        : 그 기준공정의 공정으로 바꾼다
  *     · 공정 추가 / 삭제 / ↑↓ 순서 바꾸기 / 공정 드롭다운으로 교체
  *     · 사내 ☑                          : 사내가공 — 발주 대상에서 빠지고 순서 판정에서 건너뛴다
+ *     · 업체 (v400)                      : 공정별 계획 업체 — 정해 두면 직전 공정이 발주만 되어 있어도(입고 전) 다음 공정을 발주할 수 있다
  *     · [▣ 가공계획 적용]                : machining_plan_parts 에 저장하여 해당 부품에 적용
  *     · [↻ 신규발주]                      : 기존 이력은 남기고 새 가공 차수로 공정1부터 다시 시작
  *     · [기준공정으로 저장]              : 새 기준공정으로, 또는 고른 기준공정을 덮어쓴다
@@ -30,7 +31,9 @@ const OWNER = (() => { try { return (window.MES_AUTH || window.parent.MES_AUTH)?
 /* ── 스타일 ─────────────────────────────────────────────── */
 const st = document.createElement('style');
 st.textContent = `
+#ctxPop.on.wide{width:min(680px,96vw)}   /* v400: 업체 칸이 늘어 창을 넓힌다 */
 #ctxPop .rt{width:100%;border-collapse:collapse;margin-top:6px}
+#ctxPop .rt td input[list]{border:1px solid #b9c3cb;font:inherit;padding:0 4px;background:#fff;color:#22303a}#ctxPop .rt td input[list]:disabled{background:#f1f3f5;color:#7d8993}
 #ctxPop .rt th,#ctxPop .rt td{border:1px solid #d5dde3;height:27px;padding:0 4px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ctxPop .rt thead th{background:linear-gradient(#dbe9f4,#c7d9e8);color:#405266}
 #ctxPop .rt td.c{text-align:center}
@@ -75,7 +78,7 @@ const procOpts = sel => {
 const autoName = steps => { const nm = steps.map(x => pn(x.code)); return nm.length ? `${nm.join('·')} (${nm.length}공정)`.slice(0, 80) : ''; };
 
 /* ── 편집 상태 ────────────────────────────────────────────── */
-let E = null;   /* {ri, r, steps:[{code,house,lock,st}], stdNo} */
+let E = null;   /* {ri, r, steps:[{code,house,vendor,lock,st}], stdNo} */
 
 /* v168: 목록에서 체크된 부품 index 목록 (사내외가공 발주 화면의 부품 체크박스) */
 function checkedRoutes() {
@@ -88,13 +91,15 @@ function open(ev, ri) {
   const steps = (r.steps || []).map((s, i) => {
     const code = stepCode(s), house = isHouse(r, i);
     const stt = house ? '' : stepState(r, i);
-    return { code, house, lock: !!stt, st: stt };
+    let vendor = planV(r, i); if (stt) { try { vendor = stepInfo(r, i).vendor || vendor; } catch (e) {} }   /* v400 */
+    return { code, house, vendor, lock: !!stt, st: stt };
   }).filter(x => x.code);
   E = { ri, r, job: j, steps, stdNo: '', stdName: r.stdName || '', applied: '' };
   const cur = STD.find(x => x.name && x.name === r.stdName); if (cur) { E.stdNo = String(cur.no); E.applied = String(cur.no); }
   const pos = ev && ev.clientX != null ? ev : { clientX: 120, clientY: 120 };
   document.getElementById('ctxPop').classList.add('wide');
   ctxOpen(pos, `${r.part} ${r.name || ''} — 공정 편집 (가공계획)`, 'k-cfm', body(), foot());
+  document.getElementById('ctxPop').classList.add('wide');   /* v400: ctxOpen 이 class 를 새로 쓰므로 다시 붙인다 (업체 칸 때문에 넓게) */
   paint();
   if (!STD.length) loadStd().then(() => { if (E) fillStd(); });
   return false;
@@ -106,7 +111,7 @@ function body() {
    <div class="rbar"><b>기준공정</b><input id="rtStd" list="rtStdDL" autocomplete="off" spellcheck="false"
      placeholder="고르면 바로 적용 · 새 이름을 쳐 넣으면 [기준공정으로 저장]에 쓰입니다"
      title="목록에서 고르면 그 공정으로 즉시 바뀝니다. 새 이름을 직접 입력하면 다른 이름으로 저장할 수 있습니다."><datalist id="rtStdDL"></datalist></div>
-   <table class="rt"><thead><tr><th style="width:48px">순번</th><th>가공공정</th><th style="width:40px" title="사내가공 — 외주 발주 대상에서 빠집니다">사내</th><th style="width:52px">상태</th><th style="width:108px">편집</th></tr></thead>
+   <table class="rt"><thead><tr><th style="width:48px">순번</th><th>가공공정</th><th style="width:40px" title="사내가공 — 외주 발주 대상에서 빠집니다">사내</th><th style="width:150px" title="공정별 계획 업체 — 정해 두면 직전 공정이 발주만 되어 있어도(입고 전) 다음 공정을 발주할 수 있습니다">업체</th><th style="width:52px">상태</th><th style="width:108px">편집</th></tr></thead>
    <tbody id="rtBody"></tbody></table>
    <div class="note" id="rtNote"></div>`;
 }
@@ -155,18 +160,21 @@ function paint() {
     return `<tr class="${cls}"><td class="c">공정${i + 1}</td>
      <td><select data-i="${i}" onchange="MESROUTE.setCode(${i},this.value)"${x.lock ? ' disabled' : ''}>${procOpts(x.code)}</select></td>
      <td class="c"><input type="checkbox"${x.house ? ' checked' : ''}${x.lock ? ' disabled' : ''} onchange="MESROUTE.setHouse(${i},this.checked)" title="사내가공"></td>
+     <td><input list="venDL" autocomplete="off" style="width:100%;height:22px;box-sizing:border-box" value="${esc(x.house ? '' : (x.vendor || ''))}" placeholder="${x.house ? '사내' : '업체 (선택)'}"${x.lock || x.house ? ' disabled' : ''} onchange="MESROUTE.setVendor(${i},this.value)" title="${x.lock ? '발주된 업체' : '계획 업체 — 이 공정을 맡길 업체'}"></td>
      <td class="c">${stt}</td>
      <td class="c"><button class="ib" type="button" title="위로" onclick="MESROUTE.move(${i},-1)"${up ? '' : ' disabled'}>↑</button><button class="ib" type="button" title="아래로" onclick="MESROUTE.move(${i},1)"${dn ? '' : ' disabled'}>↓</button><button class="ib" type="button" title="이 아래에 공정 추가" onclick="MESROUTE.add(${i})"${n >= MAXN ? ' disabled' : ''}>＋</button><button class="ib del" type="button" title="이 공정 제거" onclick="MESROUTE.del(${i})"${x.lock ? ' disabled' : ''}>✕</button></td></tr>`;
-  }).join('') + (n < MAXN ? `<tr><td class="c">＋</td><td colspan="4"><button class="ib" type="button" onclick="MESROUTE.add(${n - 1})">＋ 공정 추가</button> <span style="color:#7d8993">최대 ${MAXN}개</span></td></tr>` : '');
+  }).join('') + (n < MAXN ? `<tr><td class="c">＋</td><td colspan="5"><button class="ib" type="button" onclick="MESROUTE.add(${n - 1})">＋ 공정 추가</button> <span style="color:#7d8993">최대 ${MAXN}개</span></td></tr>` : '');
   const locked = E.steps.filter(x => x.lock).length, house = E.steps.filter(x => x.house).length;
   const note = document.getElementById('rtNote');
   if (note) note.innerHTML = (locked ? `이미 발주된 ${locked}개 공정은 잠겨 있습니다 (취소하려면 그 칸을 우클릭 → 발주취소). ` : '') +
     (house ? `사내가공 ${house}개는 외주 발주 대상에서 빠지고 순서 판정에서 건너뜁니다. ` : '') +
+    '<b>업체</b>를 정해 두면 앞 공정을 발주만 해도(입고 전) 다음 공정을 그 업체로 바로 발주할 수 있습니다. ' +
     '기준공정을 고르면 <b>바로</b> 바뀝니다. 새 이름을 직접 입력할 수 있고, [기준공정 저장]을 누르면 그 이름으로 새 기준공정이 만들어집니다. 고친 뒤 <b>[▣ 가공계획 적용]</b>을 누르면 입력한 기준공정 이름과 공정 구성이 이 부품에 반영됩니다.';
 }
 
 /* ── 편집 동작 ────────────────────────────────────────────── */
 function setCode(i, v) { if (!E || !E.steps[i] || E.steps[i].lock) return; E.steps[i].code = String(v || '').toUpperCase(); }
+function setVendor(i, v) { if (!E || !E.steps[i] || E.steps[i].lock) return; E.steps[i].vendor = String(v || '').trim(); }   /* v400 */
 function setHouse(i, on) { if (!E || !E.steps[i] || E.steps[i].lock) return; E.steps[i].house = !!on; paint(); }
 function move(i, d) {
   if (!E) return; const j = i + d; if (j < 0 || j >= E.steps.length) return;
@@ -178,7 +186,7 @@ function add(after) {
   const at = Math.min(E.steps.length, Math.max(0, after + 1));
   /* 잠긴 공정 앞에는 끼워 넣지 않는다 (발주 순번이 밀린다) */
   if (E.steps.slice(at).some(x => x.lock)) return say('발주된 공정 앞에는 공정을 끼워 넣을 수 없습니다. 발주된 공정 뒤에 추가하세요.');
-  E.steps.splice(at, 0, { code: '', house: false, lock: false, st: '' }); paint();
+  E.steps.splice(at, 0, { code: '', house: false, vendor: '', lock: false, st: '' }); paint();
   setTimeout(() => { const s = document.querySelector(`#rtBody select[data-i="${at}"]`); if (s) s.focus(); }, 30);
 }
 function del(i) {
@@ -193,7 +201,7 @@ function applyStd(pick) {
   E.applied = String(s.no);
   /* 잠긴 공정은 앞쪽에 그대로, 그 뒤를 기준공정으로 교체 */
   const keep = E.steps.filter(x => x.lock);
-  const rest = s.steps.map((c, i) => ({ code: c, house: !!s.inhouse[i], lock: false, st: '' }));
+  const rest = s.steps.map((c, i) => ({ code: c, house: !!s.inhouse[i], vendor: '', lock: false, st: '' }));
   E.steps = keep.concat(rest).slice(0, MAXN);
   E.r.stdName = s.name; E.stdName = s.name;
   paint(); say(`기준공정 ${s.no} (${s.name}) 적용 — ${E.steps.map(x => pn(x.code) + (x.house ? '[사내]' : '')).join(' → ')} · [▣ 가공계획 적용]으로 확정하세요.`);
@@ -236,7 +244,8 @@ async function savePlan() {
   const base = { job_no: job.job, process_code: jo, part_no: r.part, part_name: r.name || null,
     qty: (r.qty != null ? Number(r.qty) : 1),
     standard_process: planStdName,
-    steps: steps.map(x => x.code), inhouse: steps.map(x => !!x.house) };
+    steps: steps.map(x => x.code), inhouse: steps.map(x => !!x.house),
+    vendors: steps.map(x => x.house ? '' : String(x.vendor || '').trim()) };   /* v400: 공정별 계획 업체 */
   try {
     /* 가공계획 머리(machining_plans)가 없으면 만든다 — 가공계획등록 화면과 같은 규칙 */
     const ex = await MESDB.table('machining_plans').select(`select=row_no&job_no=eq.${encodeURIComponent(job.job)}&process_code=eq.${encodeURIComponent(jo)}&limit=1`).catch(() => []);
@@ -295,7 +304,7 @@ async function savePlan() {
     try { MESDB.notify && MESDB.notify(['machining_plan_parts', 'machining_plans']); } catch (e) {}
     ctxClose();
     await loadRoutes();
-    const txt = `${r.part} 가공계획 적용 — 기준공정 ${planStdName || '-'} · 공정 ${steps.length}개 (${steps.map(x => pn(x.code) + (x.house ? '[사내]' : '')).join(' → ')})`
+    const txt = `${r.part} 가공계획 적용 — 기준공정 ${planStdName || '-'} · 공정 ${steps.length}개 (${steps.map(x => pn(x.code) + (x.house ? '[사내]' : (x.vendor ? '[' + x.vendor + ']' : ''))).join(' → ')})`
       + (applied ? ` · 체크한 부품 ${applied}개에도 적용` : '')
       + (skipped.length ? ` · 건너뜀 ${skipped.length}개 (발주 진행 중: ${skipped.slice(0, 4).join(', ')}${skipped.length > 4 ? ' …' : ''})` : '');
     say(txt); try { (window.MESPOP || window.parent?.MESPOP)?.ok(txt, '가공계획 적용'); } catch (e) {}
@@ -351,5 +360,5 @@ ctxClose = function () { try { document.getElementById('ctxPop').classList.remov
   let n = 0; const iv = setInterval(() => { if (window.MESDB && MESDB.online) { clearInterval(iv); go(); } else if (++n > 60) clearInterval(iv); }, 200);
 })();
 
-window.MESROUTE = { open, applyStd, setCode, setHouse, move, add, del, newOrder, savePlan, saveStd, loadStd };
+window.MESROUTE = { open, applyStd, setCode, setHouse, setVendor, move, add, del, newOrder, savePlan, saveStd, loadStd };
 })();

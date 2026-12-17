@@ -17,6 +17,7 @@
 td.route{user-select:none;text-align:center;font-weight:400;color:#8b98a3;background:#fff;white-space:nowrap;height:46px;padding:2px 4px;line-height:13px}
 td.route .qtyline{display:block;font-size:10px;line-height:12px;margin-top:1px;font-weight:400;letter-spacing:-.2px;opacity:.92}
 td.route .qtyline.zero{opacity:.55}
+td.route .qtyline.pv{opacity:1;color:#1d5da3;font-weight:700}   /* v400: 계획 업체 */
 td.route .st{display:block;font-size:10px;line-height:13px;border-radius:7px;margin-top:1px;padding:0 4px}
 /* v112: 공용 얼룩무늬 배경(!important)이 상태색을 덮지 않도록 이 셀들도 !important 로 고정 */
 td.route{user-select:none;background:#fff!important}
@@ -287,6 +288,12 @@ const RECV=st=>st==='입고'||st==='완료';
 /* v147: 사내가공 공정(r.inhouse[i]) — 발주 대상이 아니며 순서 판정에서 건너뛴다.
    직전 '외주' 공정이 입고되면 다음 외주 공정을 발주할 수 있다. */
 const isHouse=(r,i)=>!!(r&&Array.isArray(r.inhouse)&&r.inhouse[i]);
+/* v400: 계획 업체 — 가공 순서를 정할 때 공정별 업체를 미리 정해 둔다 (machining_plan_parts.vendors, steps 와 같은 순서).
+   계획 업체가 정해진 공정은 직전 외주공정이 「발주」만 되어 있으면 입고 전이라도 바로 발주할 수 있다
+   (업체끼리 현품을 넘겨 연속 가공하는 경우). 계획 업체가 없으면 종전처럼 직전 공정 입고 후 발주. */
+const planV=(r,i)=>String((r&&Array.isArray(r.vendors)&&r.vendors[i])||'').trim();
+const ORDD=st=>st==='출고'||st==='입고'||st==='완료';
+const prevOk=(r,i,st)=>RECV(st)||(!!planV(r,i)&&ORDD(st));
 /* ── v161: 사내가공도 진행(실적)을 남긴다 — design_results(work_type=가공) ── */
 const HOUSE=new Map();                       /* 품번|공정코드|차수 → {min,cost,last,rows[]} */
 let HOUSE_CYC=false;                         /* design_results.cycle_no 칸이 있는지 */
@@ -333,7 +340,7 @@ function nextStep(r){
  for(let i=0;i<n;i++){
   if(isHouse(r,i))continue;
   const st=stepState(r,i);
-  if(st===''){const p=prevOut(r,i);return (p<0||RECV(stepState(r,p)))?i:-2}
+  if(st===''){const p=prevOut(r,i);return (p<0||prevOk(r,i,stepState(r,p)))?i:-2}   /* v400: 계획 업체가 있으면 직전 공정 발주만으로 */
  }
  return -1;
 }
@@ -425,8 +432,9 @@ function renderRoutes(){
      else if(nx>=0&&i>nx){cls='s-ext'}
      const click=(cls==='s-next'||cls==='s-ext'||cls==='s-pick')?` onclick="pickCellLater(${ri},${i})"`:'';
      const oq=Number(o.orderQty)||0,iq=Number(o.receiptQty)||0;
-     const qline=`<span class="qtyline${oq||iq?'':' zero'}">발주 ${oq} / 입고 ${iq}</span>`;
-     const t=`공정${i+1} ${c}`+(o.vendor?` · ${o.vendor}`:'')+(st?` · ${st}`:cls==='s-ext'?' · 우클릭하면 다음 공정부터 여기까지 한 업체에 묶음 발주':'')+
+     const pv=!st&&!oq&&!iq?planV(r,i):'';   /* v400: 아직 발주 전이면 계획 업체를 보여 준다 */
+     const qline=pv?`<span class="qtyline pv" title="계획 업체">→ ${_esc(pv)}</span>`:`<span class="qtyline${oq||iq?'':' zero'}">발주 ${oq} / 입고 ${iq}</span>`;
+     const t=`공정${i+1} ${c}`+(o.vendor?` · ${o.vendor}`:pv?` · 계획 업체 ${pv}`:'')+(st?` · ${st}`:cls==='s-ext'?' · 우클릭하면 다음 공정부터 여기까지 한 업체에 묶음 발주':'')+
        (oq||iq?` · 발주 ${oq} / 입고 ${iq}${o.remainQty?` / 미입고 ${o.remainQty}`:''}`:'');
      return `<td class="route ${cls}" title="${_esc(t)} · 우클릭: 발주 · 입고 · 입고확정 · 취소" ondblclick="return ctxMenu(event,${ri},${i})" oncontextmenu="return ctxMenu(event,${ri},${i})"${click}>${_esc(procName(c))}${qline}${lab?`<span class="st">${lab}</span>`:''}</td>`}).join('')+
    (Math.max(0,MAXSTEP-(r.steps||[]).length)?'<td></td>'.repeat(Math.max(0,MAXSTEP-(r.steps||[]).length)-1)+`<td class="c">${DELBTN(r,ri)}</td>`:'')+   /* v149: 남는 공정 칸도 그려 표 선이 어긋나지 않게 · v330: 공정10 칸에 [✕ 삭제] */
@@ -495,14 +503,14 @@ function search(){const j=jobQ.value.trim().toLowerCase(),pn=pnQ.value.trim().to
 async function pushDown(){const j=jobView[jobIdx];if(!j)return;
  const picks=[...routeBody.querySelectorAll('input:checked')].map(x=>Number(x.dataset.i)).filter(ri=>ROUTES[ri]);
  if(!picks.length)return msg('부품별 가공공정에서 발주할 부품(다음 공정)을 선택하세요.');
- if(!curVendor())return msg('협력업체를 선택하세요.');
+ if(!curVendor()&&!picks.every(ri=>pickSteps(ROUTES[ri]).every(i=>planV(ROUTES[ri],i))))return msg('협력업체를 선택하세요. (계획 업체가 정해진 공정은 그 업체로 들어갑니다)');
  const d=reqDate.value||new Date(Date.now()+12*864e5).toISOString().slice(0,10);
  let _added=0,_skip=[];
  picks.forEach(ri=>{const p=ROUTES[ri];const idx=pickSteps(p);
   if(!idx.length){_skip.push(p.part);return}
   const n=(p.steps||[]).map(stepCode).filter(Boolean).length;
   idx.forEach(i=>{const mp=stepCode(p.steps[i]);
-   REQ.push({no:REQ.length?Math.max(...REQ.map(r=>r.no))+1:1,vendor:curVendor(),job:j.job,item:j.item,cyc:rowCyc(p),proc:(p.jo||j.proc||'1'),procName:joName(p.jo||j.proc||'1',j.setQty||1),part:p.part,partName:p.name,sn:i+1,snOf:n,mp,mpName:procName(mp),qty:(Number(p.qty)||1),odate:new Date().toISOString().slice(0,10),rdate:d,remark:'',writer:OWNER,price:0,amount:0,cycleId:''});_added++});
+   REQ.push({no:REQ.length?Math.max(...REQ.map(r=>r.no))+1:1,vendor:planV(p,i)||curVendor(),job:j.job,item:j.item,cyc:rowCyc(p),proc:(p.jo||j.proc||'1'),procName:joName(p.jo||j.proc||'1',j.setQty||1),part:p.part,partName:p.name,sn:i+1,snOf:n,mp,mpName:procName(mp),qty:(Number(p.qty)||1),odate:new Date().toISOString().slice(0,10),rdate:d,remark:'',writer:OWNER,price:0,amount:0,cycleId:''});_added++});
   PICK.delete(ri);
  });
  if(!_added){renderRoutes();return msg('선택한 부품은 지금 발주할 수 있는 공정이 없습니다. (직전 공정 입고 대기 또는 전공정 완료)')}
@@ -546,7 +554,7 @@ async function dupCheck(cat,job,rows){
    /* v259: 순번 없는 옛 발주건은 가공공정 코드로도 찾는다 */
    const pc=rt?stepCode((rt.steps||[])[po]):'';
    const prev=st.get(okey(r.part,'#'+(po+1),r.cyc))||(pc?st.get(okey(r.part,pc,r.cyc)):undefined);
-   if(!RECV(prev||''))bad.push(`${r.part} 공정${po+1} ${prev||'미발주'} (입고 후 발주 가능)`);
+   if(!(rt?prevOk(rt,r.sn-1,prev||''):RECV(prev||'')))bad.push(`${r.part} 공정${po+1} ${prev||'미발주'} (${rt&&planV(rt,r.sn-1)?'발주':'입고'} 후 발주 가능)`);   /* v400 */
   }
  }
  return bad;
@@ -710,6 +718,7 @@ function buildBase(rs,pm,std){
     out.push({part:r.part_no,name:r.part_name||'',jo:joNum(r.process_code),
     qty:(r.qty!=null?Number(r.qty):1),   /* v154: PartList 기반 소요수량 = 외주가공 발주 기본 수량 */
     steps:st,inhouse:st.map((c,i)=>!!(Array.isArray(r.inhouse)&&r.inhouse[i])),   /* v147: 사내가공 표시 */
+    vendors:st.map((c,i)=>String((Array.isArray(r.vendors)&&r.vendors[i])||'')),   /* v400: 계획 업체 */
     row_no:r.row_no,stdName:r.standard_process||'',saved:true})});
   /* PartList 부품 × 기준공정(가공 기준공정관리 1번) — 가공계획에 없는 부품만 */
   const steps=(std&&std[0]&&Array.isArray(std[0].steps))?std[0].steps:[];
@@ -718,7 +727,7 @@ function buildBase(rs,pm,std){
   (pm||[]).forEach(r=>{if(planned.has((joNum(r.process_code)??'')+'|'+r.part_no))return;added++;
     const st=steps.map(stepCode).filter(Boolean).slice(0,MAXSTEP);
     out.push({part:r.part_no,name:r.part_name||'',jo:joNum(r.process_code),
-    qty:(r.qty!=null?Number(r.qty):1),steps:st,inhouse:st.map((c,i)=>!!sth[i]),
+    qty:(r.qty!=null?Number(r.qty):1),steps:st,inhouse:st.map((c,i)=>!!sth[i]),vendors:[],
     row_no:null,stdName:(std&&std[0]&&std[0].standard_process_name)||'',saved:false})});   /* v147: 미저장(PartList 기본값) */
   /* 같은 부품코드가 겹쳐 들어오면 한 행으로 (조가 다르면 따로 둔다) */
   const seen=new Set();
@@ -884,7 +893,7 @@ function ctxMenu(ev,ri,i){
   if(i>nx&&nx>=0&&ctxSteps().length>1)return ctxOrder(ev,head);
   if(i>nx&&nx>=0){let h=-1;for(let k=nx;k<i;k++)if(isHouse(r,k)){h=k;break}
    if(h>=0)return ctxInfo(ev,'발주 대기',head+`<div class="note">공정${h+1} ${_esc(procName(stepCode(r.steps[h])))} 이(가) <b>사내가공</b>이라 여기까지 묶어서 발주할 수 없습니다.<br>공정${nx+1}을 먼저 발주·입고한 뒤 이 공정을 발주하세요. (사내가공은 순서 판정에서 건너뜁니다)</div>`);}
-  if(nx===-2||i>nx)return ctxInfo(ev,'발주 대기',head+`<div class="note">직전 공정의 현품이 아직 <b>입고</b>되지 않아 이 공정은 발주할 수 없습니다.<br>직전 공정 칸을 <b>우클릭</b>해 <b>입고 처리</b>하면 여기에 <b>▶ 다음</b>이 표시됩니다. (입고확정(전표)은 나중에 해도 됩니다)</div>`);
+  if(nx===-2||i>nx)return ctxInfo(ev,'발주 대기',head+`<div class="note">직전 공정의 현품이 아직 <b>입고</b>되지 않아 이 공정은 발주할 수 없습니다.<br>직전 공정 칸을 <b>우클릭</b>해 <b>입고 처리</b>하면 여기에 <b>▶ 다음</b>이 표시됩니다. (입고확정(전표)은 나중에 해도 됩니다)<br>입고 전에 다음 업체로 바로 넘기려면 부품 행 우클릭 → <b>✎ 공정편집</b>에서 이 공정의 <b>업체</b>를 정해 두세요 — 직전 공정이 발주만 되어 있어도 발주할 수 있습니다.</div>`);
   return ctxInfo(ev,'발주 불가',head+`<div class="note">발주 가능한 순서가 아닙니다.</div>`);
  }
  if(st==='요청')return ctxReq(ev,head);
@@ -1046,7 +1055,8 @@ async function ctxOrder(ev,head){
     <tbody>${CTX.tableRows.map(x=>{const id=x.ri+'_'+x.k;return `<tr${x.main?' class="main"':''}><td title="${_esc(x.r.name||'')}${x.main?' (우클릭한 품번)':''}">${_esc(x.r.part)}</td><td class="c">공정${x.k+1} ${_esc(procName(stepCode(x.r.steps[x.k])))}</td><td><input id="cxEQ${id}" class="r" value="${Number(x.r.qty)||1}" inputmode="numeric" onchange="ctxAmt()"></td><td><input id="cxEP${id}" inputmode="numeric" placeholder="단가" onchange="ctxPriceEdit(this)"></td><td><input id="cxEA${id}" inputmode="numeric" placeholder="자동" title="단가×수량으로 자동 계산 — 직접 고칠 수 있습니다" onchange="ctxAmtEdit(this)"></td></tr>`}).join('')}</tbody>
     <tfoot><tr><th colspan="4" class="r">발주 합계</th><th class="r" id="cxETot">0</th></tr></tfoot></table>
    ${skipped.length?`<div class="note">함께 발주에서 제외: ${_esc(skipped.join(', '))}</div>`:''}`:'';
- const vopts=VENDORS.map(v=>`<option value="${_esc(v)}"${v===curVendor()?' selected':''}>${_esc(v)}</option>`).join('');
+ const dv=planV(r,(idx[0]??i))||curVendor();   /* v400: 계획 업체가 있으면 그 업체를 먼저 고른다 */
+ const vopts=(dv&&!VENDORS.includes(dv)?[dv,...VENDORS]:VENDORS).map(v=>`<option value="${_esc(v)}"${v===dv?' selected':''}>${_esc(v)}</option>`).join('');
  const today=T0(),rd=reqDate.value||new Date(Date.now()+12*864e5).toISOString().slice(0,10);
  const hb=houseTodoBefore(r,(ctxSteps()[0]??i));
  const houseWarn=hb>=0?`<div class="note" style="border-color:#c9a45a;background:#fdf6e6;color:#7a5410">앞 <b>공정${hb+1} ${_esc(procName(stepCode(r.steps[hb])))}</b>(사내)의 <b>가공시간이 아직 입력되지 않았습니다</b>. 그 칸을 우클릭해 실적을 먼저 넣어 주세요. (발주는 그대로 진행할 수 있습니다)</div>`:'';
@@ -1632,7 +1642,7 @@ function rowClk(ev,ri){const td=ev.target.closest('td');if(!td||td.cellIndex<1||
 function boardData(ri){
  const r=ROUTES[ri];if(!r)return null;const j=jobView[jobIdx]||{};
  const steps=(r.steps||[]).map((s,i)=>{const c=stepCode(s);if(!c)return null;const o=isHouse(r,i)?{vendor:'',st:''}:stepInfo(r,i);
-  return {code:c,name:procName(c),inhouse:isHouse(r,i),vendor:o.vendor||'',state:o.st||''}}).filter(Boolean);
+  return {code:c,name:procName(c),inhouse:isHouse(r,i),vendor:o.vendor||planV(r,i)||'',state:o.st||''}}).filter(Boolean);
  return {job:j.job||'',item:j.item||'',part:r.part,name:r.name||'',qty:r.qty,image:PIMG[r.part]||'',pdfs:(PDWG[r.part]||[]).map(x=>({ref:x.file_url,name:x.drawing_name||x.drawing_no})),steps,pre:preMap(j.job||'',r.part),all:PROCLIST,by:OWNER,ri,jo:r.jo??null,saved:!!r.saved,cyc:rowCyc(r),cycOld:!!r.old,cycEnded:!!(window.MESCYCLE&&MESCYCLE.isEnded(r.part,rowCyc(r)))};   /* v228: 차수 → QR·머리글 */   /* v213: saved = 가공계획에 저장된 부품 */
 }
 function drawBoard(ri){
@@ -1703,7 +1713,9 @@ window.addEventListener('message',ev=>{const d=ev.data;if(!d||d.type!=='mes_draw
 /* v323: 한 부품에 공정 순서 적용 (가공계획 저장 + 중복 행 정리 + 발주된 공정의 자리 이동). 옮긴 발주 건수를 돌려준다 */
 async function applyPlanOne(j,r,steps){
  const jo=String(r.jo??'1');
- const base={job_no:j.job,process_code:jo,part_no:r.part,part_name:r.name||null,qty:(r.qty!=null?Number(r.qty):1),standard_process:r.stdName||null,steps:steps.map(x=>x.code),inhouse:steps.map(x=>x.house)};
+ const base={job_no:j.job,process_code:jo,part_no:r.part,part_name:r.name||null,qty:(r.qty!=null?Number(r.qty):1),standard_process:r.stdName||null,steps:steps.map(x=>x.code),inhouse:steps.map(x=>x.house),
+  vendors:(()=>{const oc=(r.steps||[]).map(stepCode),used=new Set();   /* v400: 순서를 바꿔도 같은 공정의 계획 업체는 따라간다 */
+   return steps.map(x=>{if(x.house)return '';const k=oc.findIndex((c,q)=>c===stepCode(x.code)&&!used.has(q));if(k<0)return '';used.add(k);return planV(r,k)})})()};
  const ex=await MESDB.table('machining_plans').select(`select=row_no&job_no=eq.${encodeURIComponent(j.job)}&process_code=eq.${encodeURIComponent(jo)}&limit=1`).catch(()=>[]);
  if(!ex||!ex.length)await MESDB.table('machining_plans').insertOne({job_no:j.job,process_code:jo});
  let rowNo=(r.row_no!=null)?Number(r.row_no):null;
@@ -1961,7 +1973,7 @@ async function cycOpen(){if(ALL){const ck=[...document.querySelectorAll('#routeB
  const list=(chk.size?parts.filter(p=>p&&chk.has(p._i)):parts).filter(Boolean);
  MESCYCLE.start({job:j.job,category:'외주가공',parts:list,by:OWNER,onDone:async(ps,why)=>{PICK.clear();await loadRoutes();msg(`${ps.join(', ')} 신규진행 시작 (사유: ${why}) — 이전 차수 줄 아래에 새 차수 줄(빈 공정 칸)이 생겼습니다. 새 줄에서 공정1부터 다시 발주하세요.`)}})}
 </script>
-<script src="mes_route_edit.js?v=196"></script>
+<script src="mes_route_edit.js?v=400"></script>
 <script src="mes_vendorcheck.js?v=196"></script>
 <script>
 function sampleFill(){
