@@ -861,6 +861,13 @@ function ctxOpen(ev,title,kind,bodyHtml,footHtml){
  document.getElementById('ctxHead').className='ch '+(kind||'');
  document.getElementById('ctxBody').innerHTML=bodyHtml;
  document.getElementById('ctxFoot').innerHTML=footHtml||'<button class="btn" onclick="ctxClose()">닫기</button>';
+ /* v401: 외주 공정 칸 창에도 [✎ 공정편집] — 공정 순서·공정별 업체를 여기서 바로 정한다 (사내 칸 창에는 이미 있음) */
+ try{const ft=document.getElementById('ctxFoot');
+  if(window.MESROUTE&&CTX&&Number.isInteger(CTX.ri)&&ROUTES[CTX.ri]&&!/공정편집/.test(ft.innerHTML)){
+   const b=document.createElement('button');b.className='btn';b.textContent='✎ 공정편집';
+   b.title='이 부품의 공정 순서와 공정별 가공업체를 정합니다';
+   const ri=CTX.ri;b.onclick=()=>{ctxClose();MESROUTE.open(null,ri)};
+   ft.insertBefore(b,ft.lastElementChild);}}catch(e){}
  document.getElementById('ctxMask').classList.add('on');pop.classList.add('on');
  /* 마우스 위치 근처에 띄우되 화면 밖으로 나가지 않게 */
  const W=pop.offsetWidth||400,H=pop.offsetHeight||260;
