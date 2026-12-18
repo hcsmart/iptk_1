@@ -137,7 +137,7 @@ table.ev td .dcell .wd.late{background:#ffe45c;color:#5a4400;font-weight:700}
  <div class="lb">품명</div><div><input id="product_name" class="field" placeholder="예) BRACKET,MOTOR"></div>
  <div class="lb">품번</div><div><input id="model" class="field" placeholder="예) Sliding door IDX27"></div>
  <div class="lb">제작구분</div><div><input id="make_type" class="field cbo" list="dl_make" autocomplete="off" placeholder="신규제작 / 수정 / 추가"></div>
- <div class="lb">조수</div><div><input id="process_set_qty" class="field" placeholder="예) 1"></div>
+ <div class="lb">공정수</div><div><input id="process_set_qty" class="field" placeholder="예) 1"></div>
  <div class="lb">수주일</div><div><input id="order_date" type="date" class="field"></div>
  <div class="lb" title="수주 완료(납기 완료) 일자 — 비어 있으면 수주등록의 납기완료일을 가져옵니다 (v399)">수주완료일</div><div><input id="order_complete_date" type="date" class="field"></div>
  <div class="lb" title="재질과 두께 (예: GI 2.0T)">재질·두께</div><div><input id="material_spec" class="field" placeholder="예) GI 2.0T"></div>
@@ -622,8 +622,8 @@ async function loadMasters(){
 (function(){const bind=()=>{if(window.MESDB&&MESDB.onChange){MESDB.onChange(['sale_orders','jobs','vendors','item_categories','mold_types','users'],()=>{loadMasters()});return true}return false};
  if(!bind()){let n=0;const iv=setInterval(()=>{if(bind()||++n>40)clearInterval(iv)},100)}})();
 
-/* v399: 비어 있는 제작구분·조수·수주완료일은 수주등록 값으로 채운다 — 제작구분 = 수주구분(신작 → 신규제작),
-   조수 = 수주등록 조수(없으면 공정 제번 수 A~C → 3), 수주완료일 = 수주등록 납기완료일. 직접 입력한 값은 그대로 둔다 */
+/* v399: 비어 있는 제작구분·공정수·수주완료일은 수주등록 값으로 채운다 — 제작구분 = 수주구분(신작 → 신규제작),
+   공정수 = 수주등록 공정수(없으면 공정 제번 수 A~C → 3), 수주완료일 = 수주등록 납기완료일. 직접 입력한 값은 그대로 둔다 */
 function fillFromSO(so,jobs){const s0=(so&&so[0])||{};
  if(!String(make_type.value||'').trim()){const t=String(s0.order_type||'').trim();const m=({'신작':'신규제작','신규':'신규제작'})[t]||t;if(m)setSel('make_type',m)}
  if(!String(process_set_qty.value||'').trim()){const q=num(s0.process_set_qty)||(jobs||[]).length;if(q)setSel('process_set_qty',q)}
@@ -665,7 +665,7 @@ async function loadJob(j){
   setSel('drawing_no',s0.drawing_no);setSel('receipt_date',s0.order_date);
   setSel('mass_vendor',s0.mass_production_vendor_name);   /* v238: 수주등록의 양산처 */
   setSel('maker_name',DEF_MAKER);   /* v293: 제작처 기본값 */
-  fillFromSO(so,jobs);   /* v399: 제작구분·조수·수주완료일 */
+  fillFromSO(so,jobs);   /* v399: 제작구분·공정수·수주완료일 */
   if(s0.design_vendor_name)setSel('design_partner',s0.design_vendor_name);   /* v242: 수주등록의 설계업체 → 설계처 */
   if(designGate(so)&&s0.design_vendor_name)setSel('design_vendor',s0.design_vendor_name);   /* v278: 외주설계 체크 시 설계 외주업체 칸도 채움 */
   /* v168: 새 계획은 EVENT 표의 빈 날짜 칸을 전부 오늘로 채운다 — 휠로 밀어 가며 잡기 쉽게 */
@@ -804,7 +804,7 @@ function sampleFill(){
 const V=id=>{const e=document.getElementById(id);return e?String(e.value??'').trim():''};
 const WD='일월화수목금토';
 const dt=v=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(v||''))return v||'';const d=new Date(v+'T00:00:00');return `${v} (${WD[d.getDay()]})`};
-const BASIC=[['관리제번','job_no'],['고객사','customer_name'],['아이템','item_name'],['금형타입','mold_type_name'],['도번','drawing_no'],['품명','product_name'],['품번','model'],['제작구분','make_type'],['조수','process_set_qty'],['수주일','order_date'],['수주완료일','order_complete_date'],['재질·두께','material_spec'],['사이즈','size_spec'],['고객담당','customer_contact'],['설계처','design_partner'],['제작처','maker_name'],['양산처','mass_vendor']];
+const BASIC=[['관리제번','job_no'],['고객사','customer_name'],['아이템','item_name'],['금형타입','mold_type_name'],['도번','drawing_no'],['품명','product_name'],['품번','model'],['제작구분','make_type'],['공정수','process_set_qty'],['수주일','order_date'],['수주완료일','order_complete_date'],['재질·두께','material_spec'],['사이즈','size_spec'],['고객담당','customer_contact'],['설계처','design_partner'],['제작처','maker_name'],['양산처','mass_vendor']];
 const STEP=['접수','설계','가공','조립','초품','완료'];
 const EVR=[['요구일정',['req_receipt_date','req_design_date','req_machining_date','req_assembly_date','req_tryout_date','req_complete_date'],'고객 요구',1],
  ['목표일정',['receipt_date','design_end_date','machining_end_date','assembly_end_date','s1_planned_date','delivery_planned_date'],'우리 계획',1],
