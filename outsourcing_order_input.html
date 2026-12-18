@@ -549,7 +549,9 @@ async function dupCheck(cat,job,rows){
   const me=st.get(okey(r.part,'#'+r.sn,r.cyc))||st.get(okey(r.part,r.mp,r.cyc));
   if(me&&me!=='완료'){bad.push(`${r.part} 공정${r.sn} 이미 ${me}`);continue}
   /* v147: 직전 공정이 사내가공이면 그 앞의 외주 공정을 본다 */
-  const rt=ROUTES.find(x=>x.part===r.part&&sameJ(x)),po=rt?prevOut(rt,r.sn-1):r.sn-2;
+  /* v404: 전체 부품 보기에서는 '지금 고른 제번'이 아니라 이 발주의 제번으로 부품 줄을 찾는다 (현재 차수 줄 우선) */
+  const _jr=x=>x.part===r.part&&(!ALL||!x.job||x.job===job);
+  const rt=ROUTES.find(x=>_jr(x)&&!x.old)||ROUTES.find(_jr),po=rt?prevOut(rt,r.sn-1):r.sn-2;
   if(po>=0&&!rows.some(x=>x.part===r.part&&x.sn===po+1)){
    /* v259: 순번 없는 옛 발주건은 가공공정 코드로도 찾는다 */
    const pc=rt?stepCode((rt.steps||[])[po]):'';
@@ -560,7 +562,8 @@ async function dupCheck(cat,job,rows){
  return bad;
 }
 async function save(){if(!REQ.length)return msg('저장할 발주 자료가 없습니다.');if(!window.MESDB||!MESDB.online){msg(`외주가공 발주 ${REQ.length}건을 저장했습니다. (DB 미연결 - 로컬)`);return}try{
- const dup=await dupCheck('외주가공',REQ[0].job,REQ);if(dup.length)return msg(`발주할 수 없는 공정이 있습니다: ${[...new Set(dup)].join(', ')} — 요청 리스트에서 제외하세요.`);
+ /* v404: 요청 리스트에 제번이 여러 개면 제번마다 따로 검사한다 (종전엔 첫 제번의 발주 내역으로 전부를 검사) */
+ const dup=[];for(const jb of [...new Set(REQ.map(r=>r.job))])dup.push(...await dupCheck('외주가공',jb,REQ.filter(r=>r.job===jb)));if(dup.length)return msg(`발주할 수 없는 공정이 있습니다: ${[...new Set(dup)].join(', ')} — 요청 리스트에서 제외하세요.`);
  await MESDB.newLines(REQ.map(r=>({category:'외주가공',status:'발주',vendor_name:r.vendor,job_no:r.job,item_name:r.item||null,process_code:r.proc,process_name:r.procName,part_no:r.part,part_name:r.partName,machining_process_code:r.mp,machining_process_name:r.mpName||null,step_no:Number(r.sn)||null,order_qty:Number(r.qty)||1,unit_price:Number(r.price)||null,quote_price:Number(r.amount)||null,order_date:r.odate||null,required_date:r.rdate||null,owner_name:r.writer||null,remark:withCycleRemark(r.remark,''),cycle_no:Number(r.cyc)||cycNo(r.part),cycle_reason:(Number(r.cyc)||cycNo(r.part))===cycNo(r.part)?cycReason(r.part):null})));const n=REQ.length;const _j=REQ[0].job;REQ.length=0;renderReq();try{MESDB.notify&&MESDB.notify(['order_lines'])}catch(e){}await loadOrdered(_j);renderRoutes();PICK.clear();msg(`외주가공 발주 ${n}건을 DB에 등록했습니다. (공정 리스트에 출고 표시) 입고되면 다음 공정을 발주할 수 있습니다.`)}catch(e){msg('DB 등록 실패: '+e.message.slice(0,120))}}
 function exportCsv(){const out=[['협력업체','제번','공정','품번','부품명','순번','가공공정코드','가공공정','발주수량','발주월','입고요구월','작성자'],...REQ.map(r=>[r.vendor,r.job,r.proc,r.part,r.partName,(r.sn||'')+(r.snOf?'/'+r.snOf:''),r.mp,r.mpName,r.qty??1,r.odate,r.rdate,r.writer])];const csv='\ufeff'+out.map(a=>a.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='outsourcing_order_input.csv';a.click();URL.revokeObjectURL(a.href)}
 function msg(t){message.textContent=t;ctxNote(t)}
@@ -912,16 +915,14 @@ function ctxMenu(ev,ri,i){
 function ctxInfo(ev,title,html){ctxOpen(ev,title,'',html);return false}
 /* v155: 공정 편집창의 [신규발주] — 기존 발주/입고 이력은 건드리지 않고
    새 차수를 만들어 첫 외주공정부터 다시 발주한다. 실제 차수 시작은 첫 발주 저장 시 확정된다. */
+/* v404: [신규발주]는 [신규진행]과 같은 창을 그 부품 하나로 연다.
+   종전엔 차수(part_cycles)를 만들지 않고 현재 차수 공정1에 발주를 한 건 더 얹기만 해서(중복 검사도 건너뜀),
+   "새 차수로 발주했습니다"라고 나오지만 실제로는 같은 차수에 발주가 겹쳐 발주·입고 수량이 합쳐져 보였다. */
 function ctxStartNewCycle(ri){
  const r=ROUTES[Number(ri)];if(!r)return msg('신규발주할 부품을 찾지 못했습니다.');
- const j=jobView[jobIdx]||{};
- let i=-1;for(let k=0;k<(r.steps||[]).length;k++){if(stepCode(r.steps[k])&&!isHouse(r,k)){i=k;break}}
- if(i<0)return msg(`${r.part} 외주 발주 가능한 공정이 없습니다. (전 공정 사내가공)`);
- const c=stepCode(r.steps[i]),o={st:'',vendor:'',orderQty:0,receiptQty:0,remainQty:0,lines:[]};
- PICK.clear();CTX={ri:Number(ri),i,r,c,o,st:'',job:j,newCycle:true,cycleId:newCycleId(),idx:[i]};
- const ev={clientX:Math.max(20,Math.round(window.innerWidth*.42)),clientY:Math.max(60,Math.round(window.innerHeight*.28))};
- const head=`<div class="sub"><b>${_esc(j.job||'')}</b> · ${_esc(r.part)} ${_esc(r.name||'')} · <b>신규발주</b> · 공정${i+1} ${_esc(procName(c))}</div>`;
- return ctxOrder(ev,head);
+ if(r.old)return msg(`${r.part} ${rowCyc(r)}차는 이전 차수 줄입니다 — 현재 차수 줄에서 신규발주하세요.`);
+ if(!(r.steps||[]).some((s,k)=>stepCode(s)&&!isHouse(r,k)))return msg(`${r.part} 외주 발주 가능한 공정이 없습니다. (전 공정 사내가공)`);
+ return cycOpen(Number(ri));
 }
 window.ctxStartNewCycle=ctxStartNewCycle;
 /* v147: 사내가공 칸 — 발주 대상이 아님을 알리고 공정 편집으로 안내 */
@@ -1967,20 +1968,22 @@ async function cycManage(){if(ALL){const ck=[...document.querySelectorAll('#rout
  await MESCYCLE.manageFor({job:j.job,category:'외주가공',parts,by:OWNER,onDone:async(kind,part,no)=>{PICK.clear();await loadRoutes();msg(kind==='cancel'?`${part} ${no}차를 되돌렸습니다 — ${no-1}차가 현재 차수입니다.`:`${part} ${no}차를 종료했습니다 (미입고 발주 삭제). 「최종완료 포함」으로 바꾸면 보입니다.`)}})}
 /* v225: 신규진행 — 부품별 가공공정 리스트에서 체크한 부품(없으면 전체)의 새 가공 차수를 시작한다.
    현재 차수에 외주 발주가 하나도 없는 부품은 시작할 것이 없으므로 고를 수 없다. 사내가공 실적은 차수와 무관하게 남는다. */
-async function cycOpen(){if(ALL){const ck=[...document.querySelectorAll('#routeBody input[data-i]:checked')].map(c=>ROUTES[Number(c.dataset.i)]).filter(Boolean);
+async function cycOpen(only){const one=(typeof only==='number'&&ROUTES[only])?only:null;   /* v404: only = 공정편집 [신규발주]에서 온 부품 한 줄 */
+ if(ALL){const ck=one!=null?[ROUTES[one]]:[...document.querySelectorAll('#routeBody input[data-i]:checked')].map(c=>ROUTES[Number(c.dataset.i)]).filter(Boolean);
   if(!ck.length)return msg('전체 부품 보기에서는 부품을 체크한 뒤 사용하세요. (같은 제번 부품끼리)');useJob(ck[0].job,true)}
  const j=jobView[jobIdx];if(!j)return msg('제번을 먼저 선택하세요.');
  if(!window.MESCYCLE)return msg('차수 모듈(mes_cycle.js)이 없습니다.');if(!(window.MESDB&&MESDB.online))return msg('DB 미연결 — 신규진행은 DB 연결 상태에서만 됩니다.');
  try{await loadOrdered(j.job)}catch(e){}
- const chk=new Set([...document.querySelectorAll('#routeBody input[data-i]:checked')].map(c=>Number(c.dataset.i)));
+ const chk=one!=null?new Set([one]):new Set([...document.querySelectorAll('#routeBody input[data-i]:checked')].map(c=>Number(c.dataset.i)));
  const parts=ROUTES.map((r,ri)=>{if(r.old||!sameJ(r))return null;const codes=(r.steps||[]).map(stepCode).filter(Boolean);let any=0,done=0;
   let hd=0;codes.forEach((c,i)=>{if(isHouse(r,i)){if(houseDone(r,i))hd++;return}const st=stepState(r,i);if(st&&st!=='요청'){any++;if(st==='완료')done++}});
   const info=[any?`외주 ${any}/${codes.length} 공정 발주 · 완료 ${done}`:'',hd?`사내 완료 ${hd}`:''].filter(Boolean).join(' · ')||'미발주';
   return {part:r.part,name:r.name||'',info,can:any>0||hd>0,why:'현재 차수에 외주 발주·사내 완료가 없어 신규진행할 것이 없습니다 (공정 칸 우클릭으로 그냥 발주하세요)',_i:ri}});
  const list=(chk.size?parts.filter(p=>p&&chk.has(p._i)):parts).filter(Boolean);
+ if(one!=null&&list.length===1&&!list[0].can)return msg(`${list[0].part} 은(는) 현재 차수에 외주 발주·사내 완료가 없어 신규발주할 것이 없습니다 — 공정 칸을 우클릭해 그냥 발주하세요.`);
  MESCYCLE.start({job:j.job,category:'외주가공',parts:list,by:OWNER,onDone:async(ps,why)=>{PICK.clear();await loadRoutes();msg(`${ps.join(', ')} 신규진행 시작 (사유: ${why}) — 이전 차수 줄 아래에 새 차수 줄(빈 공정 칸)이 생겼습니다. 새 줄에서 공정1부터 다시 발주하세요.`)}})}
 </script>
-<script src="mes_route_edit.js?v=400"></script>
+<script src="mes_route_edit.js?v=404"></script>
 <script src="mes_vendorcheck.js?v=196"></script>
 <script>
 function sampleFill(){
