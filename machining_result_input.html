@@ -61,6 +61,8 @@ const msg=t=>message.textContent=t;
 const online=()=>!!(window.MESDB&&MESDB.online);
 const N=v=>Number(v)||0, F=v=>N(v).toLocaleString('ko-KR');
 let curJob='',PARTS=[],RES=[],partIdx=-1,resIdx=-1,PROCNAME={},EQUIP=[],WORKERS=[];
+let CYC={};                                  /* v405: 품번 → 현재 가공 차수 (part_cycles · 외주가공) */
+const T0=()=>new Date().toLocaleDateString('sv-SE');   /* v405: 오늘 날짜(한국 시간) — toISOString 은 오전 9시 전에 어제 날짜가 됐다 */
 const stepCode=s=>String((s&&typeof s==='object')?(s.process_code||s.code||''):(s??'')).trim();
 const pn=c=>PROCNAME[c]||PROCNAME[String(c).toUpperCase()]||c;
 
@@ -83,11 +85,17 @@ async function loadJob(job){
  if(!online()){msg('DB 미연결 상태입니다.');renderParts();renderRes();return}
  try{
   const j=encodeURIComponent(job);
-  let rs=await MESDB.table('machining_plan_parts').select(`select=*&job_no=eq.${j}&order=row_no`);
-  if(rs.length){rs.forEach(r=>{const st=(Array.isArray(r.steps)?r.steps:[]).map(stepCode).filter(Boolean);
-    PARTS.push({part:r.part_no,name:r.part_name||'',qty:r.qty??'',steps:st,inhouse:st.map((c,i)=>!!(Array.isArray(r.inhouse)&&r.inhouse[i])),jo:r.process_code||''})})}
-  else{const pl=await MESDB.table('partlist_all').select(`select=part_no,part_name,qty,order_type&job_no=eq.${j}&order=part_no`);
-    pl.forEach(r=>PARTS.push({part:r.part_no,name:r.part_name||'',qty:r.qty??'',steps:[],inhouse:[],jo:''}))}
+  /* v405: 가공계획에 저장된 부품 + PartList(원재료)에만 있는 부품을 합쳐 보인다.
+     (종전엔 가공계획이 한 부품이라도 있으면 나머지 PartList 부품이 통째로 빠졌다) · 방금 저장한 내용이 보이도록 캐시 없이 읽는다 */
+  const [rs,pl,cy]=await Promise.all([
+   MESDB.table('machining_plan_parts').select(`select=*&job_no=eq.${j}&order=row_no`,{fresh:true}),
+   MESDB.table('partlist_materials').select(`select=part_no,part_name,qty,process_code&job_no=eq.${j}&order=row_no`,{fresh:true}).catch(()=>[]),
+   MESDB.table('part_cycles').select(`select=part_no,cycle_no&job_no=eq.${j}&category=eq.${encodeURIComponent('외주가공')}`,{fresh:true}).catch(()=>[])]);
+  CYC={};(cy||[]).forEach(r=>{const n=Number(r.cycle_no)||1;if(n>(CYC[r.part_no]||1))CYC[r.part_no]=n});
+  const seen=new Set();
+  (rs||[]).forEach(r=>{if(seen.has(r.part_no))return;seen.add(r.part_no);const st=(Array.isArray(r.steps)?r.steps:[]).map(stepCode).filter(Boolean);
+    PARTS.push({part:r.part_no,name:r.part_name||'',qty:r.qty??'',steps:st,inhouse:st.map((c,i)=>!!(Array.isArray(r.inhouse)&&r.inhouse[i])),jo:r.process_code||''})});
+  (pl||[]).forEach(r=>{if(seen.has(r.part_no))return;seen.add(r.part_no);PARTS.push({part:r.part_no,name:r.part_name||'',qty:r.qty??'',steps:[],inhouse:[],jo:r.process_code||''})});
   try{const im=await MESDB.partImages(job);PARTS.forEach(p=>{if(im[p.part])p.image=im[p.part]})}catch(e){}
   await loadRes();
   msg(`${job} 부품 ${PARTS.length}건 · 가공실적 ${RES.length}건`);
@@ -96,7 +104,7 @@ async function loadJob(job){
 }
 async function loadRes(){
  RES=[];if(!curJob||!online())return;
- const rs=await MESDB.table('design_results').select(`select=*&job_no=eq.${encodeURIComponent(curJob)}&work_type=eq.가공&order=row_no`);
+ const rs=await MESDB.table('design_results').select(`select=*&job_no=eq.${encodeURIComponent(curJob)}&work_type=eq.${encodeURIComponent('가공')}&order=row_no`,{fresh:true});
  RES=rs.map(r=>({id:r.row_no,part:r.part_no||'',proc:r.machining_process_code||'',procName:r.machining_process_name||'',equip:r.equipment_code||'',worker:r.worker_name||'',date:r.work_date||'',min:N(r.work_minutes),rate:N(r.hourly_rate),cost:N(r.labor_cost)}));
 }
 function renderParts(){
@@ -131,8 +139,9 @@ async function addResult(){
  try{
   await MESDB.table('design_results').upsert({work_type:'가공',job_no:curJob,part_no:p.part,process_code:p.jo||null,
    machining_process_code:pc,machining_process_name:pn(pc),equipment_code:equip.value||null,
-   worker_name:wk,work_date:workDate.value||new Date().toISOString().slice(0,10),
-   work_minutes:m,headcount:1,hourly_rate:rt,labor_cost:cost},'row_no');
+   worker_name:wk,work_date:workDate.value||T0(),
+   work_minutes:m,headcount:1,hourly_rate:rt,labor_cost:cost,
+   cycle_no:CYC[p.part]||1},'row_no');   /* v405: 현재 가공 차수로 저장 — 빠지면 2차 이상 부품의 사내 칸이 사내외가공 발주에서 '완료'로 안 바뀌었다 */
   minutes.value='';calcCost();await loadRes();renderParts();renderRes();
   try{MESDB.notify&&MESDB.notify(['design_results'])}catch(e){}
   msg(`${p.part} ${pn(pc)} ${m}분 × ${rt.toLocaleString()}원/h = 가공비 ${cost.toLocaleString()}원을 등록했습니다.`);
@@ -153,7 +162,7 @@ function printSheet(){
   :'<tr><td colspan="6" style="text-align:center;color:#666">가공계획(공정)이 등록되지 않았습니다.</td></tr>';
  sheet.innerHTML=`<h2>가공 작업표지</h2>
   <table><tr><th style="width:90px">제번</th><td>${esc(curJob)}</td><th style="width:90px">품번</th><td>${esc(p.part)}</td><th style="width:90px">수량</th><td>${esc(p.qty)}</td></tr>
-  <tr><th>품명</th><td colspan="3">${esc(p.name)}</td><th>출력일</th><td>${new Date().toISOString().slice(0,10)}</td></tr></table>
+  <tr><th>품명</th><td colspan="3">${esc(p.name)}</td><th>출력일</th><td>${T0()}</td></tr></table>
   ${p.image?`<div style="margin:10px 0;text-align:center"><img src="${String(p.image).replace(/"/g,'&quot;')}" style="max-width:300px;max-height:230px;border:1px solid #666"></div>`:''}
   <br><table><thead><tr><th style="text-align:center">순서</th><th>가공공정</th><th style="text-align:center">구분</th><th style="text-align:center">작업자</th><th style="text-align:center">작업일</th><th style="text-align:center">확인</th></tr></thead><tbody>${rows}</tbody></table>
   <p style="margin-top:10px;color:#444">※ 도면과 함께 첨부하여 현장에 전달합니다. 공정 순서대로 작업 후 작업자·작업일을 기입하세요.</p>`;
@@ -162,7 +171,7 @@ function printSheet(){
 function search(){const j=(jobQ.value||'').trim();if(!j)return msg('제번을 입력하세요.');loadJob(j)}
 function exportCsv(){const out=[['제번','품번','품명','공정','설비','작업자','작업일','가공시간(분)','단가(원/h)','가공비'],...RES.map(r=>[curJob,r.part,(PARTS.find(p=>p.part===r.part)||{}).name||'',r.procName||pn(r.proc),r.equip,r.worker,r.date,r.min,r.rate,r.cost])];
  const csv='﻿'+out.map(a=>a.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=`machining_result_${curJob||'all'}.csv`;a.click();URL.revokeObjectURL(a.href)}
-workDate.value=new Date().toISOString().slice(0,10);
+workDate.value=T0();
 window.MES={search,save:addResult,exportCsv,setMessage:msg,reload:loadJob};
 renderParts();renderRes();
 (async()=>{await waitDB();if(online())await loadMasters();const j=(jobQ.value||'').trim();if(j)loadJob(j)})();

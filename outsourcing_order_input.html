@@ -833,7 +833,7 @@ async function refreshAll(){
  *   입고           → 입고확정: 확정일·확정가(네고) → order_lines upsert (입고확정 화면과 동일)
  *   완료           → 내역 표시
  * ════════════════════════════════════════════════════════════════ */
-const T0=()=>new Date().toISOString().slice(0,10);
+const T0=()=>new Date().toLocaleDateString('sv-SE');   /* v405: 한국 시간 기준 오늘 — toISOString 은 오전 9시 전에 어제 날짜가 됐다 */
 let CTX=null;
 function ctxClose(){document.getElementById('ctxMask').classList.remove('on');document.getElementById('ctxPop').classList.remove('on');CTX=null}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&CTX)ctxClose()});
@@ -930,7 +930,7 @@ function ctxHouse(ev,ri,i){
  const r=ROUTES[ri],c=stepCode(r.steps[i]),j=jobView[jobIdx]||{};
  const hi=houseInfo(r,i);
  const head=`<div class="sub"><b>${_esc(j.job||'')}</b> · ${_esc(r.part)} ${_esc(r.name||'')} · <b>공정${i+1}</b> ${_esc(procName(c))} <span style="color:#8a6d3b;font-weight:700">사내가공</span></div>`;
- const who=(()=>{try{const a=window.MES_AUTH||window.parent.MES_AUTH;return (a&&a.session&&(a.session.user_name||a.session.name))||''}catch(e){return ''}})();
+ const who=(()=>{try{const a=window.MES_AUTH||window.parent.MES_AUTH;return (a&&(a.name||(a.session&&(a.session.user_name||a.session.name))))||''}catch(e){return ''}})();
  const rows=hi.rows.length?hi.rows.map(e=>`<tr><td class="c">${_esc(String(e.work_date||'').slice(5))}</td><td>${_esc(e.worker_name||'')}</td>`
    +`<td class="c">${_esc(e.equipment_code||'')}</td><td class="r">${Number(e.work_minutes)||0}분</td><td class="r">${_won(e.labor_cost)}</td>`
    +`<td class="c"><button class="btn" style="height:20px;padding:0 6px" onclick="ctxHouseDel(${Number(e.row_no)})">✕</button></td></tr>`).join('')

@@ -550,7 +550,7 @@ function imgPick(){const r=imgSel();if(!r)return;
  const job=curJobNo();if(!job)return msg('제번을 먼저 선택하세요.');
  /* v170: 그림 편집기 — 캐드 캡쳐 붙여넣기(Ctrl+V) → 흰 바탕 반전 → A4 정리 → 표시·글자 → 등록 */
  if(window.MESIMG){MESIMG.open({title:'부품 그림 등록',job,part:r.part_no,name:r.part_name||'',mat:r.material||'',spec:(r.spec||r.standard||''),src:r.image_url||'',
-   by:(()=>{try{const a=window.MES_AUTH||window.parent.MES_AUTH;return (a&&a.session&&(a.session.user_name||a.session.name))||''}catch(e){return ''}})(),
+   by:(()=>{try{const a=window.MES_AUTH||window.parent.MES_AUTH;return (a&&(a.name||(a.session&&(a.session.user_name||a.session.name))))||''}catch(e){return ''}})(),
    onSave:async f=>{await imgUp(f,true)}});return}
  if(r.image_url&&!confirm(`${r.part_no} 에 이미 이미지가 있습니다. 새 이미지로 바꿀까요?\n(취소하면 그대로 둡니다)`))return;
  imgFile.value='';imgFile.click()}

@@ -85,7 +85,7 @@ const JOBS=[];let jobView=[],jobIdx=-1;
 const PARTS=[];                          /* {jo,part,name,qty} */
 const RES={};                            /* part → [design_results row] */
 let WORKERS=[];
-const me=()=>{try{const a=window.MES_AUTH||window.parent.MES_AUTH;return (a&&a.session&&(a.session.user_name||a.session.name))||''}catch(e){return ''}};
+const me=()=>{try{const a=window.MES_AUTH||window.parent.MES_AUTH;return (a&&(a.name||(a.session&&(a.session.user_name||a.session.name))))||''}catch(e){return ''}};
 async function waitDB(){for(let i=0;i<60&&!window.MESDB;i++)await new Promise(r=>setTimeout(r,50));if(window.MESDB&&MESDB.ready){try{await MESDB.ready}catch(e){}}}
 const curJob=()=>jobView[jobIdx]||null;
 const joNum=v=>{try{return window.MESJO?MESJO.norm(v):String(v??'').trim()}catch(e){return String(v??'').trim()}};
