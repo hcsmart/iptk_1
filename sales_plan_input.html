@@ -769,7 +769,7 @@ async function syncDesignOrder(o){
   if(st&&st[0]){proc=st[0].process_code||proc;procName=st[0].process_name||procName}}catch(e){}
  const row={category:'외주설계',status:'발주',job_no:job,item_name:o.item_name||null,
   vendor_name:o.design_vendor,process_code:proc,process_name:procName,
-  order_date:new Date().toISOString().slice(0,10),required_date:o.design_end_date||null,
+  order_date:new Date().toLocaleDateString('sv-SE'),required_date:o.design_end_date||null,
   quote_price:quote,confirm_price:quote,order_qty:1,owner_name:owner,updated_at:new Date().toISOString()};
  if(open.length){
   const t=open[0];

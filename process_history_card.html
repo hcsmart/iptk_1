@@ -315,7 +315,7 @@ function renderPlanRows(){
 }
 /* ── 진행기록 패널 ── */
 function toggleProg(){const p=document.getElementById('progPanel');p.style.display=p.style.display==='none'?'':'none';if(p.style.display!=='none')renderProgRows()}
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>new Date().toLocaleDateString('sv-SE');
 function renderProgRows(){
  const tb=document.getElementById('progRows');if(!tb)return;
  const td='border:1px solid #c3ccd4;padding:2px 4px;text-align:center';

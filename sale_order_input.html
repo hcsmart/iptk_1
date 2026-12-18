@@ -471,7 +471,7 @@ window.MES={save,clearForm,setMessage:msg,load,loadJob};
 clearForm();
 /* v115: 정산완료일이 오늘 이후면 경고 — 설계계획등록·공용 제번 콤보가 '정산완료'로 보고 제번을 숨기는 원인이 된다 */
 (function(){const el=document.getElementById('comp_date');if(!el)return;
- const today=()=>new Date().toISOString().slice(0,10);
+ const today=()=>new Date().toLocaleDateString('sv-SE');
  function chk(){const v=el.value||'',bad=!!v&&v>today();
   el.style.borderColor=bad?'#d9534f':'';el.style.background=bad?'#fff3f3':'';el.style.color=bad?'#b02a37':'';
   if(bad)msg(`⚠ 정산완료일 ${v} 은(는) 오늘(${today()}) 이후입니다. 정산완료일은 실제로 종결한 날만 입력하세요 — 예정이면 비워 두세요. (입력 시 설계계획·제번 목록에서 이 제번이 빠집니다)`);
@@ -537,7 +537,7 @@ function xlLib(){if(window.XLSX)return Promise.resolve();return new Promise((ok,
 async function xlTemplate(){
  try{await xlLib()}catch(e){return msg(e.message)}
  const head=XL_COLS.map(c=>c[0]+(c[2]?'*':''));
- const ex={관리제번:'26IPA001',공정수:1,수주일:new Date().toISOString().slice(0,10),고객사:'(고객사 이름)',모델명차종:'(모델명/차종)',제품명:'(제품명)',수주유형:'신작',수주상태:'진행',개발유형:'사내설계,사내제작',납기예정일:'',국내해외:'국내'};
+ const ex={관리제번:'26IPA001',공정수:1,수주일:new Date().toLocaleDateString('sv-SE'),고객사:'(고객사 이름)',모델명차종:'(모델명/차종)',제품명:'(제품명)',수주유형:'신작',수주상태:'진행',개발유형:'사내설계,사내제작',납기예정일:'',국내해외:'국내'};
  const row=XL_COLS.map(c=>ex[c[0].replace(/[\s/]/g,'')]??ex[c[0]]??'');
  const ws=XLSX.utils.aoa_to_sheet([head,row]);ws['!cols']=XL_COLS.map(c=>({wch:Math.max(10,c[0].length*2+4)}));
  const guide=XLSX.utils.aoa_to_sheet([['항목','필수','작성 방법'],...XL_COLS.map(c=>[c[0],c[2]?'필수':'',c[3]]),[],

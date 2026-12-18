@@ -63,7 +63,7 @@ let ORD=[],RCP=[],view=[],sel=-1;
 const TBL='set_order_lines',HIS='set_order_receipt_history';
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const money=v=>Number(v||0).toLocaleString('ko-KR');
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>new Date().toLocaleDateString('sv-SE');
 const online=()=>!!(window.MESDB&&MESDB.online);
 const me=()=>{try{const a=window.MES_AUTH||window.parent.MES_AUTH;if(!a)return '';const em=a.session&&a.session.user&&a.session.user.email;return a.name||a.user_name||(em?String(em).split('@')[0]:'')||''}catch(e){return ''}};
 /* v306: 검수자 = 사용자정보(사원) 목록에서 선택 — 사용중인 계정만 */

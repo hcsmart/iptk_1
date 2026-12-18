@@ -293,7 +293,7 @@ async function makePpt(){
    s.addText('IP',{x:0.6,y:0.6,w:0.8,h:0.6,fontFace:'Arial',fontSize:20,bold:true,color:NAVY,fill:{color:AMB},align:'center',valign:'middle'});
    s.addText(`${COMPANY} 금형 월간보고서`,{x:0.6,y:1.7,w:8.8,h:0.8,fontFace:FONT,fontSize:32,bold:true,color:'FFFFFF'});
    s.addText(`${ymK}${sub}`,{x:0.6,y:2.5,w:8.8,h:0.6,fontFace:FONT,fontSize:20,color:AMB});
-   s.addText(`작성일 ${new Date().toISOString().slice(0,10)} · MOLD MES 자동 집계`,{x:0.6,y:3.7,w:8.8,h:0.4,fontFace:FONT,fontSize:11,color:'C7CFDB'});
+   s.addText(`작성일 ${new Date().toLocaleDateString('sv-SE')} · MOLD MES 자동 집계`,{x:0.6,y:3.7,w:8.8,h:0.4,fontFace:FONT,fontSize:11,color:'C7CFDB'});
    /* 결재란 (작성 · 검토 · 확인 · 승인) */
    const AP=['작성','검토','확인','승인'],ax=5.3,aw=0.95;
    s.addTable([[{text:'결\n재',options:{rowspan:3,bold:true,align:'center',valign:'middle',fill:{color:'FFFFFF'},color:'1F2733',fontFace:FONT,fontSize:10}},...AP.map(t=>({text:t,options:{bold:true,align:'center',fill:{color:'EEF2F5'},color:'1F2733',fontFace:FONT,fontSize:10}}))],AP.map(()=>({text:'',options:{fill:{color:'FFFFFF'}}})),AP.map(()=>({text:'   /',options:{align:'center',fill:{color:'FFFFFF'},color:'9AA4B5',fontFace:FONT,fontSize:8}}))],

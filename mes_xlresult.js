@@ -60,7 +60,7 @@ const COLK=Object.fromEntries(COLS.map(c=>[KEY(c[0]),c[1]]));
 const HEAD=Object.fromEntries(COLS.map(c=>[c[1],c[0]]));
 const IN=COLS.filter(c=>c[0].startsWith('▶')).map(c=>c[1]);
 const DATES=['odate','rdate','idate','wdate'],NUMS=['oqty','price','iqty','wmin','wrate','sn','cyc','qty','lid','rid'];
-const T=()=>new Date().toISOString().slice(0,10);
+const T=()=>new Date().toLocaleDateString('sv-SE');
 const esc=v=>String(v??'').replace(/[&<>"]/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[x]));
 const num=v=>{const t=String(v??'').replace(/[,\s원]/g,'');return t===''?null:(Number.isNaN(Number(t))?NaN:Number(t))};
 const d10=v=>String(v||'').slice(0,10);

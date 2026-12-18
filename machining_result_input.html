@@ -74,6 +74,8 @@ async function loadMasters(){
  equip.innerHTML='<option value="">(공통)</option>'+EQUIP.map(e=>`<option value="${esc(e.equipment_code)}">${esc(e.equipment_name||e.equipment_code)}</option>`).join('');
  try{const us=await MESDB.table('users').select('select=user_id,name,is_active&order=name');WORKERS=us.filter(u=>u.name&&u.is_active!==false&&u.user_id!=='hcsmart').map(u=>u.name)}catch(e){WORKERS=[]}
  workerList.innerHTML=WORKERS.map(w=>`<option value="${esc(w)}"></option>`).join('');
+ /* v406: 작업자 기본값 = 로그인한 사람 (다른 실적등록 화면과 같게) */
+ try{const au=window.MES_AUTH||window.parent.MES_AUTH,me=(au&&(au.name||(au.session&&(au.session.user_name||au.session.name))))||'';if(me&&!worker.value&&WORKERS.includes(me))worker.value=me}catch(e){}
  pickRate();
 }
 async function pickRate(){try{rate.value=await MESDB.laborRate('가공',equip.value||'MCH')}catch(e){if(!rate.value)rate.value=30000}calcCost()}

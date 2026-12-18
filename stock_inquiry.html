@@ -58,7 +58,7 @@ view=rows.filter(r=>(!bq||(rows.some(x=>baseOf(x.job).toUpperCase()===bq)?baseOf
 render();msg(`기준일 ${b||'전체'} 기준 ${view.length}건을 조회했습니다.`)}
 function exportCsv(){const out=[['제번','구분','품명','수주일','고객사','개발유형','수주가','매입금액'],...view.map(r=>[r.job,r.type,r.item,r.odate,r.cust,r.dev,r.amount,r.buy])];const csv='\ufeff'+out.map(a=>a.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='stock_inquiry.csv';a.click();URL.revokeObjectURL(a.href);msg('EXCEL(CSV) 파일을 생성했습니다.')}
 function msg(t){message.textContent=t}
-baseDate.value=new Date().toISOString().slice(0,10);  /* v32: 고정 기준일 → 오늘 */render();
+baseDate.value=new Date().toLocaleDateString('sv-SE');  /* v32: 고정 기준일 → 오늘 */render();
 /* v32: 스냅샷 테이블 → stock_inquiry_view 실집계 조회 */
 const _online=()=>!!(window.MESDB&&MESDB.online);
 async function loadLive(){

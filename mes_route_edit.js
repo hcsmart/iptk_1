@@ -331,7 +331,7 @@ async function saveStd() {
   }
   const codes = steps.map(x => x.code), house = steps.map(x => !!x.house);
   try {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = new Date().toLocaleDateString('sv-SE');
     /* 기준정보 › 가공 기준공정관리 와 같은 마스터에도 함께 저장 (가공계획등록 화면의 routeSave 와 동일) */
     await MESDB.table('standard_processes').upsert({ standard_process_id: id, standard_process_name: name, owner_name: OWNER || null, registered_date: today }, 'standard_process_id');
     await MESDB.table('standard_process_steps').delete({ standard_process_id: id });

@@ -106,7 +106,7 @@ html[data-mw="xl"] .formgrid .wide,html[data-mw="lg"] .formgrid .wide,html[data-
 let LINES=[], CATS=[], ITEMS=[], RESULTS=[], DETAILS=[], EMPS=[];
 let view=[], sel=-1, sheet=[];
 
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>new Date().toLocaleDateString('sv-SE');
 const esc=v=>String(v??'').replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
 const rowsOf=d=>Array.isArray(d)?d:(d&&d.rows)||[];
 /* 발주 카테고리 → 검사구분 */

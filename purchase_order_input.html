@@ -197,7 +197,7 @@ function search(){applyFilter();
  if(typeof loadJobs==='function'){try{loadJobs(true)}catch(e){}}}
 async function pushDown(){const j=jobView[jobIdx];if(!j)return;const picks0=[...bomBody.querySelectorAll('input:checked')].map(x=>j.bom[Number(x.dataset.i)]);const oldP=picks0.filter(b=>b&&b.old);if(oldP.length)msg(`이전 차수 줄은 발주할 수 없습니다: ${[...new Set(oldP.map(b=>b.part+' '+b.cyc+'차'))].join(', ')} — 아래 현재 차수 줄에서 하세요.`);const endP=picks0.filter(b=>b&&!b.old&&window.MESCYCLE&&MESCYCLE.isEnded(b.part,b.cyc));if(endP.length)msg(`종료된 차수는 발주할 수 없습니다: ${[...new Set(endP.map(b=>b.part+' '+b.cyc+'차'))].join(', ')} — 다시 하려면 [신규진행]으로 새 차수를 시작하세요.`);const picks=picks0.filter(b=>b&&!b.old&&!(window.MESCYCLE&&MESCYCLE.isEnded(b.part,b.cyc))).filter(b=>!(b.oq>0&&!(b.rem>0)));if(!picks.length)return msg('자재표에서 발주할 품번을 선택하세요. (발주완료 품번은 제외됩니다)');const vens=pickedVendors();
  if(!vens.length)return msg('협력업체리스트에서 발주할 업체를 선택하세요.');
- const d=reqDate.value||new Date().toISOString().slice(0,10);
+ const d=reqDate.value||new Date().toLocaleDateString('sv-SE');
  const combos=[];for(const v of vens)for(const b of picks)combos.push({v,b});
  /* 중복 방지: 같은 업체·제번·공정·품번이 이미 요청 리스트에 있으면 추가하지 않는다.
     수량을 늘리려면 리스트의 발주수량 칸에서 수정한다. */
@@ -209,7 +209,7 @@ async function pushDown(){const j=jobView[jobIdx];if(!j)return;const picks0=[...
   if(have.has(k)){dup.unshift(combos[i].b.part);combos.splice(i,1)}else have.add(k);
  }
  if(!combos.length){renderReq();return msg(`이미 요청 리스트에 있어 추가하지 않았습니다: ${[...new Set(dup)].join(', ')} — 아래 구매요청 리스트에서 수량·입고요구일을 수정하거나 [요청삭제] 후 다시 추가하세요.`)};
- combos.forEach(({v,b})=>REQ.push({no:REQ.length?Math.max(...REQ.map(r=>r.no))+1:1,vendor:v,job:j.job,proc:j.proc,part:b.part,cyc:bomCyc(b),name:b.name,mat:b.mat,spec:b.spec,qty:b.qty,ord:(b.rem!=null&&b.rem>0?b.rem:b.qty),odate:new Date().toISOString().slice(0,10),rdate:d,att:b.att,remark:'',owner:OWNER,stdPrice:0,buyPrice:0,amount:0}));
+ combos.forEach(({v,b})=>REQ.push({no:REQ.length?Math.max(...REQ.map(r=>r.no))+1:1,vendor:v,job:j.job,proc:j.proc,part:b.part,cyc:bomCyc(b),name:b.name,mat:b.mat,spec:b.spec,qty:b.qty,ord:(b.rem!=null&&b.rem>0?b.rem:b.qty),odate:new Date().toLocaleDateString('sv-SE'),rdate:d,att:b.att,remark:'',owner:OWNER,stdPrice:0,buyPrice:0,amount:0}));
  /* v39: 자재단가 마스터에 등록된 품목이면 매입가를 자동으로 채운다. */
  if(window.MESPRICE){
   for(const r of REQ){
@@ -300,7 +300,7 @@ async function a4Pdf(){
  }catch(e){msg('PDF 저장 실패: '+String(e.message||e).slice(0,120))}
 }
 function printOrder(){if(!REQ.length)return msg('출력할 구매요청이 없습니다.');const r0=REQ[0];const j=JOBS.find(x=>x.job===r0.job)||{};
-const today=new Date().toISOString().slice(0,10);
+const today=new Date().toLocaleDateString('sv-SE');
 preview.classList.add('on');
 const n=a4Build(docArea,{title:'구매품 발주서',cols:8,
  head:`<h2>구매품 발주서</h2>
@@ -314,7 +314,7 @@ A4NAME=`구매품발주서_${r0.job}_${r0.vendor||''}_${today}.pdf`.replace(/[\\
 msg(`구매품 발주서를 A4 ${n}장으로 만들었습니다. [PDF 저장] 또는 [인쇄]를 누르세요.`)}
 function exportCsv(){const out=[['협력업체','제번','공정','품번','부품명','재질','규격','수량','발주수량','발주월','입고요구일','담당자','기준단가','매입단가','책정금액'],...REQ.map(r=>[r.vendor,r.job,r.proc,r.part,r.name,r.mat,r.spec,r.qty,r.ord,r.odate,r.rdate,r.owner,r.stdPrice,r.buyPrice,r.amount])];const csv='\ufeff'+out.map(a=>a.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='purchase_order_input.csv';a.click();URL.revokeObjectURL(a.href)}
 function msg(t){message.textContent=t}
-reqDate.value=new Date().toISOString().slice(0,10);renderJobs();renderVendors();renderBom();renderReq();
+reqDate.value=new Date().toLocaleDateString('sv-SE');renderJobs();renderVendors();renderBom();renderReq();
 
 /* v30: 제번 리스트는 job_pool 뷰, 자재표는 partlist_purchases(PartList)에서 로드
    — page_state 스냅샷에 갇혀 신규 수주/신규 PartList가 반영되지 않던 문제 해결 */

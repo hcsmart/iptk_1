@@ -20,7 +20,7 @@
  /* 머리글 */
  const meta=$('meta');
  function renderMeta(){meta.textContent='';
-  [['제번',(o.job||'')+(o.item?' · '+o.item:'')],['품번',(o.part||'')+((Number(o.cyc)||1)>1||o.cycEnded?' ('+(Number(o.cyc)||1)+'차'+(o.cycEnded?' 종료':'')+')':'')],['부품명',o.name||''],['소요수량',o.qty==null?'':String(o.qty)],['작성',o.by||''],['일자',new Date().toISOString().slice(0,10)]]
+  [['제번',(o.job||'')+(o.item?' · '+o.item:'')],['품번',(o.part||'')+((Number(o.cyc)||1)>1||o.cycEnded?' ('+(Number(o.cyc)||1)+'차'+(o.cycEnded?' 종료':'')+')':'')],['부품명',o.name||''],['소요수량',o.qty==null?'':String(o.qty)],['작성',o.by||''],['일자',new Date().toLocaleDateString('sv-SE')]]
    .forEach(([k,v])=>{meta.appendChild(el('b',null,k));meta.appendChild(el('span',null,v))});
   $('footL').textContent=(o.job||'')+' · '+(o.part||'')+((Number(o.cyc)||1)>1?' '+(Number(o.cyc)||1)+'차':'')+' '+(o.name||'');
   document.title='부품 그림보드 '+(o.job||'')+' '+(o.part||'')}

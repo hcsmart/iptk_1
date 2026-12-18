@@ -18,7 +18,7 @@
 (function(){
 if(window.MESPRICE)return;
 const num=v=>{const x=Number(v);return Number.isFinite(x)?x:0};
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>new Date().toLocaleDateString('sv-SE');
 const d10=v=>{const s=String(v||'').slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(s)?s:''};
 let MP=null,PP=null;
 

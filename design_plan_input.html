@@ -72,7 +72,7 @@ const DONE=new Set(),DONE_DT={};
 async function loadDone(){
  if(!online())return;
  try{const rs=await MESDB.table('sale_orders').select('select=job_no,completion_date');
-  const today=new Date().toISOString().slice(0,10);
+  const today=new Date().toLocaleDateString('sv-SE');
   DONE.clear();Object.keys(DONE_DT).forEach(k=>delete DONE_DT[k]);
   (rs||[]).forEach(r=>{const d=String(r.completion_date||'').slice(0,10);if(d&&d<=today){DONE.add(r.job_no);DONE_DT[r.job_no]=d}});
  }catch(e){}

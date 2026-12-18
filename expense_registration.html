@@ -76,7 +76,7 @@ const msg=t=>message.textContent=t;
 const online=()=>!!(window.MESDB&&MESDB.online);
 const waitDB=async()=>{for(let i=0;i<60&&!window.MESDB;i++)await new Promise(r=>setTimeout(r,50));
  if(window.MESDB&&MESDB.ready){try{await MESDB.ready}catch(e){}}};
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>new Date().toLocaleDateString('sv-SE');
 const numv=v=>{const x=Number(String(v??'').replace(/[^0-9.-]/g,''));return Number.isNaN(x)?0:x};
 let rows=[],REASONS=[],CUSTS=[];
 let EDIT=null;   /* 수정 중인 expense_id */

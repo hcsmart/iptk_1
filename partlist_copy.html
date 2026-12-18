@@ -91,7 +91,7 @@ async function copyPartList(){
     if(!total&&!confirm(`${kind()} PartList\n${sj}(${sp||'전체'}) → ${dj}(${dp||sp||'전체'})\n복사하시겠습니까?`))return;
     /* v39: row_no 는 DB identity 가 채운다 (수동 max+1 은 동시 복사 시 충돌) */
     const rows=target.map(r=>{const x={...r,job_no:dj,process_code:dp||r.process_code,
-      registered_date:new Date().toISOString().slice(0,10)};delete x.row_no;return x});
+      registered_date:new Date().toLocaleDateString('sv-SE')};delete x.row_no;return x});
     await MESDB.table(tbl).upsert(rows);
     total+=rows.length;
     }

@@ -1356,7 +1356,7 @@ window.MESCTX={confirm:dlgConfirm};
     const [pool,so]=await Promise.all([
      MESDB.table('job_pool').select('select=job_no,item_name,customer_name,order_date&order=order_date.desc.nullslast'),
      MESDB.table('sale_orders').select('select=job_no,completion_date,model')]);
-    const today=new Date().toISOString().slice(0,10);
+    const today=new Date().toLocaleDateString('sv-SE');
     const done=new Set(),MODEL={};(so||[]).forEach(r=>{const d=String(r.completion_date||'').slice(0,10);if(d&&d<=today)done.add(r.job_no);if(r.model)MODEL[r.job_no]=r.model});
     JOBS=(pool||[]).filter(r=>!done.has(r.job_no)).map(r=>({job:r.job_no,item:r.item_name||'',model:MODEL[r.job_no]||'',
       sub:[MODEL[r.job_no],r.item_name,r.customer_name].filter(Boolean).join(' · ')}));

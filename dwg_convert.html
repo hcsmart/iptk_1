@@ -279,7 +279,7 @@ window.pzRun=async function(){
  const all=document.getElementById('pzAll').checked,todo=PLAN.map((x,i)=>({...x,i})).filter(x=>!x.big&&(x.inList||all));
  if(!todo.length)return say('올릴 파일이 없습니다.');
  RUNNING=true;document.getElementById('pzBtns').querySelectorAll('button').forEach(b=>b.disabled=true);
- const by=me()||null,dt=new Date().toISOString().slice(0,10),rows=[];let ok=0,ng=0,err='';
+ const by=me()||null,dt=new Date().toLocaleDateString('sv-SE'),rows=[];let ok=0,ng=0,err='';
  const flush=async()=>{if(!rows.length)return;const b=rows.splice(0);await MESDB.table('drawings').upsert(b,'drawing_no')};
  for(let n=0;n<todo.length;n++){const x=todo[n],st=document.getElementById('pzSt'+x.i);
   say(`올리는 중… ${n+1} / ${todo.length}  (${x.f.name})`);if(st)st.textContent='올리는 중…';
