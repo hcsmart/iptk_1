@@ -80,7 +80,7 @@ table.ev tbody th{background:#f3f6f9;text-align:center;font-weight:700;font-size
 table.ev tr.goal td{background:#f4f9ff}
 table.ev tr.goal th{background:#e3eef8;color:#1d5da3}
 table.ev tr.sub th{background:#fafbfc;font-weight:400;color:#6b7a87}
-/* v393: 요구·목표·가능 3줄을 셀 바탕색으로 구분 — 요구 = 주황, 목표 = 파랑, 가능 = 보라 (날짜 글자는 검정 그대로). 가능일정의 늦음(노랑)·앞당김(연두) 표시는 그대로 위에 칠해진다 */
+/* v393: 요구·목표·가능 3줄을 셀 바탕색으로 구분 — 요구 = 주황, 목표 = 파랑, 가능 = 보라 (날짜 글자는 검정 그대로). 완료일정의 늦음(노랑)·앞당김(연두) 표시는 그대로 위에 칠해진다 */
 table.ev tr.req th{background:#f9c99f;color:#7a3306;box-shadow:inset 5px 0 0 #e07b2e}
 table.ev tr.req td{background:#fde2cb}
 table.ev tr.goal th{background:#b9d4f3;color:#123f73;box-shadow:inset 5px 0 0 #2f75b5}
@@ -150,7 +150,7 @@ table.ev td .dcell .wd.late{background:#ffe45c;color:#5a4400;font-weight:700}
 
 <div class="blk two">
  <div>
-  <div class="bt">금형제작 EVENT <label class="evchain" title="날짜를 직접 입력하거나 달력에서 고치면 같은 줄 오른쪽(이후 공정) 날짜도 같은 날수만큼 함께 밀립니다"><input type="checkbox" id="evChain" checked> 뒤 일정 함께 밀기</label> <span class="bthint"><b style="background:#fde2cb;padding:0 4px;border-radius:3px">요구</b> = 고객 요구일 · <b style="background:#dbe9fb;padding:0 4px;border-radius:3px">목표</b> = 우리 계획 · <b style="background:#ece2f9;padding:0 4px;border-radius:3px">가능</b> = 현재 예상 (목표보다 늦으면 <i class="late-sw"></i>노랑) &nbsp;|&nbsp; 날짜를 <b>직접 입력·달력·휠</b>로 고치면 같은 줄 오른쪽 일정도 같이 밀림 · <b>휠</b> = ±1일 · <b>Shift+휠</b> = ±7일 · <b>Alt+휠</b> = 그 칸만</span></div>
+  <div class="bt">금형제작 EVENT <label class="evchain" title="날짜를 직접 입력하거나 달력에서 고치면 같은 줄 오른쪽(이후 공정) 날짜도 같은 날수만큼 함께 밀립니다"><input type="checkbox" id="evChain" checked> 뒤 일정 함께 밀기</label> <span class="bthint"><b style="background:#fde2cb;padding:0 4px;border-radius:3px">요구</b> = 고객 요구일 · <b style="background:#dbe9fb;padding:0 4px;border-radius:3px">목표</b> = 우리 계획 · <b style="background:#ece2f9;padding:0 4px;border-radius:3px">완료</b> = 현재 예상 완료일 (목표보다 늦으면 <i class="late-sw"></i>노랑) &nbsp;|&nbsp; 날짜를 <b>직접 입력·달력·휠</b>로 고치면 같은 줄 오른쪽 일정도 같이 밀림 · <b>휠</b> = ±1일 · <b>Shift+휠</b> = ±7일 · <b>Alt+휠</b> = 그 칸만</span></div>
   <table class="ev"><thead><tr>
    <th style="width:70px">구분</th><th>접수</th><th>설계</th><th>가공</th><th>조립</th><th>초품</th><th>완료</th><th style="width:196px">담당·비고</th></tr></thead>
   <tbody>
@@ -162,7 +162,7 @@ table.ev td .dcell .wd.late{background:#ffe45c;color:#5a4400;font-weight:700}
     <td><input type="date" id="receipt_date" class="keepcolor"></td><td><input type="date" id="design_end_date" class="keepcolor"></td><td><input type="date" id="machining_end_date" class="keepcolor"></td>
     <td><input type="date" id="assembly_end_date" class="keepcolor"></td><td><input type="date" id="s1_planned_date" class="keepcolor"></td><td><input type="date" id="delivery_planned_date" class="keepcolor"></td>
     <td class="c" style="color:#8b98a3">현황·진척에 쓰는 기준</td></tr>
-   <tr class="can"><th>가능일정</th>
+   <tr class="can"><th>완료일정</th>
     <td><input type="date" id="can_receipt_date" class="keepcolor"></td><td><input type="date" id="can_design_date" class="keepcolor"></td><td><input type="date" id="can_machining_date" class="keepcolor"></td>
     <td><input type="date" id="can_assembly_date" class="keepcolor"></td><td><input type="date" id="can_tryout_date" class="keepcolor"></td><td><input type="date" id="can_complete_date" class="keepcolor"></td>
     <td class="c" style="color:#8b98a3">지금 예상</td></tr>
@@ -354,7 +354,7 @@ function calcDaysX(p){const s=document.getElementById(p+'_start_date').value,e=d
  let n=0;if(s&&e)n=Math.round((new Date(e)-new Date(s))/86400000)+1;if(v)v.textContent=n>0?n+'일':'-'}
 {const _cd=calcDays;calcDays=function(p){_cd(p);try{calcDaysX('tryout');calcDaysX('complete')}catch(e){}}}
 ['tryout','complete'].forEach(p=>[p+'_start_date',XEND[p]].forEach(id=>document.getElementById(id).addEventListener('change',()=>calcDaysX(p))));
-/* v167: 가능일정이 목표보다 늦으면 노랑(late), 빠르면 연두(early) — 엑셀에서 손으로 칠하던 표시 */
+/* v167: 완료일정이 목표보다 늦으면 노랑(late), 빠르면 연두(early) — 엑셀에서 손으로 칠하던 표시 */
 const EV=['receipt','design','machining','assembly','tryout','complete'];
 const GOAL={receipt:'receipt_date',design:'design_end_date',machining:'machining_end_date',assembly:'assembly_end_date',tryout:'s1_planned_date',complete:'delivery_planned_date'};
 function markLate(){
@@ -530,7 +530,7 @@ const PCT={design_internal_amount:'design_internal_pct',design_external_amount:'
  raw_material_amount:'raw_material_pct',purchase_amount:'purchase_pct',
  machining_internal_amount:'machining_internal_pct',machining_external_amount:'machining_external_pct',
  assembly_internal_amount:'assembly_internal_pct',assembly_external_amount:'assembly_external_pct'};
-/* v167: 엑셀(제번관리) 항목 — 도번·제작구분·재질·사이즈·고객담당·설계처·제작처·양산처·그림·요구/가능일정·특기사항 */
+/* v167: 엑셀(제번관리) 항목 — 도번·제작구분·재질·사이즈·고객담당·설계처·제작처·양산처·그림·요구/완료일정·특기사항 */
 const EXTK=['receipt_manager','tryout_manager','complete_manager','tryout_start_date','complete_start_date','drawing_no','make_type','material_spec','size_spec','customer_contact','design_partner','maker_name','mass_vendor','image_url',
  'receipt_date','req_receipt_date','req_design_date','req_machining_date','req_assembly_date','req_tryout_date','req_complete_date',
  'can_receipt_date','can_design_date','can_machining_date','can_assembly_date','can_tryout_date','can_complete_date','order_complete_date'];
@@ -808,7 +808,7 @@ const BASIC=[['관리제번','job_no'],['고객사','customer_name'],['아이템
 const STEP=['접수','설계','가공','조립','초품','완료'];
 const EVR=[['요구일정',['req_receipt_date','req_design_date','req_machining_date','req_assembly_date','req_tryout_date','req_complete_date'],'고객 요구',1],
  ['목표일정',['receipt_date','design_end_date','machining_end_date','assembly_end_date','s1_planned_date','delivery_planned_date'],'우리 계획',1],
- ['가능일정',['can_receipt_date','can_design_date','can_machining_date','can_assembly_date','can_tryout_date','can_complete_date'],'지금 예상',1],
+ ['완료일정',['can_receipt_date','can_design_date','can_machining_date','can_assembly_date','can_tryout_date','can_complete_date'],'지금 예상',1],
  ['담당자',['receipt_manager','design_manager','machining_manager','assembly_manager','tryout_manager','complete_manager'],'',0]];
 const AMT=['설계 사내','설계 사외','원재료','구매','가공 사내','가공 사외','조립 사내','조립 사외'];
 const lateOf=id=>{const e=document.getElementById(id);return e?(e.classList.contains('late')?'late':e.classList.contains('early')?'early':''):''};
@@ -829,7 +829,7 @@ async function excel(ExcelJS,X){
    const v=(id==='order_date'||id==='order_complete_date')?dt(V(id)):(id==='process_set_qty'?X.num(V(id)):V(id));
    if(k===3)X.merge(ws,r,c+1,r,c+2,v,{});else X.put(ws,ws.getCell(r,c+1).address,v,{})});
   ws.getRow(r).height=20;r++}
- r++;sect('금형제작 EVENT  (가능일정이 목표보다 늦으면 노랑, 앞당기면 연두)');
+ r++;sect('금형제작 EVENT  (완료일정이 목표보다 늦으면 노랑, 앞당기면 연두)');
  X.put(ws,ws.getCell(r,1).address,'구분',{b:true,fill:C.head,al:'center'});
  STEP.forEach((s,i)=>X.put(ws,ws.getCell(r,2+i).address,s,{b:true,fill:C.head,al:'center'}));X.merge(ws,r,8,r,9,'비고',{b:true,fill:C.head,al:'center'});r++;
  EVR.forEach(([l,ids,note,isD],ri)=>{

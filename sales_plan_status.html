@@ -90,7 +90,7 @@ table.sheet{table-layout:auto;width:auto;min-width:100%}
 .sheet td.idn,.sheet td.idn *{white-space:nowrap}
 .sheet .plog,.sheet .notes{white-space:normal;min-width:180px;max-width:360px}
 .sheet td.ev{padding-left:6px;padding-right:6px}
-</style></head><body><div class="screen"><div class="title"><h1>제작진행현황</h1><small>영업관리 · 제작계획</small></div><section class="filt"><div class="f2"><div class="lb" title="관리제번 또는 공정 제번(A·B·C) 일부">관리제번</div><div><input id="q_job" class="field" list="dl_base" autocomplete="off" oninput="search()" placeholder="관리제번 입력/선택"><datalist id="dl_base"></datalist></div><div class="lb">품번</div><div><input id="q_model" class="field" oninput="search()" placeholder="품번 입력/선택"></div><div></div><div style="display:flex;gap:12px;align-items:center;white-space:nowrap"><label style="display:flex;gap:4px;align-items:center" title="가능일정이 목표보다 늦은 제번만"><input type="checkbox" id="q_late" onchange="search()"> 지연만</label><label style="display:flex;gap:4px;align-items:center" title="완료 목표일이 지난 제번은 숨깁니다"><input type="checkbox" id="q_hideDone" onchange="search()"> 완료 숨김</label><span style="color:#6b7a86;font-size:11px">칸 색: <i class="sw late"></i>목표보다 늦음 <i class="sw early"></i>앞당김 · 행 더블클릭 → 상세</span></div></div></section><div class="gridbox"><table class="sheet">
+</style></head><body><div class="screen"><div class="title"><h1>제작진행현황</h1><small>영업관리 · 제작계획</small></div><section class="filt"><div class="f2"><div class="lb" title="관리제번 또는 공정 제번(A·B·C) 일부">관리제번</div><div><input id="q_job" class="field" list="dl_base" autocomplete="off" oninput="search()" placeholder="관리제번 입력/선택"><datalist id="dl_base"></datalist></div><div class="lb">품번</div><div><input id="q_model" class="field" oninput="search()" placeholder="품번 입력/선택"></div><div></div><div style="display:flex;gap:12px;align-items:center;white-space:nowrap"><label style="display:flex;gap:4px;align-items:center" title="완료일정이 목표보다 늦은 제번만"><input type="checkbox" id="q_late" onchange="search()"> 지연만</label><label style="display:flex;gap:4px;align-items:center" title="완료 목표일이 지난 제번은 숨깁니다"><input type="checkbox" id="q_hideDone" onchange="search()"> 완료 숨김</label><span style="color:#6b7a86;font-size:11px">칸 색: <i class="sw late"></i>목표보다 늦음 <i class="sw early"></i>앞당김 · 행 더블클릭 → 상세</span></div></div></section><div class="gridbox"><table class="sheet">
 <thead>
  <tr><th rowspan="2">NO</th><th rowspan="2">관리제번</th><th rowspan="2">도번 · 품명 · 품번</th><th rowspan="2">제품형상</th><th rowspan="2">제작<br>구분</th><th rowspan="2">공정수</th>
   <th colspan="7" class="grp">금형제작 EVENT</th><th rowspan="2">진척현황</th><th rowspan="2">설계처<br>제작처·양산처</th><th rowspan="2">특기사항</th><th rowspan="2">수주가</th><th rowspan="2">목표가</th><th rowspan="2">이익률</th></tr>
@@ -111,7 +111,7 @@ function renderTotal(){
   el.textContent = src.length ? `관리제번 ${src.length}건 · ` + ['수주가 '+money(sum('order_price')),'목표가 '+money(sum('target_price')),'가공 '+money(sum('machining_amount')),'조립 '+money(sum('assembly_amount')),'기타 '+money(sum('etc_amount'))].join(' / ') : '조회된 자료가 없습니다.';
 }
 /* v68: 계획의 외주 체크(sales_plans)를 제번으로 찾아 사내/외주를 표시한다 */
-/* v189: 화면 동기화(MESDB.master)는 지정한 컬럼만 싣기 때문에 제작구분·제품형상·도번·요구/가능일정·진척현황 등이
+/* v189: 화면 동기화(MESDB.master)는 지정한 컬럼만 싣기 때문에 제작구분·제품형상·도번·요구/완료일정·진척현황 등이
    빠졌다 → 계획 전체 컬럼을 따로 읽어 덮어 쓴다 (읽기 전용, 저장 경로는 그대로) */
 const FULL=new Map();let _fullAt=0;
 async function loadFull(){
@@ -129,7 +129,7 @@ function tags(job){
  return t('설',pl.design_outsourced)+t('가',pl.machining_outsourced)+t('조',pl.assembly_outsourced);
 }
 /* v290: 목표일정은 제작계획등록에 입력한 값만 표시 (접수 빈칸을 수주일로 채우지 않음)
- * v167: 엑셀(제번관리) 시트처럼 — 제번마다 요구/목표/가능 3줄, 가능일정이 목표보다 늦으면 노랑 */
+ * v167: 엑셀(제번관리) 시트처럼 — 제번마다 요구/목표/가능 3줄, 완료일정이 목표보다 늦으면 노랑 */
 const EV=[['receipt','receipt_date'],['design','design_end_date'],['machining','machining_end_date'],['assembly','assembly_end_date'],['tryout','s1_planned_date'],['complete','delivery_planned_date']];
 const WDN=['일','월','화','수','목','금','토'];
 const MDT=v=>MD(v).replace(/<[^>]+>/g,'');
@@ -200,7 +200,7 @@ function render(){
  body.innerHTML=view.length?view.map((r,i)=>{
   const pl=planOf(r.job_no)||{},lt=lateOf(pl);
   const idCell=`<td rowspan="3" class="c">${i+1}</td>
-   <td rowspan="3" title="${esc((r.jobs||[r.job_no]).join(', '))}"><b>${esc(r.base||r.job_no)}</b>${r.label&&r.label!==r.base?`<div style="color:#2a6191;font-weight:700">${esc(r.label.slice(r.base.length).trim())}</div>`:''}${lt?`<div class="latebadge" title="가능일정이 목표보다 최대 ${lt}일 늦음">지연 +${lt}일</div>`:''}</td>
+   <td rowspan="3" title="${esc((r.jobs||[r.job_no]).join(', '))}"><b>${esc(r.base||r.job_no)}</b>${r.label&&r.label!==r.base?`<div style="color:#2a6191;font-weight:700">${esc(r.label.slice(r.base.length).trim())}</div>`:''}${lt?`<div class="latebadge" title="완료일정이 목표보다 최대 ${lt}일 늦음">지연 +${lt}일</div>`:''}</td>
    <td rowspan="3" class="idn"><div class="l1">${esc(pl.drawing_no||'')}</div><div class="l2">${esc(pl.product_name||r.item_name||'')}</div><div class="l3">${esc(pl.model||'')}</div>${pl.customer_contact?`<div class="l4">${esc(pl.customer_contact)}</div>`:''}${pl.material_spec||pl.size_spec?`<div class="l4">${esc([pl.material_spec,pl.size_spec].filter(Boolean).join(' · '))}</div>`:''}</td>
    <td rowspan="3" class="c">${pl.image_url?`<img class="thumb" src="${esc(window.MESDB&&MESDB.thumbUrl?MESDB.thumbUrl(pl.image_url):pl.image_url)}" data-full="${esc(pl.image_url)}" onerror="window.MESDB&&MESDB.thumbFallback&&MESDB.thumbFallback(this)" data-u="${esc(pl.image_url)}" onclick="event.stopPropagation();window.open(this.dataset.u,'_blank')" title="클릭하면 크게">`:''}</td>
    <td rowspan="3" class="c">${esc(pl.make_type||'')}</td>
@@ -215,7 +215,7 @@ function render(){
   const on=`onclick="pick(${i},this)" ondblclick="pick(${i},this);detail()"`;
   return `<tr class="g1${lt?' haslate':''}" data-i="${i}" ${on}>${idCell}${evRow('요구일정','req',(k)=>pl['req_'+k+'_date'])}${tail}</tr>`
    +`<tr class="g2" data-i="${i}" ${on}>${evRow('목표일정','goal',(k,g)=>pl[g])}</tr>`
-   +`<tr class="g3" data-i="${i}" ${on}>${evRow('가능일정','can',(k)=>pl['can_'+k+'_date'])}</tr>`;
+   +`<tr class="g3" data-i="${i}" ${on}>${evRow('완료일정','can',(k)=>pl['can_'+k+'_date'])}</tr>`;
  }).join('')
  :'<tr><td colspan="18" class="c" style="height:100px;color:#8a97a2">등록된 제작계획이 없습니다.</td></tr>';
  countText.textContent=`관리제번 ${view.length}건`;try{freezeCols()}catch(e){}sel=-1;renderTotal();
@@ -258,7 +258,7 @@ function openPlan(pl,r){
  const evTbl=`<div class="sec"><div class="st">금형제작 EVENT</div><table><thead><tr><th style="width:70px">구분</th><th>접수</th><th>설계</th><th>가공</th><th>조립</th><th>초품</th><th>완료</th></tr></thead><tbody>
    <tr><td class="c">요구일정</td>${EV.map(([k])=>`<td class="c">${esc(pl['req_'+k+'_date']||'')}</td>`).join('')}</tr>
    <tr><td class="c" style="color:#1d5da3;font-weight:700">목표일정</td>${EV.map(([k,g])=>`<td class="c" style="font-weight:700">${esc(pl[g]||'')}</td>`).join('')}</tr>
-   <tr><td class="c">가능일정</td>${EV.map(([k,g])=>{const v=pl['can_'+k+'_date']||'',t=pl[g]||'';const st=v&&t?(v>t?' style="background:#ffe45c;font-weight:700"':(v<t?' style="background:#e6f6e6"':'')):'';return `<td class="c"${st}>${esc(v)}</td>`}).join('')}</tr>
+   <tr><td class="c">완료일정</td>${EV.map(([k,g])=>{const v=pl['can_'+k+'_date']||'',t=pl[g]||'';const st=v&&t?(v>t?' style="background:#ffe45c;font-weight:700"':(v<t?' style="background:#e6f6e6"':'')):'';return `<td class="c"${st}>${esc(v)}</td>`}).join('')}</tr>
   </tbody></table></div>`;
  let LG=pl.progress_log;if(typeof LG==='string'){try{LG=JSON.parse(LG)}catch(e){LG=[]}}
  const logTbl=`<div class="sec"><div class="st">진척현황</div>${Array.isArray(LG)&&LG.length?`<div style="padding:6px 8px;font-size:11.5px;line-height:1.6">${LG.map(e=>`● <b style="color:#1d5da3">${esc(e.d)}</b> ${esc(e.t)}`).join('<br>')}</div>`:'<div style="padding:8px;color:#8a97a2">기록 없음</div>'}</div>`;
@@ -405,7 +405,7 @@ async function excel(ExcelJS,X){
   X.merge(ws,r,4,r+2,4,'',{al:'center'});
   X.merge(ws,r,5,r+2,5,pl.make_type||'',{al:'center'});
   X.merge(ws,r,6,r+2,6,X.num(pl.process_set_qty??g.process_set_qty??''),{al:'center'});
-  [['요구일정','req',k=>pl['req_'+k+'_date']],['목표일정','goal',(k,gk)=>pl[gk]],['가능일정','can',k=>pl['can_'+k+'_date']]].forEach(([lab,cls,get],j)=>{
+  [['요구일정','req',k=>pl['req_'+k+'_date']],['목표일정','goal',(k,gk)=>pl[gk]],['완료일정','can',k=>pl['can_'+k+'_date']]].forEach(([lab,cls,get],j)=>{
    const goal=cls==='goal';X.put(ws,ws.getCell(r+j,7).address,lab,{b:true,al:'center',fill:goal?C.goalHead:C.label,color:goal?'1D5DA3':undefined});
    EV.forEach(([k,gk],m)=>{const v=get(k,gk),gv=pl[gk];let f=goal?C.goal:undefined;
     if(cls==='can'&&v&&gv)f=v>gv?C.late:(v<gv?C.early:f);
