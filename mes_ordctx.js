@@ -33,7 +33,7 @@ const OWNER = (function () {
   try { return (window.MES_AUTH || window.parent.MES_AUTH)?.name || '담당자'; }
   catch (e) { return '담당자'; }
 })();
-const T0    = () => new Date().toISOString().slice(0, 10);
+const T0    = () => new Date().toLocaleDateString('sv-SE');
 const _esc  = v => String(v ?? '').replace(/[&<>"]/g, x => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[x]));
 const _n    = v => Number(String(v ?? '').replace(/[^0-9.\-]/g, '')) || 0;
 const _won  = v => _n(v).toLocaleString('ko-KR');

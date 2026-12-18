@@ -83,14 +83,14 @@ function search(){
 function _filterNow(){const v=vendorQ.value.trim().toLowerCase(),j=jobQ.value.trim().toLowerCase(),it=itemQ.value.trim().toLowerCase(),p=procQ.value,pt=partQ.value.trim().toLowerCase();
 view=rows.filter(r=>!IN.some(x=>x.no===r.no)&&(!v||r.vendor.toLowerCase().includes(v))&&(!j||r.job.toLowerCase().includes(j))&&(!it||(r.item||'').toLowerCase().includes(it))&&(!p||jo(r.proc)===jo(p))&&(!pt||r.part.toLowerCase().includes(pt)));
 renderWait();msg(`입고 처리 대기 ${view.length}건을 조회했습니다.`)}
-function pushDown(){const ids=[...waitBody.querySelectorAll('input:checked')].map(x=>Number(x.dataset.no));if(!ids.length)return msg('입고할 행을 선택하세요.');const d=inDate.value||new Date().toISOString().slice(0,10);
+function pushDown(){const ids=[...waitBody.querySelectorAll('input:checked')].map(x=>Number(x.dataset.no));if(!ids.length)return msg('입고할 행을 선택하세요.');const d=inDate.value||new Date().toLocaleDateString('sv-SE');
 ids.forEach(id=>{const r=rows.find(x=>x.no===id);if(r&&!IN.some(x=>x.no===id))IN.push({...r,idate:d,remark:'',inQty:remainOf(r),noRest:false})});
 view=view.filter(r=>!ids.includes(r.no));renderWait();renderIn();msg(`${ids.length}건을 입고 리스트로 이동했습니다.`)}
 function pullUp(){const ids=[...inBody.querySelectorAll('input:checked')].map(x=>Number(x.dataset.no));if(!ids.length)return msg('입고 제외할 행을 선택하세요.');for(let i=IN.length-1;i>=0;i--)if(ids.includes(IN[i].no))IN.splice(i,1);search();renderIn();msg(`${ids.length}건을 입고 리스트에서 제외했습니다.`)}
 async function cancelOrder(){const ids=[...waitBody.querySelectorAll('input:checked')].map(x=>Number(x.dataset.no));if(!ids.length)return msg('발주취소할 행을 선택하세요.');if(!confirm(`발주 ${ids.length}건을 취소(삭제)합니다. 되돌릴 수 없습니다. 계속할까요?`))return;if(window.MESDB&&MESDB.online){try{await MESDB.delLines(ids)}catch(e){return msg('발주취소 실패: '+String(e.message||e).slice(0,120))}}for(let i=rows.length-1;i>=0;i--)if(ids.includes(rows[i].no))rows.splice(i,1);view=view.filter(r=>!ids.includes(r.no));renderWait();msg(`${ids.length}건의 발주를 취소했습니다.${(window.MESDB&&MESDB.online)?' (DB 삭제 완료)':' (DB 미연결 - 로컬)'}`)}
-function applyDate(){const d=inDate.value||new Date().toISOString().slice(0,10);if(!IN.length)return msg('입고 리스트가 비어 있습니다.');IN.forEach(r=>r.idate=d);renderIn();msg(`입고 리스트 ${IN.length}건의 입고일을 ${d}로 적용했습니다.`)}
+function applyDate(){const d=inDate.value||new Date().toLocaleDateString('sv-SE');if(!IN.length)return msg('입고 리스트가 비어 있습니다.');IN.forEach(r=>r.idate=d);renderIn();msg(`입고 리스트 ${IN.length}건의 입고일을 ${d}로 적용했습니다.`)}
 /* v100: [입고처리] = 입고일 적용 + 즉시 DB 입고 반영 (종전 [적용]→[저장] 두 단계를 한 번으로). 완료 시 공용 팝업 */
-async function receiveNow(){if(!IN.length)return msg('입고 리스트가 비어 있습니다. 대기 리스트에서 [입고등록]으로 먼저 내리세요.');const d=inDate.value||new Date().toISOString().slice(0,10);IN.forEach(r=>r.idate=d);renderIn();return save()}
+async function receiveNow(){if(!IN.length)return msg('입고 리스트가 비어 있습니다. 대기 리스트에서 [입고등록]으로 먼저 내리세요.');const d=inDate.value||new Date().toLocaleDateString('sv-SE');IN.forEach(r=>r.idate=d);renderIn();return save()}
 /* v91: 저장 직전 DB 의 최신 입고상태로 잔량을 다시 계산하고, 한 건이 실패해도 나머지는 계속 처리한다 */
 async function save(){
  if(!IN.length)return msg('저장할 입고 자료가 없습니다.');
@@ -115,7 +115,7 @@ async function save(){
   const rest=Math.max(rem-q,0);
   try{
    const res=await ospRpc('fn_osp_receive',{p_line_id:Number(r.no),p_qty:q,
-     p_date:r.idate||new Date().toISOString().slice(0,10),
+     p_date:r.idate||new Date().toLocaleDateString('sv-SE'),
      p_short:(r.noRest&&rest>0)?rest:0,p_source:'수동',p_remark:r.remark||null});
    const o=Array.isArray(res)?res[0]:res;
    ok++;
@@ -161,7 +161,7 @@ async function loadProcSel(){
  sel.innerHTML='<option value="">전체</option>'+cs.map(c=>`<option value="${c}">${c}조</option>`).join('');
  if([...sel.options].some(o=>o.value===keep))sel.value=keep;
 }
-inDate.value=new Date().toISOString().slice(0,10);renderWait();renderIn();window.MES={search,save,exportCsv,setMessage:msg};
+inDate.value=new Date().toLocaleDateString('sv-SE');renderWait();renderIn();window.MES={search,save,exportCsv,setMessage:msg};
 loadProcSel();
 document.addEventListener('DOMContentLoaded',()=>{const jb=document.getElementById('jobQ');
  if(jb&&!jb.__joWire){jb.__joWire=1;jb.addEventListener('change',()=>loadProcSel())}});

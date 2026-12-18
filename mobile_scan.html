@@ -116,7 +116,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manip
 /* ═══ 상태 ═══ */
 const stOf=s=>s==='입고확정'?'done':s==='입고'?'in':s==='발주'?'out':'req';
 const STN={done:'입고확정',in:'입고',out:'발주',req:'요청'};
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>new Date().toLocaleDateString('sv-SE');
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const n0=v=>Number(v||0);
 const online=()=>!!(window.MESDB&&MESDB.online);

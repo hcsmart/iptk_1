@@ -312,7 +312,7 @@ function pr(){
  .info td{text-align:left;border:0;padding:1px 0}@media print{body{padding:0}}</style>
  <h2>가공계획서</h2>
  <table class="info"><tr><td>제 번 : ${h.job_no}</td><td>공정(조) : ${h.jo}조 (${h.jo}/${h.set_qty})</td>
- <td>가공완료일 : ${h.machining_completion_date||''}</td><td>출력일 : ${new Date().toISOString().slice(0,10)}</td></tr></table>
+ <td>가공완료일 : ${h.machining_completion_date||''}</td><td>출력일 : ${new Date().toLocaleDateString('sv-SE')}</td></tr></table>
  <table><thead><tr>${th.map(x=>'<th>'+x+'</th>').join('')}</tr></thead><tbody>
  ${rows.map(r=>'<tr>'+r.map(c=>'<td>'+String(c??'')+'</td>').join('')+'</tr>').join('')}
  </tbody></table>`);
@@ -520,7 +520,7 @@ async function routeSave(){
  const bad=tg.find(r=>!(r.steps||[]).filter(Boolean).length);
  if(bad)return msg(`기준공정 ${P2(bad.standard_process_no)}: 공정을 하나 이상 선택하세요.`);
  try{
-  const today=new Date().toISOString().slice(0,10);
+  const today=new Date().toLocaleDateString('sv-SE');
   for(const r of tg){
    const st=(r.steps||[]).filter(Boolean);
    const id=Number(r.standard_process_no);

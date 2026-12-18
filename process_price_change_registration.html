@@ -69,7 +69,7 @@ async function save(){
   vendor_name:(await nameOf('vendors','vendor_code','vendor_name',vendor.value.trim()))||(selRow&&selRow.vendor_code===vendor.value.trim()?selRow.vendor_name:vendor.value.trim()),
   unit_price:Number(price.value)||0,registered_by:registrant.value.trim()||null,
   manager_name:registrant.value.trim()||null,
-  registered_date:regDate.value||new Date().toISOString().slice(0,10),
+  registered_date:regDate.value||new Date().toLocaleDateString('sv-SE'),
   effective_date:effective.value};
  if(selRow&&selRow.row_no!=null)row.row_no=Number(selRow.row_no);
  try{await MESDB.table('process_price_changes').upsert(row,'row_no');

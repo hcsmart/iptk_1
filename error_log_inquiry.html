@@ -134,7 +134,7 @@ function exportCsv(){
     r.user_name||r.user_key,r.source,r.message,r.detail].map(q1).join(','))).join('\r\n');
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));
-  a.download='error_log_'+new Date().toISOString().slice(0,10)+'.csv';a.click();
+  a.download='error_log_'+new Date().toLocaleDateString('sv-SE')+'.csv';a.click();
 }
 ['dt_f','dt_t','flv','fpg','fus'].forEach(id=>document.getElementById(id).addEventListener('change',search));
 q.addEventListener('keydown',e=>{if(e.key==='Enter')search()});

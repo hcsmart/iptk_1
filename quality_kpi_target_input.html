@@ -54,7 +54,7 @@ function nextNo(p){const d=new Date();
   const b=p+String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'-';
   let m=0;data.forEach(r=>{const v=String(r[keyName]||'');if(v.startsWith(b)){const n=parseInt(v.slice(b.length),10);if(n>m)m=n}});
   return b+String(m+1).padStart(3,'0')}
-function today(){return new Date().toISOString().slice(0,10)}
+function today(){return new Date().toLocaleDateString('sv-SE')}
 function sortData(){data.sort((a,b)=>(Number(a.year)||0)-(Number(b.year)||0)||(Number(a.sort)||99999)-(Number(b.sort)||99999)||String(a.code||'').localeCompare(String(b.code||'')))}
 function add(){selected=-1;
   fieldIds.forEach(id=>{const e=document.getElementById(id);if(!e)return;

@@ -504,13 +504,13 @@ async function pushDown(){const j=jobView[jobIdx];if(!j)return;
  const picks=[...routeBody.querySelectorAll('input:checked')].map(x=>Number(x.dataset.i)).filter(ri=>ROUTES[ri]);
  if(!picks.length)return msg('부품별 가공공정에서 발주할 부품(다음 공정)을 선택하세요.');
  if(!curVendor()&&!picks.every(ri=>pickSteps(ROUTES[ri]).every(i=>planV(ROUTES[ri],i))))return msg('협력업체를 선택하세요. (계획 업체가 정해진 공정은 그 업체로 들어갑니다)');
- const d=reqDate.value||new Date(Date.now()+12*864e5).toISOString().slice(0,10);
+ const d=reqDate.value||new Date(Date.now()+12*864e5).toLocaleDateString('sv-SE');
  let _added=0,_skip=[];
  picks.forEach(ri=>{const p=ROUTES[ri];const idx=pickSteps(p);
   if(!idx.length){_skip.push(p.part);return}
   const n=(p.steps||[]).map(stepCode).filter(Boolean).length;
   idx.forEach(i=>{const mp=stepCode(p.steps[i]);
-   REQ.push({no:REQ.length?Math.max(...REQ.map(r=>r.no))+1:1,vendor:planV(p,i)||curVendor(),job:j.job,item:j.item,cyc:rowCyc(p),proc:(p.jo||j.proc||'1'),procName:joName(p.jo||j.proc||'1',j.setQty||1),part:p.part,partName:p.name,sn:i+1,snOf:n,mp,mpName:procName(mp),qty:(Number(p.qty)||1),odate:new Date().toISOString().slice(0,10),rdate:d,remark:'',writer:OWNER,price:0,amount:0,cycleId:''});_added++});
+   REQ.push({no:REQ.length?Math.max(...REQ.map(r=>r.no))+1:1,vendor:planV(p,i)||curVendor(),job:j.job,item:j.item,cyc:rowCyc(p),proc:(p.jo||j.proc||'1'),procName:joName(p.jo||j.proc||'1',j.setQty||1),part:p.part,partName:p.name,sn:i+1,snOf:n,mp,mpName:procName(mp),qty:(Number(p.qty)||1),odate:new Date().toLocaleDateString('sv-SE'),rdate:d,remark:'',writer:OWNER,price:0,amount:0,cycleId:''});_added++});
   PICK.delete(ri);
  });
  if(!_added){renderRoutes();return msg('선택한 부품은 지금 발주할 수 있는 공정이 없습니다. (직전 공정 입고 대기 또는 전공정 완료)')}
@@ -572,7 +572,7 @@ function ctxNote(t){const pop=document.getElementById('ctxPop'),bd=document.getE
  let n=bd.querySelector('.cxnote');if(!n){n=document.createElement('div');n.className='cxnote';bd.insertBefore(n,bd.firstChild)}
  n.className='cxnote'+(/실패|없습니다|않습니다|없어|먼저|취소하세요|초과|오류|Error/i.test(t)?' bad':'');n.textContent=t;
  try{n.scrollIntoView({block:'nearest'})}catch(e){}}
-reqDate.value=new Date(Date.now()+12*864e5).toISOString().slice(0,10);
+reqDate.value=new Date(Date.now()+12*864e5).toLocaleDateString('sv-SE');
 renderJobs();renderVendors();renderRoutes();renderReq();
 
 /* ── v39: 제번리스트를 job_pool 뷰에서, 가공공정을 실데이터에서 로드 ──
@@ -1065,7 +1065,7 @@ async function ctxOrder(ev,head){
    ${skipped.length?`<div class="note">함께 발주에서 제외: ${_esc(skipped.join(', '))}</div>`:''}`:'';
  const dv=planV(r,(idx[0]??i))||curVendor();   /* v400: 계획 업체가 있으면 그 업체를 먼저 고른다 */
  const vopts=(dv&&!VENDORS.includes(dv)?[dv,...VENDORS]:VENDORS).map(v=>`<option value="${_esc(v)}"${v===dv?' selected':''}>${_esc(v)}</option>`).join('');
- const today=T0(),rd=reqDate.value||new Date(Date.now()+12*864e5).toISOString().slice(0,10);
+ const today=T0(),rd=reqDate.value||new Date(Date.now()+12*864e5).toLocaleDateString('sv-SE');
  const hb=houseTodoBefore(r,(ctxSteps()[0]??i));
  const houseWarn=hb>=0?`<div class="note" style="border-color:#c9a45a;background:#fdf6e6;color:#7a5410">앞 <b>공정${hb+1} ${_esc(procName(stepCode(r.steps[hb])))}</b>(사내)의 <b>가공시간이 아직 입력되지 않았습니다</b>. 그 칸을 우클릭해 실적을 먼저 넣어 주세요. (발주는 그대로 진행할 수 있습니다)</div>`:'';
  const cycleNote=CTX.newCycle?`<div class="note" style="border-color:#e5ad62;background:#fff7ea;color:#8a4f08"><b>신규발주</b> — 기존 가공 진행 이력은 삭제하지 않고 이전 차수로 남깁니다. 이 발주부터 새 차수로 공정1부터 다시 진행합니다.</div>`

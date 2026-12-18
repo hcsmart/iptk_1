@@ -174,7 +174,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 /* ═══ 상태 정의: 요청(미발주) → 발주(출고) → 입고 → 입고확정(완료) ═══ */
 const ST={req:{n:'요청',cls:'req'},out:{n:'발주',cls:'out'},in:{n:'입고',cls:'in'},done:{n:'완료',cls:'done'}};
 const stOf=s=>s==='입고확정'?'done':s==='입고'?'in':s==='발주'?'out':'req';
-const today=new Date().toISOString().slice(0,10);
+const today=new Date().toLocaleDateString('sv-SE');
 
 /* 오프라인 미리보기용 예시 (DB 연결 시 자동 대체) */
 const SAMPLE=[

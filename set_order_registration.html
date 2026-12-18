@@ -64,7 +64,7 @@ const msg=t=>message.textContent=t;
 let view=[...heads],sel=null,pv=null;
 let dets=[];                 /* set_order_lines (선택 제번의 발주라인) */
 const TBL='set_order_lines';
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>new Date().toLocaleDateString('sv-SE');
 /* v77: 작성자 = 로그인한 사용자. 이름이 아직 안 왔으면 로그인 이메일 아이디로 대체한다 */
 const me=()=>{try{
   const a=window.MES_AUTH||window.parent.MES_AUTH;

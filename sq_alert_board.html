@@ -168,7 +168,7 @@ function exportCsv(){
   const rows=view.map(r=>[r.cat,r.ref_no,r.title,r.owner,r.due_date||'',r.days_left??'',r._lv,r.stat||'',r.extra||'',r.menu]);
   const csv='\uFEFF'+[head,...rows].map(a=>a.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
-  a.download=`기한관리알림_${new Date().toISOString().slice(0,10)}.csv`;a.click();
+  a.download=`기한관리알림_${new Date().toLocaleDateString('sv-SE')}.csv`;a.click();
   msg(`${view.length}건을 내려받았습니다.`);
 }
 function printBoard(){window.print()}

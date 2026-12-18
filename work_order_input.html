@@ -106,7 +106,7 @@ let jobs=[], view=[], selJob=null, dets=[];
 const TBL='work_order_details';
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=v=>v==null||v===''?'':Number(v).toLocaleString('ko-KR');
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>new Date().toLocaleDateString('sv-SE');
 const online=()=>!!(window.MESDB&&MESDB.online);
 const me=()=>{try{const a=window.MES_AUTH||window.parent.MES_AUTH;return a&&(a.name||a.user_name)||''}catch(e){return ''}};
 function setMessage(t){document.getElementById('message').textContent=t}
