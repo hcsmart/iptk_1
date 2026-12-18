@@ -104,8 +104,9 @@ html[data-mw="md"] .formgrid .wide,html[data-mw="sm"] .formgrid .wide,html[data-
  <div class="label" title="저장하면 만들어지는(또는 이미 있는) 제번">생성 제번</div><div class="span2"><input id="job_preview" class="field" readonly style="background:#f4f7f9;color:#2f5f8a;font-weight:700" title="관리제번 + 공정수로 정해집니다"></div>
  <div class="gbreak"></div>
  <!-- 2 제품 -->
- <div class="label">품명</div><div><input id="product_name" class="field"></div>
- <div class="label">품번</div><div><input id="model" class="field"></div>
+ <!-- v403: 품명·품번·도번 → 모델명/차종 · 제품명 · 도번 순 (저장 칸은 그대로: 모델명/차종 = model, 제품명 = product_name) -->
+ <div class="label" title="모델명 또는 차종 (예전 이름: 품번)">모델명/차종</div><div><input id="model" class="field" placeholder="모델명/차종 입력/선택"></div>
+ <div class="label" title="제품 이름 (예전 이름: 품명)">제품명</div><div><input id="product_name" class="field" placeholder="제품명 입력/선택"></div>
  <div class="label">도번</div><div><input id="drawing_no" class="field"></div>
  <div class="label">아이템</div><div class="lk"><input id="item_code"><input id="item_name" readonly><button onclick="openLook('item','item_code','item_name')">…</button></div>
  <div class="gbreak"></div>
@@ -130,7 +131,7 @@ html[data-mw="md"] .formgrid .wide,html[data-mw="sm"] .formgrid .wide,html[data-
  <div class="gbreak"></div>
  <!-- 6 거래처·담당 -->
  <div class="label">고객사</div><div class="lk"><input id="cust_code"><input id="cust_name" readonly><button onclick="openLook('customer','cust_code','cust_name')">…</button></div>
- <div class="label">양산처</div><div class="lk"><input id="mp_code"><input id="mp_name" readonly><button onclick="openLook('mass_production','mp_code','mp_name')">…</button></div><input id="eco" type="hidden">   <!-- v244: ECO 칸 삭제 (값은 숨겨 보존) → 그 자리에 양산처 -->
+ <div class="label">양산처</div><div><input id="mp_name" class="field" list="dl_mp" placeholder="직접 입력" oninput="mp_code.value=''" title="양산처 이름을 직접 적습니다 (v403). 기준정보에 등록된 양산처는 목록에서 고를 수도 있습니다"><datalist id="dl_mp"></datalist><input id="mp_code" type="hidden"></div><input id="eco" type="hidden">   <!-- v244: ECO 칸 삭제 (값은 숨겨 보존) → 그 자리에 양산처 -->
  <div class="label">담당자</div><div class="lk"><input id="mgr_code"><input id="mgr_name" readonly><button onclick="openLook('employee','mgr_code','mgr_name')">…</button></div>
  <div class="label">견적서번호</div><div><input id="quo" class="field"></div>
  <div class="gbreak"></div>
@@ -197,6 +198,8 @@ function devFromValue(){const v=String(devtype.value||'');const set=new Set(v.sp
  if(set.has('사내조립')){set.delete('사내조립');set.add('사내제작')}if(set.has('사외조립')){set.delete('사외조립');set.add('사외제작')}
  if(set.has('사내제작')&&set.has('사외제작'))set.delete('사내제작');
  devBoxes().forEach(b=>b.checked=set.has(b.dataset.dev));devtype.value=[...set].filter(x=>DEVS.includes(x)).join(',');devGate()}
+/* v403: 양산처는 직접 입력 — 기준정보의 양산처 이름은 자동완성 목록으로만 보여 준다 */
+(async()=>{try{const ns=await MESLOOK.names('mass_production');dl_mp.innerHTML=[...new Set(ns)].map(n=>`<option value="${esc(n)}">`).join('')}catch(x){}})();
 function clearForm(){for(const el of Object.keys(MAP)){const n=document.getElementById(el);if(n)n.value=''}devFromValue();document.getElementById('status').value='진행';otype.value='신작';dom.value='국내';ATT.length=0;renderAtt();msg('신규 입력 상태입니다.')}
 const NUMF=['quotation_price','order_price','nego_amount'];   /* v119: 네고조정(회의록 6-1) */   /* v62: 공정(process_set_qty)은 '1/1' 형식 text — 숫자변환 제외 */
 const DATEF=['order_date','s1_planned_date','delivery_planned_date','s1_completed_date','delivery_completed_date','completion_date'];
@@ -502,14 +505,14 @@ const XL_COLS=[   /* [머리글, 입력칸 id, 필수, 설명] */
  ['공정수','proc_cnt',0,'비우면 1 (1~26)'],
  ['수주일','order_date',1,'2026-10-13 형식 또는 엑셀 날짜'],
  ['고객사','cust',1,'기준정보 업체(고객사)의 코드 또는 이름'],
- ['품번','model',1,''],
- ['품명','product_name',1,''],
+ ['모델명/차종','model',1,'예전 양식의 「품번」'],
+ ['제품명','product_name',1,'예전 양식의 「품명」'],
  ['수주유형','otype',1,'신작 / 개조 / 수리 중 하나 (관리제번 예: 신작 26DHA001 · 개조 26DHB001 · 수리 26DHC001)'],
  ['수주상태','status',0,'진행 / 보류 / 완료 / 취소 (비우면 진행)'],
  ['아이템','item',0,'기준정보 아이템 코드 또는 이름'],
  ['금형타입','mold',0,'기준정보 금형타입 코드 또는 이름'],
  ['기계사양','ms',0,'기준정보 기계사양 코드 또는 이름'],
- ['양산처','mp',0,'기준정보 업체(양산처) 코드 또는 이름'],
+ ['양산처','mp_name',0,'양산처 이름을 그대로 적습니다 (직접 입력)'],
  ['담당자','mgr',0,'사용자 아이디 또는 성명'],
  ['개발유형','devtype',0,'설계(사내설계 / 외주설계 중 하나) + 제작(사내제작 / 사외제작 중 하나) — 쉼표로. 예) 사내설계,사외제작'],
  ['설계업체','design_vendor',0,'외주설계일 때만'],
@@ -525,7 +528,7 @@ const XL_COLS=[   /* [머리글, 입력칸 id, 필수, 설명] */
  ['국내/해외','dom',0,'국내 / 해외 (비우면 국내)'],
  ['비고','remark',0,'']];
 const XL_LOOK={cust:['customer','cust_code','cust_name'],item:['item','item_code','item_name'],mold:['mold','mold_code','mold_name'],
- ms:['mspec','ms_code','ms_name'],mp:['mass_production','mp_code','mp_name'],mgr:['employee','mgr_code','mgr_name']};
+ ms:['mspec','ms_code','ms_name'],mgr:['employee','mgr_code','mgr_name']};
 const XL_DATE=new Set(['order_date','s1p','dlvp']),XL_NUM=new Set(['quo_price','order_price','nego_amount']);
 const XL_SEL={otype:['신작','개조','수리'],status:['진행','보류','완료','취소'],dom:['국내','해외']};
 let XL=[];
@@ -534,7 +537,7 @@ function xlLib(){if(window.XLSX)return Promise.resolve();return new Promise((ok,
 async function xlTemplate(){
  try{await xlLib()}catch(e){return msg(e.message)}
  const head=XL_COLS.map(c=>c[0]+(c[2]?'*':''));
- const ex={관리제번:'26IPA001',공정수:1,수주일:new Date().toISOString().slice(0,10),고객사:'(고객사 이름)',품번:'(품번)',품명:'(품명)',수주유형:'신작',수주상태:'진행',개발유형:'사내설계,사내제작',납기예정일:'',국내해외:'국내'};
+ const ex={관리제번:'26IPA001',공정수:1,수주일:new Date().toISOString().slice(0,10),고객사:'(고객사 이름)',모델명차종:'(모델명/차종)',제품명:'(제품명)',수주유형:'신작',수주상태:'진행',개발유형:'사내설계,사내제작',납기예정일:'',국내해외:'국내'};
  const row=XL_COLS.map(c=>ex[c[0].replace(/[\s/]/g,'')]??ex[c[0]]??'');
  const ws=XLSX.utils.aoa_to_sheet([head,row]);ws['!cols']=XL_COLS.map(c=>({wch:Math.max(10,c[0].length*2+4)}));
  const guide=XLSX.utils.aoa_to_sheet([['항목','필수','작성 방법'],...XL_COLS.map(c=>[c[0],c[2]?'필수':'',c[3]]),[],
@@ -560,7 +563,8 @@ async function xlLoad(file){
   grid=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:'',blankrows:false})}catch(e){return msg('엑셀을 읽지 못했습니다: '+String(e.message||e).slice(0,100))}
  const hi=grid.findIndex(r=>r.some(c=>xlKey(c)==='관리제번'));
  if(hi<0)return msg('「관리제번」 머리글을 찾지 못했습니다. [▦ 엑셀양식]으로 받은 양식을 쓰세요.');
- const col={};grid[hi].forEach((h,i)=>{const k=xlKey(h);const c=XL_COLS.find(x=>xlKey(x[0])===k);if(c&&col[c[1]]==null)col[c[1]]=i});
+ const OLDH={'품번':'모델명/차종','품명':'제품명'};   /* v403: 예전 양식 머리글도 읽는다 */
+ const col={};grid[hi].forEach((h,i)=>{let k=xlKey(h);k=OLDH[k]||k;const c=XL_COLS.find(x=>xlKey(x[0])===k);if(c&&col[c[1]]==null)col[c[1]]=i});
  const miss=XL_COLS.filter(c=>c[2]&&col[c[1]]==null).map(c=>c[0]);
  if(miss.length)return msg('엑셀에 필수 열이 없습니다: '+miss.join(', '));
  /* 기준정보 (코드·이름 둘 다로 찾기) */
