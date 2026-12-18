@@ -119,7 +119,7 @@ function foot() {
   const nOther = checkedRoutes().filter(i => !E || i !== E.ri).length;
   return `<button class="btn go" type="button" onclick="MESROUTE.savePlan()" title="이 부품의 공정을 가공계획에 저장하여 적용합니다.${nOther ? ' 목록에서 체크한 부품 ' + nOther + '개에도 같은 공정이 적용됩니다 (발주 진행 중인 부품은 제외).' : ''} 기준공정 칸에 직접 입력한 이름도 함께 저장됩니다.">▣ 가공계획 적용${nOther ? ` (+체크 ${nOther}개)` : ''}</button>
    <button class="btn" type="button" onclick="MESROUTE.saveStd()" title="지금 공정 구성을 기준공정으로 저장합니다. 새 이름을 직접 입력하면 다른 이름으로 신규 저장됩니다.">기준공정 저장</button>
-   <button class="btn" type="button" onclick="MESROUTE.newOrder()" style="color:#a04000;font-weight:700" title="기존 발주·입고 이력은 그대로 남기고, 새 가공 차수로 첫 외주공정부터 다시 발주합니다.">↻ 신규발주</button>
+   <button class="btn" type="button" onclick="MESROUTE.newOrder()" style="color:#a04000;font-weight:700" title="신규진행 창이 열립니다 — 사유를 고르면 새 차수 줄이 생기고, 그 줄에서 공정1부터 발주합니다. 기존 발주·입고 이력은 그대로 남기고, 새 가공 차수로 첫 외주공정부터 다시 발주합니다.">↻ 신규발주</button>
    <button class="btn" type="button" onclick="ctxClose()">닫기</button>`;
 }
 /* 기준공정 이름 → 등록된 기준공정 찾기 (「2. 기본2」 처럼 번호가 붙어 있어도 찾는다) */
@@ -210,14 +210,10 @@ function applyStd(pick) {
 /* ── 신규발주 : 기존 이력 유지 + 새 차수 시작 ─────────────── */
 function newOrder() {
   if (!E) return;
-  const { r, ri } = E;
-  const hasHistory = (r.steps || []).some((_, i) => { try { return !!stepInfo(r, i).st; } catch (e) { return false; } });
-  const text = hasHistory
-    ? `${r.part}의 현재 가공 진행을 이전 차수로 남기고 신규발주를 시작합니다.\n\n· 기존 발주/입고/확정 이력은 삭제하거나 수정하지 않습니다.\n· 새 차수는 첫 외주공정부터 다시 시작합니다.\n· 첫 발주를 실제 등록해야 신규 차수가 확정됩니다.\n\n계속할까요?`
-    : `${r.part}은 아직 기존 외주가공 발주 이력이 없습니다.\n그래도 신규발주 차수로 첫 공정부터 시작할까요?`;
-  if (!confirm(text)) return;
+  const { ri } = E;
   const f = window.ctxStartNewCycle;
   if (typeof f !== 'function') return say('신규발주 기능을 불러오지 못했습니다. 화면을 새로고침한 뒤 다시 시도하세요.');
+  /* v404: 신규진행 창(사유 선택 → 새 차수 줄 생성)을 이 부품 하나로 연다. 확인·안내는 그 창에서 한다 */
   ctxClose();
   setTimeout(() => f(ri), 0);
 }
