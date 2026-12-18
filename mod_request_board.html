@@ -92,7 +92,7 @@ textarea.fld.reply{min-height:80px;background:#f6fbf6}
       <button class="btn pri" onclick="save()">▣ 저장</button>
       <button class="btn" onclick="fresh()">＋ 신규</button>
       <button class="btn" onclick="setStatus('완료')">✔ 완료처리</button>
-      <button class="btn" id="aiBtn" style="display:none;border-color:#7a5cc0;color:#5b3fa8;font-weight:700" onclick="aiAsk()" title="이 요청을 클로드(개발 도우미)에게 넘깁니다. 클로드가 평일 하루 3번 확인해 수정 계획을 세우고, 관리자가 승인하면 코드를 고칩니다. (마스터·관리자만)">🤖 수정</button>
+      <button class="btn" id="aiBtn" style="display:none;border-color:#7a5cc0;color:#5b3fa8;font-weight:700" onclick="aiAsk()" title="이 요청을 클로드(개발 도우미)에게 넘깁니다. 누르면 관리자에게 알림이 가고, 관리자가 클로드에게 확인을 시키면 수정 계획을 세워 승인 후 코드를 고칩니다. (마스터·관리자만)">🤖 수정</button>
       <button class="btn danger" onclick="window.remove()">✖ 삭제</button>
     </div>
   </div>
@@ -211,8 +211,8 @@ async function save(){
     msg('저장 실패: '+m);alert('저장 실패: '+m.slice(0,200))}
 }
 /* v407: [🤖 수정] — 이 요청을 클로드에게 넘긴다 (마스터·관리자만 · DB 에서도 막음).
-   클로드는 평일 하루 3번 '요청' 글을 가져가 계획을 처리답변에 적고(승인대기), 관리자가 승인하면 코드를 고친 뒤 완료로 바꾼다. */
-const AIT={'요청':'수정 요청됨 — 클로드가 다음 확인 때 가져갑니다 (평일 하루 3번)','승인대기':'클로드가 검토함 — 관리자 승인을 기다리는 중 (처리답변 참고)','완료':'클로드가 수정을 반영했습니다','반려':'수정하지 않기로 했습니다 (처리답변 참고)'};
+   누르면 알림(수정요청 새 글 규칙)이 가고, 관리자가 클로드에게 확인을 시키면 '요청' 글을 가져가 계획을 처리답변에 적고(승인대기), 관리자가 승인하면 코드를 고친 뒤 완료로 바꾼다. */
+const AIT={'요청':'수정 요청됨 — 관리자에게 알림을 보냈습니다 (클로드에게 「수정요청 확인해줘」라고 하면 검토 시작)','승인대기':'클로드가 검토함 — 관리자 승인을 기다리는 중 (처리답변 참고)','완료':'클로드가 수정을 반영했습니다','반려':'수정하지 않기로 했습니다 (처리답변 참고)'};
 function aiCan(){try{const a=MESDB.auth&&MESDB.auth();const r=a&&a.role;return r==='master'||r==='admin'}catch(e){return false}}
 function aiShow(r){
   const b=$('aiBtn'),row=$('aiRow'),st=r&&r.ai_state;
@@ -228,7 +228,7 @@ async function aiAsk(){
   if(!off&&!confirm(`#${selId} "${r.title||''}"\n\n이 요청을 클로드에게 넘깁니다.\n클로드가 내용을 검토해 수정 계획을 알려 주고, 승인한 뒤에만 코드를 고칩니다.\n계속할까요?`))return;
   try{
     await MESDB.table(T).upsert({req_id:selId,ai_state:off?null:'요청',status:off?r.status:(r.status==='접수'?'검토':r.status),updated_at:new Date().toISOString()},'req_id');
-    await load();pick(selId);msg(off?`#${selId} 클로드 수정 요청을 취소했습니다.`:`#${selId} 클로드에게 수정을 요청했습니다 — 다음 확인 때(평일 하루 3번) 가져갑니다.`);
+    await load();pick(selId);msg(off?`#${selId} 클로드 수정 요청을 취소했습니다.`:`#${selId} 클로드 수정 요청을 등록하고 관리자에게 알림을 보냈습니다.`);
     try{window.parent.MESDB?.notify?.(T)}catch(e){}
   }catch(e){const m=String(e.message||e);msg('요청 실패: '+m.slice(0,140));
     if(/ai_state/.test(m)&&/column|schema|cache/i.test(m))alert('DB 에 클로드 요청 칸(ai_state)이 없습니다. sql_v407_modreq_ai.sql 을 실행하세요.')}
