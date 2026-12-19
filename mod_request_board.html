@@ -250,7 +250,7 @@ const AIT={'요청':'수정 요청됨 — 관리자에게 알림을 보냈습니
 function aiCan(){try{const a=MESDB.auth&&MESDB.auth();const r=a&&a.role;return r==='master'||r==='admin'}catch(e){return false}}
 function aiShow(r){
   const b=$('aiBtn'),row=$('aiRow'),st=r&&r.ai_state;
-  b.style.display=(r&&aiCan()&&(!st||st==='요청'||st==='반려'))?'':'none';
+  b.style.display='none';   /* v417: [🤖 수정] 버튼은 쓰지 않는다 — [저장]하면 알림(클로드에 붙여 넣는 요청문)이 간다 */
   b.textContent=st==='요청'?'🤖 수정 요청 취소':'🤖 수정';
   b.title=st?(AIT[st]||st):'이 요청을 클로드(개발 도우미)에게 넘깁니다. 누르면 관리자에게 알림이 갑니다. (마스터·관리자만)';
   row.style.display='none';   /* v409: 「클로드」 줄은 보이지 않게 (요청 — 버튼 글자와 목록의 🤖 로만 표시) */
