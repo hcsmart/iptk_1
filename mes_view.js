@@ -1,4 +1,4 @@
-/* IP mes - 화면 보기 방식 (v411): 자동 / PC / 모바일
+/* IP mes - 화면 보기 방식 (v411~): 자동 / PC / 모바일
  * 모바일용 꾸밈은 <style data-mesm="(max-width:700px)" media="(max-width:700px)"> 처럼 따로 적는다.
  *   자동   : 적힌 폭 조건 그대로 (휴대폰이면 모바일, PC 면 PC)
  *   모바일 : 폭과 상관없이 항상 켠다
@@ -25,6 +25,62 @@
     apply();
     for(var i=0;i<window.frames.length;i++){try{window.frames[i].MESVIEW&&window.frames[i].MESVIEW.apply()}catch(e){}}
   }
+  /* ── v412: 공통 모바일 배치 ─ <script src="mes_view.js" data-base data-tap="#표 tr"> 로 부른 화면에만 적용
+   *   data-base : 화면 공통 뼈대(.screen/.filters/.panes/.foot, 우클릭 창)를 세로로 길게·크게
+   *   data-tap  : 모바일 보기에서 그 행을 한 번 누르면 우클릭과 같은 창이 열린다 (휴대폰에는 우클릭이 없다) */
+  var SC=document.currentScript;
+  if(SC&&SC.hasAttribute('data-base')){
+    var st=document.createElement('style');st.setAttribute('data-mesm','(max-width:700px)');st.media='(max-width:700px)';
+    st.textContent=[
+    'html,body{height:auto!important;min-height:100%}body{overflow:auto!important;font-size:13px}',
+    '.screen{height:auto!important;min-height:100%}',
+    '.title{height:auto!important;padding:8px 10px 6px!important}.title h1{font-size:18px!important}.title small{display:none}',
+    '.filters{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr)!important;padding:8px!important;gap:6px!important;align-items:center;height:auto!important}',
+    '.filters>.label{font-size:12px;white-space:nowrap;margin:0!important}',
+    '.filters>.field,.filters>.mescb{width:100%!important;min-width:0!important;max-width:none!important;height:38px!important;font-size:16px}',
+    '.filters>* .field,.filters>.mescb input{width:100%!important;min-width:0!important;height:38px!important;font-size:16px}',
+    '.filters>label{margin:0!important;font-size:14px;min-height:34px}.filters>label input{width:20px;height:20px}',
+    '.filters>.btn{grid-column:span 2;height:38px!important;min-width:0!important;padding:0 4px;font-size:13px;white-space:nowrap}',
+    '.filters>.hint,.filters>.ctxhint,.filters>.vftag,.filters>.note{grid-column:1/-1;white-space:normal!important;margin:0!important;font-size:12px;line-height:1.5;border-radius:8px}',
+    '.filters>:not(.label):not(.field):not(.mescb):not(.btn):not(label){grid-column:1/-1;white-space:normal!important;min-width:0!important;margin:0!important}',
+    /* 찾기 줄이 .frow 줄로 나뉜 화면(발주입고현황 등) */
+    '.filters>.frow{display:flex!important;flex-wrap:wrap;gap:6px;align-items:center;height:auto!important}',
+    '.frow>.label{flex:0 0 auto;font-size:12px;white-space:nowrap;margin:0!important}',
+    '.frow>.field,.frow>.mescb{flex:1 1 34%;width:auto!important;min-width:0!important;height:38px!important;font-size:16px}.frow .mescb input,.frow .mescb .field{width:100%!important;min-width:0!important;height:38px!important;font-size:16px}',
+    '.frow>.btn{flex:1 1 28%;height:38px!important}.frow .radios{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px}.frow .radios input{width:20px;height:20px;vertical-align:-4px}',
+    '.btn{height:38px;min-width:0}',
+    '.gridbox{display:block!important;margin:8px!important;min-width:0!important;height:auto!important}.gridbox .tablewrap{max-height:56vh}',
+    '.panes{display:block!important;height:auto!important;padding:8px 8px 0!important}',
+    '.panes>.box,.panes>.pane{display:block!important;width:auto!important;height:auto!important;min-width:0!important;margin:0 0 8px!important}',
+    '.box-title,.ph{height:auto!important;min-height:30px;flex-wrap:wrap;padding:4px 6px;font-size:13px}',
+    '.tablewrap,.pb{max-height:44vh;overflow:auto!important;-webkit-overflow-scrolling:touch}',
+    'th,td{height:36px;font-size:13px}td input[type=checkbox],th input[type=checkbox]{width:20px;height:20px}',
+    '.searchbar{height:40px}.searchbar input{height:32px!important;font-size:16px}',
+    '.midbar{flex-wrap:wrap;padding:6px 8px!important;justify-content:flex-start!important}.midbar .field{height:38px;font-size:16px;flex:1 1 40%}.midbar .btn{flex:1 1 28%}',
+    '.reqbox{margin:0 8px 8px!important;min-height:0}.reqbox .tablewrap{max-height:44vh}',
+    '.foot{height:auto!important;flex-wrap:wrap;padding:6px 8px!important;gap:6px!important}',
+    '.foot .btn{flex:1 1 auto;padding:0 8px;white-space:nowrap;font-size:13px}.foot .msg,.foot #message{flex:1 1 100%;order:9;margin:2px 0 0!important;line-height:1.4;writing-mode:horizontal-tb}.foot .right{margin-left:0!important}',
+    /* 우클릭 창(발주·입고·실적): 화면 폭에 맞추고 입력칸을 크게 */
+    '#ctxPop,#oxPop,#sxPop,#hxPop{left:6px!important;right:6px!important;top:6px!important;bottom:auto!important;width:auto!important;max-width:none!important;max-height:calc(100% - 12px)!important;overflow:auto;font-size:13px}',
+    '#ctxPop .ch,#oxPop .ch,#sxPop .ch,#hxPop .ch{height:40px;font-size:14px;position:sticky;top:0;z-index:2}',
+    '#ctxPop .ch .x,#oxPop .ch .x,#sxPop .ch .x,#hxPop .ch .x{font-size:20px;padding:0 8px}',
+    '#oxPop .g,#sxPop .g,#hxPop .g{grid-template-columns:72px minmax(0,1fr)!important}#oxPop .g .full,#sxPop .g .full,#hxPop .g .full,#oxPop .g .chk,#sxPop .g .chk,#hxPop .g .chk{grid-column:2/3!important}',
+    '#oxPop .g input,#oxPop .g select,#sxPop .g input,#sxPop .g select,#hxPop .g input,#hxPop .g select,#oxPop .sel1,#sxPop .sel1,#hxPop .sel1{height:38px!important;font-size:16px}',
+    '#oxPop .cf,#sxPop .cf,#hxPop .cf{position:sticky;bottom:0}#oxPop .cf .btn,#sxPop .cf .btn,#hxPop .cf .btn{height:40px!important;flex:1 1 40%;font-size:13px}',
+    '#oxPop table,#sxPop table,#hxPop table{display:block;overflow-x:auto}'
+    ].join('\n');
+    if(SC.getAttribute('data-tap'))st.textContent+='\n.filters .hint,.filters .ctxhint,.filters .note,.sxhint,.oxhint{display:none!important}'+
+      '\n.filters:after{content:"행을 한 번 누르면 발주 · 입고 · 실적 창이 열립니다 (PC의 우클릭)";display:block;grid-column:1/-1;margin-top:2px;font-size:12px;color:#4a6b88}';
+    (document.head||document.documentElement).appendChild(st);
+  }
+  var TAP=SC&&SC.getAttribute('data-tap');
+  if(TAP)document.addEventListener('click',function(e){
+    if(!isMobile()||!e.isTrusted&&!e.detail)return;var t=e.target;
+    if(!t||!t.closest||t.closest('input,button,select,textarea,a,label,.dwgi'))return;
+    if(!t.closest(TAP))return;var x=e.clientX,y=e.clientY;
+    setTimeout(function(){var el=t.isConnected?t:document.elementFromPoint(x,y);if(!el||!el.closest||!el.closest(TAP))return;
+      el.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,view:window,clientX:x,clientY:y}))},30);
+  });
   window.MESVIEW={mode:mode,isMobile:isMobile,apply:apply,set:set};
   apply();
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply);
