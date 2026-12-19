@@ -101,6 +101,36 @@ button,input,select{font:inherit;color:inherit}
 .prow .pn .owner{font-size:12px;padding:2px 8px}
 @media(max-width:980px){.prow{flex-wrap:wrap}.prow .pn{flex-basis:100%}}
 @media(max-width:980px){.item,.cust{display:none}.stp{min-width:84px}.stp b{font-size:14px}.stp span{font-size:12px}}
+</style>
+<script src="mes_view.js?v=413" data-base></script>
+<!-- v413: 모바일 보기 — 찾기 칸 2쌍씩, 카드 머리는 줄바꿈, 진행 화살표는 3칸씩 줄바꿈(가로로 밀지 않음) -->
+<style data-mesm="(max-width:700px)" media="(max-width:700px)">
+.filt{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr)!important;gap:6px!important;padding:8px!important;align-items:center;height:auto!important}
+.filt>.lb{margin:0!important;font-size:12px;white-space:nowrap}
+.filt>.field,.filt>.mescb{width:100%!important;min-width:0!important;max-width:none!important;height:38px!important;font-size:16px}
+.filt>.mescb input,.filt>.mescb .field{width:100%!important;min-width:0!important;height:38px!important;font-size:16px}
+.filt>label{grid-column:span 2;margin:0!important;font-size:14px;display:flex;align-items:center;gap:6px;min-height:38px}.filt>label input{width:22px;height:22px}
+.filt>.btn{grid-column:span 2;height:38px!important;min-width:0!important;font-size:13px;white-space:nowrap}
+.sum{padding:6px 8px!important;gap:6px!important;flex-wrap:wrap;height:auto!important}.pill{padding:7px 10px;font-size:13px}
+.board{overflow:visible!important;padding:8px!important;flex:none}
+.card{margin-bottom:10px;border-radius:6px}
+.chead{flex-wrap:wrap;gap:6px 8px;padding:9px 10px}
+.jno{min-width:0!important;font-size:17px;flex:1 1 auto}
+.item,.cust{display:block!important;flex:1 1 100%;max-width:none;order:5;font-size:13px}.cust{order:6}
+.tag,.seqs,.fold{white-space:nowrap;writing-mode:horizontal-tb}
+.dday{flex:1 1 100%;margin-left:0!important;order:9}.dday .bar{flex:1 1 auto;width:auto}
+.pipe,.prow .pipe{flex-wrap:wrap!important;gap:4px!important;padding:8px!important;overflow:visible!important}
+.stp,.prow .pipe .stp,.stp:first-child,.prow .pipe .stp:first-child{flex:1 1 calc(33.333% - 4px)!important;min-width:0!important;margin:0!important;clip-path:none!important;border-radius:6px;padding:7px 3px 6px!important;transform:none!important;box-shadow:none!important}
+.stp b,.prow .pipe .stp b{font-size:13.5px}.stp span,.prow .pipe .stp span{font-size:12px;margin-top:2px}
+.stp.here b:after{content:' ◀';background:none;padding:0;margin-left:2px;font-size:12px}
+.next{padding:8px 10px 10px;gap:6px 8px}.ntxt{flex:1 1 60%;font-size:13.5px}
+.next .go,.next .del{margin-left:0;height:38px;flex:1 1 40%;white-space:nowrap;padding:0 6px;font-size:12.5px}
+.procs{padding:4px 8px 8px}.prow{flex-wrap:wrap}
+.prow .pl{flex:1 1 100%!important;flex-direction:row!important;align-items:baseline;gap:8px!important}
+.prow .pn{flex:1 1 100%!important}.prow .pn .btn{height:36px;font-size:13px;padding:0 12px}.prow .pn .btns{flex-wrap:wrap}
+.det{padding:8px;overflow-x:auto}.det th{width:76px;white-space:normal}.det th,.det td{font-size:12.5px;padding:5px 6px}
+.empty{padding:30px 10px}
+.foot .right{flex:1 1 100%;order:10}
 </style></head><body>
 <div class="screen">
  <div class="title"><h1>수주진척현황</h1><small>영업관리 · 수주</small></div>
