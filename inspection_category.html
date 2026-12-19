@@ -14,7 +14,8 @@ button,input,select,textarea{font:inherit;color:inherit}.screen{height:100%;disp
 @media(max-width:1400px){.formrow{grid-template-columns:96px minmax(0,1fr) 96px minmax(0,1fr)}}
 @media(max-width:880px){.formrow{grid-template-columns:96px minmax(0,1fr)}}
 .formrow>*{min-width:0}
-</style><!-- v21: 사진 미촬영. 통상적인 검사구분 마스터 구성으로 직접 설계 --></head><body><div class="screen">
+</style><!-- v21: 사진 미촬영. 통상적인 검사구분 마스터 구성으로 직접 설계 --><script src="mes_view.js?v=415" data-base></script><!-- v415: 모바일 보기 -->
+</head><body><div class="screen">
 <div class="title"><h1>검사구분 <small>검사 유형별 대상·시점·검사방식을 관리합니다.</small></h1></div>
 <div class="content"><section class="form"><div class="formrow"><div class="label">검사구분코드</div><input id="code" class="field"><div class="label">검사구분명</div><input id="name" class="field"><div class="label">검사대상</div><select id="target" class="field"><option>원재료</option><option>구매품</option><option>외주품</option><option>반제품</option><option>완제품</option></select><div class="label">검사시점</div><select id="timing" class="field"><option>입고시</option><option>공정중</option><option>공정완료</option><option>출하전</option></select><div class="label">검사방식</div><select id="sampling" class="field"><option>전수</option><option>샘플링</option><option>무검사</option></select><div class="label">정렬순서</div><input id="order" class="field r" type="number" min="1" max="999" value="10" step="10"><div class="label">사용여부</div><select id="use" class="field"><option>Y</option><option>N</option></select><div class="label">비고</div><input id="remark" class="field"></div></section>
 <div class="gridbox compact"><table><thead><tr><th style="width:46px">No</th><th style="width:100px">검사구분코드</th><th style="width:140px">검사구분명</th><th style="width:90px">검사대상</th><th style="width:90px">검사시점</th><th style="width:80px">검사방식</th><th style="width:70px">정렬순서</th><th style="width:70px">사용여부</th><th>비고</th></tr></thead><tbody id="body"></tbody></table></div></div>

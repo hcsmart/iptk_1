@@ -15,7 +15,8 @@ button,input,select,textarea{font:inherit;color:inherit}.screen{height:100%;disp
 @media(max-width:1400px){.formgrid{grid-template-columns:92px minmax(0,1fr) 92px minmax(0,1fr)}}
 @media(max-width:880px){.formgrid{grid-template-columns:92px minmax(0,1fr)}}
 .formgrid>*{min-width:0}
-</style></head>
+</style><script src="mes_view.js?v=415" data-base></script><!-- v415: 모바일 보기 -->
+</head>
 <body><div class="screen">
 <div class="title"><h1>자재등록 <small>자재 규격과 비중/치수 정보를 관리합니다.</small></h1></div>
 <section class="form"><div class="formgrid"><div class="label">자재코드</div><input id="code" class="field"><div class="label">자재명</div><input id="name" class="field"><div class="label">자재그룹</div><select id="group" class="field"><option>원재료</option><option>구매품</option></select></div><div class="formgrid"><div class="label">비중</div><input id="density" class="field" type="number" step="any"><div class="label">두께/Ø</div><input id="thickness" class="field" type="number" step="any"><div class="label">가로</div><input id="width" class="field" type="number" step="any"></div><div class="formgrid"><div class="label">세로</div><input id="height" class="field" type="number" step="any"><div class="label">길이</div><input id="length" class="field" type="number" step="any"><div class="label">비고</div><input id="remark" class="field"></div></section>

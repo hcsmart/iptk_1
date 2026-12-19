@@ -70,7 +70,7 @@
     '#oxPop table,#sxPop table,#hxPop table{display:block;overflow-x:auto}'
     ].join('\n');
     if(SC.getAttribute('data-tap'))st.textContent+='\n.filters .hint,.filters .ctxhint,.filters .note,.sxhint,.oxhint{display:none!important}'+
-      '\n.filters:after{content:"행을 한 번 누르면 발주 · 입고 · 실적 창이 열립니다 (PC의 우클릭)";display:block;grid-column:1/-1;margin-top:2px;font-size:12px;color:#4a6b88}';
+      '\n.filters:after{content:"행을 한 번 누르면 PC의 우클릭 창(발주 · 입고 · 실적 등)이 열립니다";display:block;grid-column:1/-1;margin-top:2px;font-size:12px;color:#4a6b88}';
     (document.head||document.documentElement).appendChild(st);
   }
   var TAP=SC&&SC.getAttribute('data-tap');
