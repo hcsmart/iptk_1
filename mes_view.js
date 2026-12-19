@@ -64,6 +64,18 @@
     '.mes-fit{max-width:100%!important;min-width:0!important}.screen section,.screen .panel{max-width:100%!important;min-width:0!important}.screen .panel{overflow-x:auto!important}',
     '.mes-ralign{text-align:left!important;justify-content:flex-start!important}.screen .caption,.screen .cap{flex-wrap:wrap!important;height:auto!important;min-height:30px}.screen .caption>*,.screen .cap>*{white-space:normal!important;min-width:0;max-width:100%}',
     '.filters.mes-grid-fit{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr)!important}',
+    /* v421: 찾기 줄이 격자 맞춤(mes-grid-fit)일 때도 단추는 두 칸, 안내문은 한 줄 전체 — 안 그러면 안내문이 이름 칸을 넓혀 입력칸이 0 폭이 된다(월간보고서) */
+    '.filters.mes-grid-fit>.btn{grid-column:span 2!important;white-space:nowrap!important}',
+    '.filters.mes-grid-fit>:not(.label):not(.lb):not(.field):not(.mescb):not(.btn):not(label):not(input):not(select){grid-column:1/-1!important}',
+    /* v421: 날짜 범위(시작 ~ 끝) — 물결표는 숨기고 두 날짜 칸을 이름 옆 한 줄씩 넓게 (칸이 16px 로 찌그러지던 문제) */
+    '.screen>.page-title{display:none!important}',   /* v421: 화면 이름이 위에 이미 있어 두 번 나오던 큰 제목 */
+    '.mes-tilde{display:none!important}.filters>.mes-rng,.filters.mes-grid-fit>.mes-rng{grid-column:2/-1!important}',
+    /* v421: 격자 맞춤이 걸린 .filt 줄의 단추·체크 이름표도 두 칸 */
+    '.filt.mes-grid-fit>.btn,.filt.mes-grid-fit>label{grid-column:span 2!important;white-space:nowrap!important}',
+    /* v421: 표 위 찾기 줄(.searchbar)의 [찾기][지우기] — 글자가 한 줄로 */
+    '.searchbar{display:flex!important;gap:4px;align-items:center}.searchbar input{flex:1 1 auto;min-width:0;height:36px;font-size:16px}.searchbar button{flex:0 0 auto;white-space:nowrap;height:36px!important;padding:0 10px;font-size:13px}',
+    /* v421: 바닥 단추 줄이 .bottom 인 화면 */
+    '.screen>.bottom{height:auto!important;display:flex;flex-wrap:wrap!important;padding:6px 8px!important;gap:6px!important}.screen>.bottom .btn{flex:1 1 auto;white-space:nowrap;padding:0 10px;font-size:13px}.screen>.bottom .msg,.screen>.bottom .status{flex:1 1 100%;margin:0!important}.screen>.bottom .spacer{display:none}',
     '.screen>.footer{height:auto!important;flex-wrap:wrap!important;padding:6px 8px!important;gap:6px!important}.screen>.footer>*{margin-left:0!important;min-width:0;max-width:100%;white-space:normal!important;flex-wrap:wrap}',
     '.btn{height:38px;min-width:0}',
     '.gridbox{display:block!important;margin:8px!important;min-width:0!important;height:auto!important}.gridbox .tablewrap{max-height:56vh}',
@@ -98,6 +110,10 @@
     setTimeout(function(){var el=t.isConnected?t:document.elementFromPoint(x,y);if(!el||!el.closest||!el.closest(TAP))return;
       el.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,view:window,clientX:x,clientY:y}))},30);
   });
+  /* v421: 찾기 줄의 "날짜 ~ 날짜" 를 찾아 표시해 둔다 (꾸밈은 모바일 보기에서만 먹는다) */
+  function markRanges(){var q=document.querySelectorAll('.filters>span,.frow>span');for(var i=0;i<q.length;i++){var e=q[i];if(e.className||e.textContent.trim()!=='~')continue;
+    var a=e.previousElementSibling,b=e.nextElementSibling;if(!a||!b)continue;e.classList.add('mes-tilde');a.classList.add('mes-rng');b.classList.add('mes-rng')}}
+  if(SC&&SC.hasAttribute('data-base')){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',markRanges);else markRanges()}
   window.MESVIEW={mode:mode,isMobile:isMobile,apply:apply,set:set};
   apply();
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply);
