@@ -68,7 +68,7 @@
     '.filters.mes-grid-fit>.btn{grid-column:span 2!important;white-space:nowrap!important}',
     '.filters.mes-grid-fit>:not(.label):not(.lb):not(.field):not(.mescb):not(.btn):not(label):not(input):not(select){grid-column:1/-1!important}',
     /* v421: 날짜 범위(시작 ~ 끝) — 물결표는 숨기고 두 날짜 칸을 이름 옆 한 줄씩 넓게 (칸이 16px 로 찌그러지던 문제) */
-    '.screen>.page-title{display:none!important}',   /* v421: 화면 이름이 위에 이미 있어 두 번 나오던 큰 제목 */
+    '.screen>.page-title{display:none!important}','.searchline select{min-width:96px}',   /* v421: 화면 이름이 위에 이미 있어 두 번 나오던 큰 제목 */
     '.mes-tilde{display:none!important}.filters>.mes-rng,.filters.mes-grid-fit>.mes-rng{grid-column:2/-1!important}',
     /* v421: 격자 맞춤이 걸린 .filt 줄의 단추·체크 이름표도 두 칸 */
     '.filt.mes-grid-fit>.btn,.filt.mes-grid-fit>label{grid-column:span 2!important;white-space:nowrap!important}',
