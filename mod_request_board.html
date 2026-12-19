@@ -121,12 +121,12 @@ textarea.fld.reply{min-height:80px;background:#f6fbf6}
     <div class="row" style="align-items:start"><div class="lab" style="height:auto;min-height:27px">이미지</div>
       <div id="imgBox" class="imgbox" tabindex="0" title="화면 캡쳐(Win+Shift+S) 후 이 칸을 클릭하고 Ctrl+V · 또는 그림 파일을 끌어다 놓기"><span class="hint" id="imgHint">캡쳐한 화면을 이 칸에 <b>Ctrl+V</b> 로 붙여넣거나 그림 파일을 끌어다 놓으세요.</span><button type="button" class="add" onclick="imgFile.click()">＋ 파일 선택</button><input type="file" id="imgFile" accept="image/*" multiple hidden></div></div>
     <div class="row" style="align-items:start"><div class="lab" style="height:auto;min-height:27px">처리답변</div><textarea id="reply" class="fld reply" placeholder="개발자 답변 / 처리 내용"></textarea></div>
-    <div class="row" id="aiRow" style="display:none"><div class="lab">클로드</div><div id="aiInfo" class="fld" style="display:flex;align-items:center;background:#f6f3fc;color:#4a3a78;overflow:hidden;white-space:nowrap;text-overflow:ellipsis"></div></div>
+    <div class="row" id="aiRow" style="display:none"><div class="lab">개발 담당</div><div id="aiInfo" class="fld" style="display:flex;align-items:center;background:#f6f3fc;color:#4a3a78;overflow:hidden;white-space:nowrap;text-overflow:ellipsis"></div></div>
     <div class="acts">
       <button class="btn pri" onclick="save()">▣ 저장</button>
       <button class="btn" onclick="fresh()">＋ 신규</button>
       <button class="btn" onclick="setStatus('완료')">✔ 완료처리</button>
-      <button class="btn" id="aiBtn" style="display:none;border-color:#7a5cc0;color:#5b3fa8;font-weight:700" onclick="aiAsk()" title="이 요청을 클로드(개발 도우미)에게 넘깁니다. 누르면 관리자에게 알림이 가고, 관리자가 클로드에게 확인을 시키면 수정 계획을 세워 승인 후 코드를 고칩니다. (마스터·관리자만)">🤖 수정</button>
+      <button class="btn" id="aiBtn" style="display:none;border-color:#7a5cc0;color:#5b3fa8;font-weight:700" onclick="aiAsk()" title="이 요청을 개발 담당에게 넘깁니다. 누르면 관리자에게 알림이 가고, 관리자가 개발 담당에게 확인을 시키면 수정 계획을 세워 승인 후 코드를 고칩니다. (마스터·관리자만)">🤖 수정</button>
       <button class="btn danger" onclick="window.remove()">✖ 삭제</button>
     </div>
   </div>
@@ -205,7 +205,7 @@ function search(){
 }
 function render(){
   tb.innerHTML=view.map((r,i)=>`<tr data-id="${r.req_id}" class="${r.req_id===selId?'sel':''}" onclick="pick(${r.req_id})">
-    <td class="c">${view.length-i}</td><td class="c">${esc(r.req_date)}</td><td>${esc(r.requester)}</td><td>${esc(r.module)}</td><td>${esc(r.screen)}</td><td class="c">${esc(r.category)}</td><td class="c pr ${esc(r.priority)}">${esc(r.priority)}</td><td title="${esc(r.title)}">${esc(r.title)}${imgParse(r.images).length?` <span title="이미지 ${imgParse(r.images).length}장" style="color:#4d8fcf">📎${imgParse(r.images).length}</span>`:''}</td><td class="c"><span class="st ${esc(r.status)}">${esc(r.status)}</span>${r.ai_state?`<span title="클로드: ${esc(AIT[r.ai_state]||r.ai_state)}" style="margin-left:2px">🤖</span>`:''}</td><td class="c">${r.replied_at?String(r.replied_at).slice(0,10):''}</td></tr>`).join('');
+    <td class="c">${view.length-i}</td><td class="c">${esc(r.req_date)}</td><td>${esc(r.requester)}</td><td>${esc(r.module)}</td><td>${esc(r.screen)}</td><td class="c">${esc(r.category)}</td><td class="c pr ${esc(r.priority)}">${esc(r.priority)}</td><td title="${esc(r.title)}">${esc(r.title)}${imgParse(r.images).length?` <span title="이미지 ${imgParse(r.images).length}장" style="color:#4d8fcf">📎${imgParse(r.images).length}</span>`:''}</td><td class="c"><span class="st ${esc(r.status)}">${esc(r.status)}</span>${r.ai_state?`<span title="개발 담당: ${esc(AIT[r.ai_state]||r.ai_state)}" style="margin-left:2px">🤖</span>`:''}</td><td class="c">${r.replied_at?String(r.replied_at).slice(0,10):''}</td></tr>`).join('');
   countText.textContent=`${view.length} / ${data.length}건`;
   const c=s=>data.filter(r=>r.status===s).length;
   sum.innerHTML=['접수','검토','진행','완료','보류'].map(k=>
@@ -244,16 +244,16 @@ async function save(){
     if(/images/.test(m)&&/column|schema|cache/i.test(m)){msg('저장 실패: DB 에 이미지 칸(images)이 없습니다.');alert('수정요청 테이블에 이미지 칸(images)이 아직 없습니다.\nSupabase SQL Editor 에서 sql_v326_mod_request_images.sql 을 한 번 실행한 뒤 다시 저장하세요.');return}
     msg('저장 실패: '+m);alert('저장 실패: '+m.slice(0,200))}
 }
-/* v407: [🤖 수정] — 이 요청을 클로드에게 넘긴다 (마스터·관리자만 · DB 에서도 막음).
-   누르면 알림(수정요청 새 글 규칙)이 가고, 관리자가 클로드에게 확인을 시키면 '요청' 글을 가져가 계획을 처리답변에 적고(승인대기), 관리자가 승인하면 코드를 고친 뒤 완료로 바꾼다. */
-const AIT={'요청':'수정 요청됨 — 관리자에게 알림을 보냈습니다 (클로드에게 「수정요청 확인해줘」라고 하면 검토 시작)','승인대기':'클로드가 검토함 — 관리자 승인을 기다리는 중 (처리답변 참고)','완료':'클로드가 수정을 반영했습니다','반려':'수정하지 않기로 했습니다 (처리답변 참고)'};
+/* v407: [🤖 수정] — 이 요청을 개발 담당에게 넘긴다 (마스터·관리자만 · DB 에서도 막음).
+   누르면 알림(수정요청 새 글 규칙)이 가고, 관리자가 개발 담당에게 확인을 시키면 '요청' 글을 가져가 계획을 처리답변에 적고(승인대기), 관리자가 승인하면 코드를 고친 뒤 완료로 바꾼다. */
+const AIT={'요청':'수정 요청됨 — 관리자에게 알림을 보냈습니다 (개발 담당에게 「수정요청 확인해줘」라고 하면 검토 시작)','승인대기':'개발 담당이 검토함 — 관리자 승인을 기다리는 중 (처리답변 참고)','완료':'개발 담당이 수정을 반영했습니다','반려':'수정하지 않기로 했습니다 (처리답변 참고)'};
 function aiCan(){try{const a=MESDB.auth&&MESDB.auth();const r=a&&a.role;return r==='master'||r==='admin'}catch(e){return false}}
 function aiShow(r){
   const b=$('aiBtn'),row=$('aiRow'),st=r&&r.ai_state;
-  b.style.display='none';   /* v417: [🤖 수정] 버튼은 쓰지 않는다 — [저장]하면 알림(클로드에 붙여 넣는 요청문)이 간다 */
+  b.style.display='none';   /* v417: [🤖 수정] 버튼은 쓰지 않는다 — [저장]하면 알림(개발 담당에 붙여 넣는 요청문)이 간다 */
   b.textContent=st==='요청'?'🤖 수정 요청 취소':'🤖 수정';
-  b.title=st?(AIT[st]||st):'이 요청을 클로드(개발 도우미)에게 넘깁니다. 누르면 관리자에게 알림이 갑니다. (마스터·관리자만)';
-  row.style.display='none';   /* v409: 「클로드」 줄은 보이지 않게 (요청 — 버튼 글자와 목록의 🤖 로만 표시) */
+  b.title=st?(AIT[st]||st):'이 요청을 개발 담당에게 넘깁니다. 누르면 관리자에게 알림이 갑니다. (마스터·관리자만)';
+  row.style.display='none';   /* v409: 「개발 담당」 줄은 보이지 않게 (요청 — 버튼 글자와 목록의 🤖 로만 표시) */
   if(st)$('aiInfo').textContent=(AIT[st]||st)+(r.ai_requested_by?` · 요청 ${r.ai_requested_by}`:'')+(r.ai_requested_at?` ${new Date(r.ai_requested_at).toLocaleString('ko-KR',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}`:'');
 }
 const aiPrompt=id=>`IPTK MES 수정요청 #${id} 처리해줘.\n- 수정요청게시판(mod_requests) req_id=${id} 글의 제목·내용을 읽고, 첨부 이미지(images 칸의 그림 주소)를 직접 열어 보고 참고해.\n- 무엇을 어떻게 고칠지 계획을 먼저 보여 주고, 내가 승인하면 수정·확인 후 main 에 올리고 게시판을 완료 처리해.`;
@@ -261,16 +261,16 @@ async function aiAsk(){
   if(!selId)return msg('요청을 먼저 선택(저장)하세요.');
   const r=data.find(x=>x.req_id===selId);if(!r)return;
   const off=r.ai_state==='요청';
-  if(!off&&!confirm(`#${selId} "${r.title||''}"\n\n이 요청을 클로드에게 넘깁니다.\n클로드가 내용을 검토해 수정 계획을 알려 주고, 승인한 뒤에만 코드를 고칩니다.\n계속할까요?`))return;
+  if(!off&&!confirm(`#${selId} "${r.title||''}"\n\n이 요청을 개발 담당에게 넘깁니다.\n개발 담당이 내용을 검토해 수정 계획을 알려 주고, 승인한 뒤에만 코드를 고칩니다.\n계속할까요?`))return;
   try{
     await MESDB.table(T).upsert({req_id:selId,ai_state:off?null:'요청',status:off?r.status:(r.status==='접수'?'검토':r.status),updated_at:new Date().toISOString()},'req_id');
     await load();pick(selId);
-    /* v416: 알림(ntfy)과 같은 요청문을 이 기기의 클립보드에도 복사 — 클로드에 그대로 붙여 넣으면 된다 */
+    /* v416: 알림(ntfy)과 같은 요청문을 이 기기의 클립보드에도 복사 — 개발 담당에 그대로 붙여 넣으면 된다 */
     let cp=false;if(!off){try{await navigator.clipboard.writeText(aiPrompt(selId));cp=true}catch(e){}}
-    msg(off?`#${selId} 클로드 수정 요청을 취소했습니다.`:`#${selId} 클로드 수정 요청 등록 · 알림 전송`+(cp?' · 요청문을 복사했습니다 (클로드에 붙여 넣기)':' · 알림의 문구를 복사해 클로드에 붙여 넣으세요'));
+    msg(off?`#${selId} 개발 담당 수정 요청을 취소했습니다.`:`#${selId} 개발 담당 수정 요청 등록 · 알림 전송`+(cp?' · 요청문을 복사했습니다 (개발 담당에 붙여 넣기)':' · 알림의 문구를 복사해 개발 담당에 붙여 넣으세요'));
     try{window.parent.MESDB?.notify?.(T)}catch(e){}
   }catch(e){const m=String(e.message||e);msg('요청 실패: '+m.slice(0,140));
-    if(/ai_state/.test(m)&&/column|schema|cache/i.test(m))alert('DB 에 클로드 요청 칸(ai_state)이 없습니다. sql_v407_modreq_ai.sql 을 실행하세요.')}
+    if(/ai_state/.test(m)&&/column|schema|cache/i.test(m))alert('DB 에 개발 담당 요청 칸(ai_state)이 없습니다. sql_v407_modreq_ai.sql 을 실행하세요.')}
 }
 function setStatus(s){if(!selId)return msg('요청을 먼저 선택하세요.');$('status').value=s;if(!$('reply').value.trim())$('reply').value='처리 완료';save()}
 async function remove(){
