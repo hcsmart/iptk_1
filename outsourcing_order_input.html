@@ -151,6 +151,59 @@ tr.rdone td{color:#8b98a3}
 /* v317: 부품 행 앞 5칸(조·그림·부품코드·부품명·소요수)은 클릭하면 그림보드 */
 #routeBody tr[data-ri]>td:nth-child(n+2):nth-child(-n+6){cursor:pointer}#routeBody tr[data-ri]>td:nth-child(n+2):nth-child(-n+6):hover{box-shadow:inset 0 0 0 1px #2f75b5}
 </style>
+<!-- v411: 모바일 보기 — 세로로 길게 내려 보고, 부품마다 카드 한 장(공정은 누르는 단추)으로 보여 준다. mes_view.js 가 [자동/PC/모바일]에 따라 켜고 끈다 -->
+<style data-mesm="(max-width:700px)" media="(max-width:700px)">
+html,body{height:auto;min-height:100%}body{overflow:auto;font-size:13px}
+.screen{height:auto;min-height:100%}
+.title{height:auto;padding:8px 10px 6px}.title h1{font-size:18px}
+.ctxhint{display:none}
+/* 찾기 줄: 이름표+입력칸 2쌍씩, 단추는 2개씩. 엑셀·도면PDF삭제는 PC 보기에서 쓴다 */
+.filters{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr)!important;padding:8px;gap:6px;align-items:center}
+.filters>.label{font-size:12px;white-space:nowrap}
+.filters>.field,.filters>:not(.label):not(.btn):not(.vftag):not(datalist):not(input[type=file]){width:100%!important;min-width:0!important;max-width:none!important;height:38px;font-size:16px}
+.filters>* .field,.filters>* input{width:100%!important;min-width:0!important;height:38px;font-size:16px}
+.filters>.btn{grid-column:span 2;height:38px;min-width:0;padding:0 4px;font-size:13px;white-space:nowrap}
+.filters>#btnXlOut,.filters>.btn[onclick^="xlrFile"],.filters>.btn[onclick^="dwgDelPicked"]{display:none}
+.filters>.vftag{grid-column:1/-1;margin:0;text-align:center;padding:7px 9px}
+.filters:after{content:'공정 단추를 누르면 발주 · 입고 · 확정 창이 열립니다';grid-column:1/-1;font-size:12px;color:#4a6b88}
+.btn{height:38px}
+.panes{display:block!important;padding:8px 8px 0!important;height:auto!important}
+.panes>.box{display:block!important;margin-bottom:8px}
+.box-title{height:auto;min-height:30px;flex-wrap:wrap;padding:4px 6px;font-size:13px}
+.legend{flex:1 1 100%;margin:3px 0 0;text-align:center;line-height:1.7}
+/* 제번리스트: 낮게 두고 안에서만 위아래로 민다 */
+.panes>.box:first-child .tablewrap{max-height:27vh;overflow:auto}
+#jobListTable th,#jobListTable td{height:34px;font-size:13px}
+#jobListTable col:nth-child(1){width:31%!important}#jobListTable col:nth-child(2){width:31%!important}#jobListTable col:nth-child(3){width:13%!important}#jobListTable col:nth-child(4){width:25%!important}
+/* 부품별 가공공정: 표 → 카드. 1줄 = 부품(체크·조·그림·코드·이름·수량), 그 아래 공정 단추가 순서대로 */
+.panes>.box:nth-child(2) .tablewrap{overflow:visible!important}
+.panes>.box:nth-child(2) table,.panes>.box:nth-child(2) tbody{display:block!important;width:100%!important;min-width:0!important}
+.panes>.box:nth-child(2) colgroup,.panes>.box:nth-child(2) thead{display:none!important}
+#routeBody tr{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:8px 6px 9px;border-bottom:2px solid #b9c6d1;background:#fff}
+#routeBody td{display:block;position:static!important;left:auto!important;width:auto!important;min-width:0!important;max-width:none!important;height:auto;border:0!important;box-shadow:none;padding:0 3px;background:transparent;flex:0 0 auto;font-size:13px}
+#routeBody td:empty{display:none}
+#routeBody tr[data-ri]>td:nth-child(1) input{width:22px;height:22px}
+#routeBody tr[data-ri]>td:nth-child(4){font-weight:700;color:#1f4e79;font-size:14px}
+#routeBody tr[data-ri]>td:nth-child(5){flex:1 1 30%;overflow:hidden;text-overflow:ellipsis}
+#routeBody tr[data-ri]>td:nth-child(6){font-weight:700}#routeBody tr[data-ri]>td:nth-child(6):before{content:'수량 ';font-weight:400;color:#7c8993}
+#routeBody td.route{flex:0 0 calc(33.333% - 3px);min-height:54px;padding:5px 3px!important;border:1px solid #c5ced6!important;border-radius:8px;font-size:13px;line-height:15px;white-space:normal;overflow:hidden}
+#routeBody td.route:first-of-type{margin-left:0}
+#routeBody tr[data-ri]>td.route~td:not(.route){margin-left:auto}
+#routeBody td.route .qtyline,#routeBody td.route .st{font-size:11px;line-height:14px}
+#routeBody tr.jhead{padding:0;border-bottom:0}
+#routeBody tr.jhead td{flex:1 1 100%;padding:8px 10px;font-size:14px;height:auto;position:static!important}#routeBody tr.jhead td.jrest{display:none}
+#routeBody tr.cycold{background:#f4f1ea}#routeBody tr.rdone{background:#f4f6f8}
+/* 발주·입고 창: 화면 폭에 맞추고 입력칸을 크게 */
+#ctxPop,#ctxPop.wide{left:6px!important;right:6px!important;top:6px!important;bottom:auto!important;width:auto!important;max-width:none;max-height:calc(100% - 12px);overflow:auto;font-size:13px}
+#ctxPop .ch{height:40px;font-size:14px;position:sticky;top:0;z-index:2}#ctxPop .ch .x{font-size:20px;padding:0 8px}
+#ctxPop .g{grid-template-columns:70px minmax(0,1fr)}#ctxPop .g .full,#ctxPop .g .chk{grid-column:2/3}
+#ctxPop .g input,#ctxPop .g select,#ctxPop .sel1{height:38px;font-size:16px}
+#ctxPop .cf{position:sticky;bottom:0}#ctxPop .cf .btn{height:40px;flex:1 1 40%;font-size:13px;overflow:hidden;text-overflow:ellipsis}
+#ctxPop table.stp td input,#ctxPop table.hist#cxRcv td input{height:32px;font-size:14px}
+#ctxPop table.stp,#ctxPop .hist{display:block;overflow-x:auto}
+.foot{height:auto;flex-wrap:wrap;padding:6px 8px;gap:6px}.foot .btn{flex:1 1 28%}.msg{flex:1 1 100%;margin:2px 0 0;line-height:1.4}.foot .right{margin-left:0}
+</style>
+<script src="mes_view.js?v=411"></script>
 </head>
 <body>
 <div class="screen">
@@ -835,6 +888,12 @@ async function refreshAll(){
  * ════════════════════════════════════════════════════════════════ */
 const T0=()=>new Date().toLocaleDateString('sv-SE');   /* v405: 한국 시간 기준 오늘 — toISOString 은 오전 9시 전에 어제 날짜가 됐다 */
 let CTX=null;
+/* v411: 모바일 보기 — 공정 칸을 한 번 누르면(탭) 우클릭과 같은 발주·입고 창이 열린다 (휴대폰에는 우클릭이 없다) */
+document.addEventListener('click',e=>{
+ if(!(window.MESVIEW&&MESVIEW.isMobile()))return;
+ const td=e.target.closest&&e.target.closest('#routeBody td.route,#routeBody td.s-house');if(!td||typeof td.oncontextmenu!=='function')return;
+ e.stopPropagation();e.preventDefault();td.oncontextmenu(e);
+},true);
 function ctxClose(){document.getElementById('ctxMask').classList.remove('on');document.getElementById('ctxPop').classList.remove('on');CTX=null}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&CTX)ctxClose()});
 /* v150: 외주가공 발주/공정편집 창 — 제목바를 잡고 드래그 이동 */
