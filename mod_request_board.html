@@ -58,6 +58,40 @@ textarea.fld.reply{min-height:80px;background:#f6fbf6}
 @media(max-width:1000px){.body{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
  .detail{border-left:1px solid var(--line);border-top:0;max-height:48%}
  .searchline{flex-wrap:wrap}}
+/* v409: 휴대폰(좁은 화면) — 한 줄로 길게 내려 보며 손가락으로 누르기 쉽게. 목록은 핵심 칸(요청일·요청자·제목·상태)만 */
+@media(max-width:700px){
+ body{overflow:auto;font-size:14px}.screen{height:auto;min-height:100%}
+ .title{height:auto;padding:8px 10px 6px}.title h1{font-size:18px}.title small{display:none}
+ .searchline{margin:8px 8px 0;padding:8px;gap:6px;overflow:visible}
+ .searchline .lab{display:none}
+ .searchline select{height:38px;flex:1 1 30%;min-width:0;width:auto!important;font-size:14px}
+ .searchline input.q{flex:1 1 100%;max-width:none;height:38px;font-size:16px;order:-1}
+ .searchline .btn{height:38px;flex:1 1 0}.searchline label.chk{height:38px}
+ .sum{flex:1 1 100%;flex-wrap:wrap;font-size:12px}
+ .btn{height:40px;min-width:0;padding:0 12px;font-size:14px}
+ .body{display:block;margin:8px 8px 8px}
+ .gridbox{max-height:38vh;overflow:auto}
+ /* 목록은 표 대신 카드 — 1줄: 제목 + 상태, 2줄: 요청일 · 요청자 · 화면 */
+ table,tbody{display:block;min-width:0!important;width:100%!important}colgroup,thead{display:none}   /* 열 너비 조절 기능이 표에 고정 너비를 넣으므로 강제로 푼다 */
+ #tb tr{display:flex;flex-wrap:wrap;align-items:center;gap:3px 10px;padding:9px 10px;border-bottom:1px solid var(--line2)}
+ #tb td{display:block;height:auto;border:0;padding:0;background:transparent!important;font-size:12px;color:#6b7a87;text-align:left;overflow:visible;flex:0 0 auto;order:3;position:static!important;width:auto!important;border:0!important;box-shadow:none!important}
+ #tb td:nth-child(1),#tb td:nth-child(4),#tb td:nth-child(6),#tb td:nth-child(7),#tb td:nth-child(10){display:none}
+ #tb td:nth-child(8){order:1;flex:1 1 calc(100% - 100px);min-width:0;overflow:hidden;font-size:15px;font-weight:700;color:var(--ink)}
+ #tb td:nth-child(9){order:2;margin-left:auto}
+ #tb td:nth-child(5){flex:1 1 0;min-width:0;overflow:hidden}
+ #tb tr:nth-child(even){background:#fafcfd}#tb tr.sel{background:#2d75b7}#tb tr.sel td{color:#fff}
+ .detail{border:1px solid var(--line);margin-top:8px;max-height:none;padding:10px 10px 0;gap:8px;overflow:visible}
+ .row,.row.two{grid-template-columns:[l1] 62px [v1] minmax(0,1fr) [end]}
+ .row.two>.lab:nth-child(3){grid-column:l1}
+ .lab{height:38px;font-size:12px}
+ .fld{height:38px;font-size:16px}
+ textarea.fld{min-height:130px}textarea.fld.reply{min-height:90px}
+ .imgbox .hint{display:none}.imgbox .add{height:38px;font-size:14px}
+ .detail .acts{position:static;padding:8px 0 10px;gap:6px}
+ .detail .acts .btn{flex:1 1 30%;padding:0 4px;font-size:13px;white-space:nowrap}
+ #aiInfo{height:auto!important;min-height:38px;white-space:normal!important;font-size:13px;padding:6px;line-height:1.4}
+ .foot{height:auto;flex-wrap:wrap;padding:6px 8px}.msg{flex:1 1 100%;margin:4px 0 0}
+}
 </style></head><body><div class="screen">
 <div class="title"><h1>수정요청게시판 <small>화면 수정·오류·기능추가 요청을 등록하고 처리 상태를 확인합니다.</small></h1></div>
 <div class="searchline">
@@ -218,7 +252,8 @@ function aiShow(r){
   const b=$('aiBtn'),row=$('aiRow'),st=r&&r.ai_state;
   b.style.display=(r&&aiCan()&&(!st||st==='요청'||st==='반려'))?'':'none';
   b.textContent=st==='요청'?'🤖 수정 요청 취소':'🤖 수정';
-  row.style.display=st?'':'none';
+  b.title=st?(AIT[st]||st):'이 요청을 클로드(개발 도우미)에게 넘깁니다. 누르면 관리자에게 알림이 갑니다. (마스터·관리자만)';
+  row.style.display='none';   /* v409: 「클로드」 줄은 보이지 않게 (요청 — 버튼 글자와 목록의 🤖 로만 표시) */
   if(st)$('aiInfo').textContent=(AIT[st]||st)+(r.ai_requested_by?` · 요청 ${r.ai_requested_by}`:'')+(r.ai_requested_at?` ${new Date(r.ai_requested_at).toLocaleString('ko-KR',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}`:'');
 }
 async function aiAsk(){
