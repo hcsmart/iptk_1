@@ -256,6 +256,7 @@ function aiShow(r){
   row.style.display='none';   /* v409: 「클로드」 줄은 보이지 않게 (요청 — 버튼 글자와 목록의 🤖 로만 표시) */
   if(st)$('aiInfo').textContent=(AIT[st]||st)+(r.ai_requested_by?` · 요청 ${r.ai_requested_by}`:'')+(r.ai_requested_at?` ${new Date(r.ai_requested_at).toLocaleString('ko-KR',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}`:'');
 }
+const aiPrompt=id=>`IPTK MES 수정요청 #${id} 처리해줘.\n- 수정요청게시판(mod_requests) req_id=${id} 글의 제목·내용을 읽고, 첨부 이미지(images 칸의 그림 주소)를 직접 열어 보고 참고해.\n- 무엇을 어떻게 고칠지 계획을 먼저 보여 주고, 내가 승인하면 수정·확인 후 main 에 올리고 게시판을 완료 처리해.`;
 async function aiAsk(){
   if(!selId)return msg('요청을 먼저 선택(저장)하세요.');
   const r=data.find(x=>x.req_id===selId);if(!r)return;
@@ -263,7 +264,10 @@ async function aiAsk(){
   if(!off&&!confirm(`#${selId} "${r.title||''}"\n\n이 요청을 클로드에게 넘깁니다.\n클로드가 내용을 검토해 수정 계획을 알려 주고, 승인한 뒤에만 코드를 고칩니다.\n계속할까요?`))return;
   try{
     await MESDB.table(T).upsert({req_id:selId,ai_state:off?null:'요청',status:off?r.status:(r.status==='접수'?'검토':r.status),updated_at:new Date().toISOString()},'req_id');
-    await load();pick(selId);msg(off?`#${selId} 클로드 수정 요청을 취소했습니다.`:`#${selId} 클로드 수정 요청을 등록하고 관리자에게 알림을 보냈습니다.`);
+    await load();pick(selId);
+    /* v416: 알림(ntfy)과 같은 요청문을 이 기기의 클립보드에도 복사 — 클로드에 그대로 붙여 넣으면 된다 */
+    let cp=false;if(!off){try{await navigator.clipboard.writeText(aiPrompt(selId));cp=true}catch(e){}}
+    msg(off?`#${selId} 클로드 수정 요청을 취소했습니다.`:`#${selId} 클로드 수정 요청 등록 · 알림 전송`+(cp?' · 요청문을 복사했습니다 (클로드에 붙여 넣기)':' · 알림의 문구를 복사해 클로드에 붙여 넣으세요'));
     try{window.parent.MESDB?.notify?.(T)}catch(e){}
   }catch(e){const m=String(e.message||e);msg('요청 실패: '+m.slice(0,140));
     if(/ai_state/.test(m)&&/column|schema|cache/i.test(m))alert('DB 에 클로드 요청 칸(ai_state)이 없습니다. sql_v407_modreq_ai.sql 을 실행하세요.')}
