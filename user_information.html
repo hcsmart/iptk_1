@@ -302,7 +302,7 @@ function fillPassword(u){
   const p=PWMAP[u?.user_id];
   if(!p){el.value='(발급 기록 없음)';el.title='이 계정은 발급 비밀번호 기록이 없습니다.';return}
   el.value=p.temp_password;
-  el.title=p.changed_by_user?'본인이 비밀번호를 변경했습니다. 아래 값은 더 이상 유효하지 않습니다.':'발급 시각 '+String(p.issued_at).slice(0,16);
+  el.title=p.changed_by_user?'본인이 비밀번호를 변경했습니다. 아래 값은 더 이상 유효하지 않습니다.':'발급 시각 '+new Date(p.issued_at).toLocaleString('sv-SE').slice(0,16);
   el.style.color=p.changed_by_user?'#c62828':'';
 }
 async function togglePasswords(){

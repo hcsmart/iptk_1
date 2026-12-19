@@ -92,7 +92,7 @@ function msg(t){message.textContent=t}
 /* v39: 완료일 기본기간을 당월로 고정하면 완료일이 없는 신규 수주가 조회되지 않는다.
    초기값은 '전체 기간'으로 두고, 필요할 때 사용자가 좁히도록 한다. */
 cd1.value='';cd2.value='';
-month.value=new Date().toISOString().slice(0,7);search();
+month.value=new Date().toLocaleDateString('sv-SE').slice(0,7);search();
 /* v32: 스냅샷 테이블 → sales_status_view 실집계 조회 */
 const _online=()=>!!(window.MESDB&&MESDB.online);
 async function loadLive(){
@@ -122,7 +122,7 @@ async function applyPurchase(){
  if(!_online())return;
  try{
   if(!_CONF)_CONF=await MESDB.table('order_lines').select('select=job_no,category,quote_price,confirm_price,nego_rate,confirm_date&status=eq.입고확정');
-  const ym=month.value||new Date().toISOString().slice(0,7);
+  const ym=month.value||new Date().toLocaleDateString('sv-SE').slice(0,7);
   rows.forEach(r=>{const ls=_CONF.filter(l=>l.job_no===r.job&&['원재료','구매품','외주가공','외주설계'].includes(l.category));
    r.total=ls.reduce((a,l)=>a+confAmt(l),0);
    r.month=ls.filter(l=>String(l.confirm_date||'').slice(0,7)===ym).reduce((a,l)=>a+confAmt(l),0)});

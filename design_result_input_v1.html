@@ -170,7 +170,7 @@ async function delResult(){
 async function doneStep(){
  if(!selStep){msg('세부공정을 선택하세요.');return}
  try{await MESDB.table('design_plan_steps').upsert({row_no:selStep.row_no,step_completed:true,
-   completion_date:new Date().toISOString().slice(0,10)},'row_no');
+   completion_date:new Date().toLocaleDateString('sv-SE')},'row_no');
   selStep.done=true;renderSteps();msg(`세부공정 ${selStep.process_code} 을(를) 완료 처리했습니다.`);
  }catch(e){msg('완료 처리 실패: '+String(e.message||e).slice(0,120))}
 }
@@ -180,7 +180,7 @@ async function doneDesign(){
  /* v43: design_plans 의 PK 는 job_no 이고 row_no 는 DB identity 다.
     row_no 가 비어 있으면 null 이 전송돼 NOT NULL 위반이 나므로 아예 보내지 않는다. */
  try{await MESDB.table('design_plans').upsert({job_no:selJob.job_no,
-   design_completed:true,design_completed_date:new Date().toISOString().slice(0,10)},'job_no');
+   design_completed:true,design_completed_date:new Date().toLocaleDateString('sv-SE')},'job_no');
   msg(`${selJob.job_no} 설계를 완료 처리했습니다.`);await search();
  }catch(e){msg('완료 처리 실패: '+String(e.message||e).slice(0,120))}
 }
@@ -198,7 +198,7 @@ qItem.addEventListener('change',()=>comboPick('item'));
  el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();comboPick(el===qJob?'job':'item')}});
  el.addEventListener('input',()=>{if(!el.value.trim())search()});
 });
-fDate.value=new Date().toISOString().slice(0,10);
+fDate.value=new Date().toLocaleDateString('sv-SE');
 window.MES={search,save:addResult,setMessage:msg};
 search();</script><script src="mes_sample.js?v=169"></script><script src="mes_scene.js?v=78"></script><script src="mes_demo.js?v=78"></script><script src="mes_db.js?v=171"></script>
 <script src="mes_lookup.js?v=299"></script>

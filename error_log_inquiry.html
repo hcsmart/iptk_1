@@ -54,7 +54,7 @@ tbody tr.sel td.b,tbody tr.sel td.w{background:#2d75b7;color:#fff}
 let data=[],view=[],selId=null;
 function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function msg(t){message.textContent=t}
-function when(v){return String(v??'').replace('T',' ').slice(0,19)}
+function when(v){if(!v)return '';const d=new Date(v);return isNaN(d)?String(v):d.toLocaleString('sv-SE')}   /* v427: 한국 시간(그 PC 시간대)으로 표시 */
 
 async function load(){
   try{
@@ -69,7 +69,7 @@ async function load(){
 function search(){
   const f=dt_f.value,t=dt_t.value,lv=flv.value,pg=fpg.value,us=fus.value.trim(),kw=q.value.trim().toLowerCase();
   view=data.filter(r=>{
-    const d=String(r.occurred_at||'').slice(0,10);
+    const d=when(r.occurred_at).slice(0,10);
     if(f&&d<f)return false;
     if(t&&d>t)return false;
     if(lv&&r.level!==lv)return false;

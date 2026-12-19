@@ -187,7 +187,7 @@ async function addResult(){
   await MESDB.table('design_results').upsert({
    work_type:'조립',worker_name:wk,job_no:j.job,process_code:s.mp||null,
    machining_process_code:s.mp||null,machining_process_name:s.mpName||null,
-   work_date:workDate.value||new Date().toISOString().slice(0,10),work_minutes:m,
+   work_date:workDate.value||new Date().toLocaleDateString('sv-SE'),work_minutes:m,
    headcount:hc,hourly_rate:rt,labor_cost:Math.round(m/60*hc*rt)},'row_no');
   minutes.value='';await loadResults();
   msg(`${wk} 실적 ${m}분 × ${hc}명 × ${rt.toLocaleString()}원/h = 조립비 ${Math.round(m/60*hc*rt).toLocaleString()}원을 등록했습니다.`);
@@ -216,7 +216,7 @@ async function completeStep(){
   /* v39: 신규 행은 row_no 를 보내지 않고 identity 에 맡긴다 */
   const _as={job_no:j.job,
    machining_process_code:s.mp,machining_process_name:s.mpName,step_completed:true,
-   completion_date:new Date().toISOString().slice(0,10)};
+   completion_date:new Date().toLocaleDateString('sv-SE')};
   if(row!=null){await MESDB.table('assembly_steps').upsert({row_no:Number(row),..._as},'row_no')}
   else{const r=await MESDB.table('assembly_steps').insertOne(_as);if(r&&r.row_no!=null)s.row=r.row_no}
   s.done=true;s.rate=100;renderSteps();
@@ -230,7 +230,7 @@ async function completeAssembly(){
  if(!online())return msg('DB 미연결 상태에서는 완료 처리할 수 없습니다.');
  try{
   await MESDB.table('assembly_jobs').upsert({job_no:j.job,assembly_completed:true,
-   completed_date:new Date().toISOString().slice(0,10),updated_at:new Date().toISOString()},'job_no');
+   completed_date:new Date().toLocaleDateString('sv-SE'),updated_at:new Date().toISOString()},'job_no');
   j.done=true;await loadJobs();
   msg(`${j.job} 조립을 완료 처리했습니다.`);
  }catch(e){msg('완료 처리 실패: '+String(e.message||e).slice(0,110))}
@@ -249,8 +249,8 @@ async function inspectionSheet(){
   if(!ex.length){
    await MESDB.table('order_lines').upsert([{category:'조립',status:'입고',job_no:j.job,
      item_name:j.item||null,part_name:'조립완성품',order_qty:1,receipt_qty:1,
-     receipt_date:new Date().toISOString().slice(0,10),
-     order_date:new Date().toISOString().slice(0,10),updated_at:new Date().toISOString()}]);
+     receipt_date:new Date().toLocaleDateString('sv-SE'),
+     order_date:new Date().toLocaleDateString('sv-SE'),updated_at:new Date().toISOString()}]);
   }
   j.insp=cnt;renderJobs();
   msg(`${j.job} 검사시트를 작성했습니다. (검사횟수 ${cnt} · 기준정보>검사실적등록의 조립검사 대상에 등록)`);
@@ -261,7 +261,7 @@ function msg(t){message.textContent=t}
 /* 작업자: 사용자정보(사원 마스터)에서 목록을 받아 datalist 로 제안하고, 없는 이름은 직접 입력해도 된다 */
 function fillWorkers(){workerList.innerHTML=WORKERS.map(w=>`<option value="${String(w).replace(/"/g,'&quot;')}"></option>`).join('')}
 const renderWorkers=fillWorkers;
-fillWorkers();workDate.value=new Date().toISOString().slice(0,10);
+fillWorkers();workDate.value=new Date().toLocaleDateString('sv-SE');
 renderJobs();renderSteps();renderResults();window.MES={search,save:addResult,exportCsv,setMessage:msg,reload:loadJobs};loadJobs();loadProcs();
 </script>
 <script src="mes_db.js?v=171"></script>

@@ -63,7 +63,7 @@ async function custLoad(){
 /* ── 집계 ── */
 async function load(){
  await waitDB();if(!online()){msg('DB 미연결 상태입니다.');return}
- const ym=month.value||new Date().toISOString().slice(0,7);month.value=ym;const cu=custQ.value;
+ const ym=month.value||new Date().toLocaleDateString('sv-SE').slice(0,7);month.value=ym;const cu=custQ.value;
  msg('집계 중…');
  try{
   const [so,ola,dr,ex,jp,pcs,eqs]=await Promise.all([
@@ -386,7 +386,7 @@ async function makePpt(){
  finally{btn.disabled=false}
 }
 window.MES={search:load,setMessage:msg};
-month.value=new Date().toISOString().slice(0,7);
+month.value=new Date().toLocaleDateString('sv-SE').slice(0,7);
 (async()=>{await waitDB();if(online()){await custLoad();load()}})();
 </script>
 <script src="mes_db.js?v=285"></script>

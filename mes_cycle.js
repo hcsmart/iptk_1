@@ -20,8 +20,8 @@ const key=p=>String(p||'').trim();
 const online=()=>!!(window.MESDB&&MESDB.online);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-const toEntry=r=>({no:Number(r.cycle_no)||1,reason:r.reason||'',memo:r.memo||'',by:r.started_by||'',at:String(r.started_at||'').slice(0,10),
-    ended:!!r.ended_at,endAt:String(r.ended_at||'').slice(0,10),endReason:r.end_reason||'',endMemo:r.end_memo||'',endBy:r.ended_by||''});
+const toEntry=r=>({no:Number(r.cycle_no)||1,reason:r.reason||'',memo:r.memo||'',by:r.started_by||'',at:r.started_at?new Date(r.started_at).toLocaleDateString('sv-SE'):'',
+    ended:!!r.ended_at,endAt:r.ended_at?new Date(r.ended_at).toLocaleDateString('sv-SE'):'',endReason:r.end_reason||'',endMemo:r.end_memo||'',endBy:r.ended_by||''});
 /* v269: 여러 제번을 한 번에 읽어 제번별 상태(snap)로 돌려준다 — 사내외가공 발주 「전체 부품 보기」용.
    restore(snap) 으로 현재 제번 상태를 바꿔 끼운다 (DB 조회 없음) */
 function snap(){return {JOB,CAT,HIST}}
