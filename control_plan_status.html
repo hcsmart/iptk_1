@@ -16,7 +16,8 @@ tbody tr.sel td.w,tbody tr.sel td.b,tbody tr.sel td.g{background:#2d75b7;color:#
 @media(max-width:1400px){.formgrid{grid-template-columns:92px minmax(0,1fr) 92px minmax(0,1fr)}}
 @media(max-width:880px){.formgrid{grid-template-columns:88px minmax(0,1fr)}.gridbox{margin:0 6px}.searchline{margin:0 6px;padding:4px 6px}.title{height:auto;min-height:44px;padding:7px 8px 5px}.title h1{font-size:17px}.title small{display:block;margin:2px 0 0;font-size:10px}.form{max-height:50%;padding:8px 6px 7px}.field,.searchline input,.searchline select{font-size:16px;height:34px}textarea.field{height:56px}.pick button{width:34px;height:34px}.foot{height:auto;min-height:43px;flex-wrap:wrap;padding:6px}.btn{height:34px;min-width:56px}.foot .msg{margin-left:0;flex:1 0 100%;order:9}.foot .right{margin-left:auto}}
 .formgrid>*{min-width:0}
-</style></head>
+</style><script src="mes_view.js?v=415" data-base></script><!-- v415: 모바일 보기 -->
+</head>
 <body><div class="screen">
 <div class="title"><h1>관리계획서 현황 <small>관리항목별 규격·주기·계측기를 조회합니다. 지정 계측기의 교정만료 여부까지 함께 확인합니다.</small></h1></div>
 <div class="searchline"><span class="lab">검색어</span><input id="q" class="q"><span class="lab">공정그룹</span><select id="fg"><option></option><option>가공</option><option>설계</option><option>조립</option></select><span class="lab">특별특성</span><select id="fc"><option></option><option>일반</option><option>SC(안전)</option><option>CC(중요)</option></select><span class="lab">알림</span><select id="fa"><option></option><option>정상</option><option>계측기 미지정</option><option>계측기 교정임박</option><option>계측기 교정만료</option><option>교정 미등록</option><option>관리규격 미정</option><option>검사주기 미정</option></select><button class="btn" onclick="search()">⌕ 검색</button><button class="btn" onclick="clearSearch()">지우기</button><button class="btn" onclick="exportCsv()">▤ EXCEL</button></div>

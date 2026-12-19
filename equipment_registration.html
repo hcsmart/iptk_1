@@ -15,7 +15,8 @@ button,input,select,textarea{font:inherit;color:inherit}.screen{height:100%;disp
 @media(max-width:1400px){.formgrid{grid-template-columns:92px minmax(0,1fr) 92px minmax(0,1fr)}}
 @media(max-width:880px){.formgrid{grid-template-columns:92px minmax(0,1fr)}}
 .formgrid>*{min-width:0}
-</style></head>
+</style><script src="mes_view.js?v=415" data-base></script><!-- v415: 모바일 보기 -->
+</head>
 <body><div class="screen">
 <div class="title"><h1>설비등록 <small>생산/가공 설비의 코드, 그룹, 사용여부를 관리합니다.</small></h1></div>
 <section class="form"><div class="formgrid"><div class="label">설비코드</div><input id="code" class="field"><div class="label">설비명</div><input id="name" class="field"><div class="label">설비그룹</div><select id="group" class="field"><option></option><option>가공</option><option>사상</option><option>주조</option><option>검사</option><option>조립</option></select></div><div class="formgrid"><div class="label">비고</div><input id="remark" class="field"><div class="label">사용여부</div><select id="use" class="field"><option>Y</option><option>N</option></select><div class="label"></div><span></span></div></section>
