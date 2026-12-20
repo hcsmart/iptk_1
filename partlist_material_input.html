@@ -33,8 +33,8 @@ tbody tr:nth-child(even) td{background:#fafcfd}tbody tr:hover td{background:#edf
 #xPrev{border:1px solid #c7d1d9;background:#fff;max-height:280px;overflow:auto;margin-top:6px}
 #xPrev th,#xPrev td{height:24px;font-size:12px}
 #xPrev tr.bad td{color:#b04a4a;background:#fdf1f1}
-body.plx-drag::after{content:"여기에 놓으면 PART LIST 엑셀을 불러옵니다";position:fixed;inset:8px;border:3px dashed #2f75b5;border-radius:12px;background:rgba(47,117,181,.12);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:#1f4e79;z-index:9999;pointer-events:none}
-</style><script src="mes_view.js?v=422" data-base data-tap="tbody tr"></script><script src="mes_plxl.js?v=428"></script><!-- v415: 모바일 보기 -->
+body.plx-drag::after{content:"여기에 놓으면 불러옵니다 — PART LIST 엑셀 · 도면 PDF·ZIP";position:fixed;inset:8px;border:3px dashed #2f75b5;border-radius:12px;background:rgba(47,117,181,.12);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:#1f4e79;z-index:9999;pointer-events:none}
+</style><script src="mes_view.js?v=422" data-base data-tap="tbody tr"></script><script src="mes_plxl.js?v=429"></script><!-- v415: 모바일 보기 -->
 </head><body><div class="screen">
 <div class="title"><h1>PartList 등록(원재료)</h1><small>설계관리 · PARTLIST</small></div>
 
@@ -42,7 +42,7 @@ body.plx-drag::after{content:"여기에 놓으면 PART LIST 엑셀을 불러옵�
  <span class="lb" title="관리제번을 고르면 그 공정 제번(A·B·C…)만 제번 칸에 뜹니다 (v268)">관리제번</span><input id="q_job" class="field" style="width:190px" autocomplete="off">
  <span class="lb">품번</span><input id="q_pn" class="field" style="width:150px" placeholder="품번 입력/선택" list="pnDL" autocomplete="off" title="수주등록의 품번 — 고르면 그 제번을 엽니다"><datalist id="pnDL"></datalist>
  <button class="btn" onclick="search()" style="height:28px">⌕ 검색</button>
- <span class="hint">관리제번 · 공정 선택 → 엑셀 <b>금형번호·품명·재질·규격·두께·수량</b> 복사(<b>Ctrl+C</b>) → <b>Ctrl+V</b> → 리스트에 추가 → 체크 → <b>[▤ 등록]</b> · <b>엑셀파일을 화면에 끌어다 놓아도 됩니다</b></span>
+ <span class="hint">관리제번 · 공정 선택 → 엑셀 <b>금형번호·품명·재질·규격·두께·수량</b> 복사(<b>Ctrl+C</b>) → <b>Ctrl+V</b> → 리스트에 추가 → 체크 → <b>[▤ 등록]</b> · <b>엑셀파일 · 도면 PDF·ZIP 을 화면에 끌어다 놓아도 됩니다</b></span>
 </section>
 
 <div class="gridbox"><table style="min-width:1090px"><thead><tr>
@@ -59,7 +59,7 @@ body.plx-drag::after{content:"여기에 놓으면 PART LIST 엑셀을 불러옵�
  <button style="display:none" class="btn red" onclick="bulkOpen()" title="제번 단위로 PartList 전체를 삭제합니다">⌧ 일괄삭제</button>
  <button class="btn" onclick="manOpen()" title="엑셀 없이 한 행씩 직접 입력합니다">＋ 수동등록</button>
  <button class="btn" onclick="nameFill()" title="리스트에서 품명이 비어 있는 행을 금형번호 앞 3자리 코드(부품관리 → 내장 코드표)로 채웁니다. 이미 적힌 품명은 건드리지 않습니다">✎ 빈 품명 채우기</button>
- <button class="btn" onclick="dwgPickOne()" title="체크한 부품 하나에 도면 PDF 한 개를 올립니다 — 파일 이름이 금형번호와 달라도 체크한 행에 연결됩니다 (이미 있으면 바꾸기/추가 선택)">📄 PDF 개별등록</button><input type="file" id="dwgOne" accept=".pdf,application/pdf" style="display:none" onchange="dwgOneIn(this.files[0]);this.value=''"><button class="btn" onclick="imgDel()" title="체크한 부품(여러 개 가능)의 그림을 지웁니다">🗑 이미지삭제</button><button class="btn" onclick="dwgPickFiles()" title="도면 PDF 여러 개(또는 ZIP)를 한 번에 올립니다 — 파일 이름 앞의 금형번호(예: B17A_BUTTON_DIE_A3.pdf → B17A)로 자동 연결, 도면대장에도 기록">📄 도면PDF 일괄등록</button><input type="file" id="dwgFiles" accept=".pdf,.zip,application/pdf,application/zip" multiple style="display:none" onchange="dwgFilesIn(this.files);this.value=''"><button class="btn" onclick="dwgDelChecked()" title="체크한 부품의 도면 PDF 연결을 지웁니다 — 지울 도면을 고르는 창이 뜹니다. 한 장만 지우려면 빨간 PDF 를 우클릭">🗑 도면PDF삭제</button>
+ <button class="btn" onclick="dwgPickOne()" title="체크한 부품 하나에 도면 PDF 한 개를 올립니다 — 파일 이름이 금형번호와 달라도 체크한 행에 연결됩니다 (이미 있으면 바꾸기/추가 선택)">📄 PDF 개별등록</button><input type="file" id="dwgOne" accept=".pdf,application/pdf" style="display:none" onchange="dwgOneIn(this.files[0]);this.value=''"><button class="btn" onclick="imgDel()" title="체크한 부품(여러 개 가능)의 그림을 지웁니다">🗑 이미지삭제</button><button class="btn" onclick="dwgPickFiles()" title="도면 PDF 여러 개(또는 ZIP)를 한 번에 올립니다 (PDF·ZIP 을 화면에 끌어다 놓아도 됩니다) — 파일 이름 앞의 금형번호(예: B17A_BUTTON_DIE_A3.pdf → B17A)로 자동 연결, 도면대장에도 기록">📄 도면PDF 일괄등록</button><input type="file" id="dwgFiles" accept=".pdf,.zip,application/pdf,application/zip" multiple style="display:none" onchange="dwgFilesIn(this.files);this.value=''"><button class="btn" onclick="dwgDelChecked()" title="체크한 부품의 도면 PDF 연결을 지웁니다 — 지울 도면을 고르는 창이 뜹니다. 한 장만 지우려면 빨간 PDF 를 우클릭">🗑 도면PDF삭제</button>
  <input type="file" id="imgFile" accept="image/*" style="display:none" onchange="imgUp(this.files[0])">
  <button class="btn" onclick="xls()">▤ 엑셀불러오기</button>
  <button class="btn" onclick="window.parent?.closeActive?.()">⊠ 닫기</button>
@@ -378,8 +378,12 @@ async function plxlFile(f){
  document.addEventListener('dragenter',e=>{if(!isF(e))return;n++;document.body.classList.add('plx-drag')});
  document.addEventListener('dragleave',e=>{if(!isF(e))return;if(--n<=0)off()});
  document.addEventListener('dragover',e=>{if(isF(e))e.preventDefault()});
- document.addEventListener('drop',e=>{if(!isF(e))return;off();e.preventDefault();const f=xl(e.dataTransfer.files);
-  if(!f)return msg('엑셀파일(.xlsx · .xls · .csv)만 끌어다 놓을 수 있습니다.');e.stopPropagation();plxlFile(f)},true);
+ document.addEventListener('drop',e=>{if(!isF(e))return;off();e.preventDefault();e.stopPropagation();
+  const fs=[...(e.dataTransfer.files||[])],f=xl(fs),pd=fs.filter(x=>/\.(pdf|zip)$/i.test(x.name||''));
+  if(f){plxlFile(f).then(()=>{if(pd.length)msg('엑셀을 먼저 불러왔습니다 — 도면 PDF·ZIP 은 엑셀을 등록한 뒤 따로 끌어다 놓으세요.')});return}
+  /* 도면 PDF·ZIP → [📄 도면PDF 일괄등록] 과 같은 확인 창 (올리기를 눌러야 등록) */
+  if(pd.length){if(!online())return msg('DB 미연결 상태에서는 도면을 올릴 수 없습니다.');return dwgFilesIn(pd)}
+  msg('엑셀파일(.xlsx · .xls · .csv) 또는 도면 PDF·ZIP 만 끌어다 놓을 수 있습니다.')},true);
 })();
 function tplDown(){
  const rows=[COLS.map(c=>c.t),['예) M-001','상형 다이','SKD11','250*180','30','1'],['예) M-002','샤프트','SCM440','Ø50*120','','2']];
