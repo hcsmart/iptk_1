@@ -49,7 +49,7 @@ tbody tr.new td{color:#1d4f86}
 .xfile select{height:26px;border:1px solid #aeb9c3}
 #xStrike{font-size:11px;color:#8a3a3a;margin:4px 0 0}
 body.drag-on .screen{outline:3px dashed #2f75b5;outline-offset:-6px}
-</style><script src="mes_view.js?v=422" data-base data-tap="tbody tr"></script><!-- v415: 모바일 보기 -->
+</style><script src="mes_view.js?v=422" data-base data-tap="tbody tr"></script><script src="mes_plxl.js?v=428"></script><!-- v415: 모바일 보기 -->
 </head><body><div class="screen">
 <div class="title"><h1>PartList 등록(구매품)</h1><small>설계관리 · PARTLIST</small></div>
 
@@ -496,7 +496,14 @@ async function xlsFile(file){
    });
   }
   if(!sheets.length)throw new Error('읽을 수 있는 시트가 없습니다.');
-  sheets.forEach(sh=>{sh.job=xFindJob(sh.grid);sh.ok=xHasHead(sh.grid)});
+  /* 동구기업 PART LIST(구매품PL) 양식이면 표준 열로 바꿔 읽는다 — 첨부(제조사)→MAKER, "도면"→비고 (mes_plxl.js) */
+  /* 원재료 파일을 잘못 놓았으면 알려 준다 (재질 칸이 있는 표뿐일 때). 동구기업 구매품PL 양식은 표준 열로 바꾼다 */
+  if(window.MESPLXL){
+   const ks=sheets.map(sh=>{const n=MESPLXL.norm(sh.grid);
+    if(n&&n.kind==='pur'){sh.dgJob=n.job||MESPLXL.jobOfName(nm);sh.grid=n.grid;sh.skip=n.skip||0;return 'pur'}
+    return n?n.kind:MESPLXL.kindOf(sh.grid)||(xHasHead(sh.grid)?'?':'')});
+   if(ks.includes('mat')&&!ks.some(k=>k&&k!=='mat'))throw new Error('원재료 PART LIST 파일입니다 — 「PartList 등록(원재료)」 화면에 끌어다 놓으세요.')}
+  sheets.forEach(sh=>{sh.job=sh.dgJob||xFindJob(sh.grid);sh.ok=xHasHead(sh.grid)});
   XF={name:nm,kind:ext,sheets,cur:0};
   const cj=curJobNo();
   let pick=sheets.findIndex(sh=>sh.ok&&cj&&sh.job&&(sh.job===cj||sh.job.startsWith(cj)));
@@ -515,7 +522,7 @@ function xlsSheet(i){
  xFileInfo.innerHTML=`📄 <b>${esc(XF.name)}</b>`+(XF.sheets.length>1?` · 시트 <b>${esc(sh.name)}</b>`:'')
   +(sh.job?` · 관리제번 <b style="color:${cj&&cj!==sh.job?'#b45309':'#1d6b3a'}">${esc(sh.job)}</b>`+(cj&&cj!==sh.job?` <span style="color:#b45309">(화면 제번 ${esc(cj)} 과 다름 — 추가할 때 선택)</span>`:(!cj?' <span style="color:#1d6b3a">(추가할 때 이 제번으로 선택)</span>':'')):' · <span style="color:#8a5a00">관리제번 칸 없음 — 화면 제번으로 추가</span>')
   +(XF.kind==='xls'||XF.kind==='csv'?' · <span style="color:#8a5a00">.xls·.csv 는 취소선을 읽지 못합니다 — 취소 행은 미리보기에서 확인하세요</span>':'');
- xStrike.textContent=sh.struck.length?`취소선 ${sh.struck.length}행 제외: ${sh.struck.slice(0,8).join(' · ')}${sh.struck.length>8?' …':''}`:'';
+ xStrike.textContent=[sh.struck.length?`취소선 ${sh.struck.length}행 제외: ${sh.struck.slice(0,8).join(' · ')}${sh.struck.length>8?' …':''}`:'',sh.skip?`제목·빈 품번 ${sh.skip}줄 제외`:''].filter(Boolean).join(' · ');
  if(!curJobNo()&&sh.job)xJob.textContent=sh.job+' (파일)';
 }
 /* 끌어놓기 — 창 안 점선 칸 또는 화면 어디든 */
