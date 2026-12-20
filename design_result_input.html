@@ -27,7 +27,7 @@ tr.all td{background:#fff9ea;font-weight:700}tr.all td.asm{background:#f3e3b8}tr
 .foot{height:40px;display:flex;align-items:center;gap:6px;padding:0 14px;border-top:1px solid var(--line2);background:#f5f7f8}.msg{margin-left:6px;color:#1d5da3;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 실적 창 */
 #hxMask{position:fixed;inset:0;z-index:9000;display:none}#hxMask.on{display:block}
-#hxPop{position:fixed;z-index:9001;width:540px;max-width:96vw;max-height:92vh;overflow:auto;background:#fff;border:1px solid #6f8090;box-shadow:0 8px 26px rgba(0,0,0,.28);display:none}#hxPop.on{display:block}
+#hxPop{position:fixed;z-index:9001;width:640px;max-width:96vw;max-height:92vh;overflow:auto;background:#fff;border:1px solid #6f8090;box-shadow:0 8px 26px rgba(0,0,0,.28);display:none}#hxPop.on{display:block}
 #hxPop .ch{display:flex;align-items:center;gap:8px;padding:0 8px 0 11px;height:31px;color:#fff;font-weight:700;background:linear-gradient(#8a6d3b,#6b5327);cursor:move;user-select:none}
 #hxPop .ch .x{margin-left:auto;border:0;background:transparent;color:#fff;cursor:pointer;font-size:14px}
 #hxPop .cb{padding:9px 11px 6px}#hxPop .sub{color:#4d5c69;margin-bottom:7px;line-height:1.5}
@@ -35,7 +35,14 @@ tr.all td{background:#fff9ea;font-weight:700}tr.all td.asm{background:#f3e3b8}tr
 #hxPop .g input,#hxPop .g select{height:26px;border:1px solid #b5c0c9;padding:0 5px;width:100%;min-width:0}#hxPop .g input[readonly]{background:#f3f6f8}
 #hxPop .note{margin-top:7px;padding:5px 8px;border:1px solid #e1e7ec;background:#f7f9fb;border-radius:3px;color:#5d6d7b;font-size:11px;line-height:1.5}
 #hxPop .note.ok{border-color:#7fb07f;background:#eef8ee;color:#245c24}#hxPop .note.warn{border-color:#e5ad62;background:#fff7ea;color:#8a4f08}
-#hxPop table.ln{margin-top:6px}#hxPop table.ln th,#hxPop table.ln td{height:24px;font-size:11px;position:static}#hxPop table.ln td button{border:0;background:transparent;color:#b3261e;cursor:pointer;font-weight:700}
+#hxPop td.hist{white-space:normal;padding:2px 6px;font-size:11.5px;font-weight:400;color:#2c3c4a;vertical-align:middle}
+td.hist .hl{display:grid;grid-template-columns:22px 74px 78px minmax(0,1fr) 62px 80px;gap:0 6px;line-height:18px;align-items:baseline}
+td.hist .hl+.hl{border-top:1px dotted #c3ced8}
+td.hist .hn{color:#7b8a97}td.hist .hd{font-variant-numeric:tabular-nums}td.hist .hw{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+td.hist .hc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}td.hist .hc:empty:before{content:'—';color:#b3bec8}
+td.hist .hm,td.hist .hk{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}td.hist .hk{font-weight:700}
+tr.sel td.hist,tr.sel td.hist .hn{color:inherit}
+table.ln{margin-top:6px}#hxPop table.ln th,#hxPop table.ln td{height:24px;font-size:11px;position:static}#hxPop table.ln td button{border:0;background:transparent;color:#b3261e;cursor:pointer;font-weight:700}
 #hxPop .cf{display:flex;gap:6px;justify-content:flex-end;padding:8px 11px 10px;flex-wrap:wrap}
 #hxPop .cf .go{background:linear-gradient(#e08a2b,#b8681a);color:#fff;border-color:#8a4f08}
 @media(max-width:1000px){.panes{grid-template-columns:1fr;grid-template-rows:200px 1fr}}
@@ -57,7 +64,7 @@ tr.all td{background:#fff9ea;font-weight:700}tr.all td.asm{background:#f3e3b8}tr
  <div class="panes">
   <div class="pane"><div class="ph">제번리스트</div><div class="pb"><table><thead><tr><th style="width:110px">제번</th><th>품번</th><th style="width:84px">설계완료예정</th><th style="width:84px">T/O 예정</th><th style="width:60px">누적 h</th><th style="width:84px">설계비</th><th style="width:44px">검사</th></tr></thead><tbody id="jobBody"></tbody></table></div></div>
   <div class="pane"><div class="ph">부품별 설계실적 <span class="lg"><span><i style="background:#efe0bf"></i>미등록</span><span><i style="background:#cbb894"></i>실적 있음(누적 시간·설계비)</span></span></div>
-   <div class="pb"><table><thead><tr><th style="width:30px"><input type="checkbox" id="chkAll" onclick="checkAll(this.checked)" title="전체선택/해제"></th><th style="width:34px">조</th><th style="width:100px">부품코드</th><th>부품명</th><th style="width:60px">소요수</th><th style="width:210px" id="thProc">설계</th><th style="width:130px">최근 작업</th></tr></thead><tbody id="partBody"></tbody></table></div></div>
+   <div class="pb"><table><colgroup><col style="width:30px"><col style="width:36px"><col style="width:90px"><col style="width:170px"><col style="width:54px"><col style="width:140px"><col style="width:440px"></colgroup><thead><tr><th style="width:30px"><input type="checkbox" id="chkAll" onclick="checkAll(this.checked)" title="전체선택/해제"></th><th style="width:34px">조</th><th style="width:100px">부품코드</th><th style="width:190px">부품명</th><th style="width:54px">소요수</th><th style="width:140px" id="thProc">설계</th><th title="작업일 · 담당자 · 업무 내용 · 작업시간 · 금액">실적 내역</th></tr></thead><tbody id="partBody"></tbody></table></div></div>
  </div>
  <footer class="foot"><button class="btn" onclick="window.parent?.openScreen?.('설계실적조회')" title="설계·조립·검사 실적 목록">↗ 설계실적조회</button><button class="btn" onclick="exportCsv()">▤ EXCEL</button><button class="btn" onclick="window.parent?.closeActive?.()">⊠ 닫기</button><span class="msg" id="message">제번을 선택하면 부품별 설계실적이 조회됩니다.</span></footer>
 </div>
@@ -174,11 +181,15 @@ function cell(p){
  const m=a.reduce((s,r)=>s+N(r.work_minutes),0),c=a.reduce((s,r)=>s+N(r.labor_cost),0);
  return `<td class="asm d" title="${a.length}건 · 우클릭 → 추가 등록 / 삭제"><b>${esc(PROC.name)}</b><span class="sub">${H(m)} · ${W(c)}원 · ${a.length}건</span><span class="st">✔ 실적 ${a.length}건</span></td>`;
 }
+/* v431: 실적 내역 — 등록한 실적을 한 줄씩 (번호 · 작업일 · 담당자 · 업무 내용 · 작업시간 · 금액) */
+function histHtml(a){
+ return a.map((r,i)=>`<div class="hl"><span class="hn">${i+1}.</span><span class="hd">${esc(String(r.work_date||'').replace(/-/g,'.'))}</span><span class="hw">${esc(r.worker_name||'')}${N(r.headcount)>1?` 외 ${N(r.headcount)-1}`:''}</span><span class="hc" title="${esc(r.remark||'')}">${esc(r.remark||'')}</span><span class="hm">${H(N(r.work_minutes)*(N(r.headcount)||1))||N(r.work_minutes)+'분'}</span><span class="hk">${W(r.labor_cost)}원</span></div>`).join('');
+}
 function renderParts(){
  const j=curJob();
  $('partBody').innerHTML=!j?'<tr><td colspan="7" class="c" style="height:80px;color:#8a97a2">제번을 선택하세요.</td></tr>':
   PARTS.map(p=>{const a=RES[p.part]||[],last=a.length?a[a.length-1]:null;
-   return `<tr class="${p.part===ALL?'all':''}" oncontextmenu="return hxOpen(event,'${esc(p.part)}')" ondblclick="if(!event.target.closest('input'))hxOpen(event,'${esc(p.part)}')" title="행 우클릭 · 더블클릭 → 실적 등록"><td class="c"><input type="checkbox" data-p="${esc(p.part)}" onclick="event.stopPropagation()"></td><td class="c">${esc(p.jo)}</td><td>${p.part===ALL?'★':esc(p.part)}</td><td title="${esc(p.name)}">${esc(p.name)}</td><td class="c">${esc(p.qty)}</td>${cell(p)}<td style="font-size:11px;color:#55677a">${last?`${esc(last.work_date||'')} ${esc(last.worker_name||'')}`:''}</td></tr>`}).join('')
+   return `<tr class="${p.part===ALL?'all':''}" oncontextmenu="return hxOpen(event,'${esc(p.part)}')" ondblclick="if(!event.target.closest('input'))hxOpen(event,'${esc(p.part)}')" title="행 우클릭 · 더블클릭 → 실적 등록"><td class="c"><input type="checkbox" data-p="${esc(p.part)}" onclick="event.stopPropagation()"></td><td class="c">${esc(p.jo)}</td><td>${p.part===ALL?'★':esc(p.part)}</td><td title="${esc(p.name)}">${esc(p.name)}</td><td class="c">${esc(p.qty)}</td>${cell(p)}<td class="hist">${histHtml(a)}</td></tr>`}).join('')
   ;
  try{$('chkAll').checked=false}catch(e){}
 }
@@ -195,7 +206,7 @@ function hxOpen(ev,part){
  const others=checkedParts().filter(x=>x!==part);
  HX={job:j,p,others};
  const a=RES[part]||[];
- const rows=a.map(r=>`<tr><td class="c">${esc(r.work_date||'')}</td><td>${esc(r.worker_name||'')}</td><td class="c">${N(r.headcount)||1}</td><td class="r">${N(r.work_minutes)}분</td><td class="r">${W(r.hourly_rate)}</td><td class="r">${W(r.labor_cost)}</td><td class="c"><button onclick="hxDel(${Number(r.row_no)})" title="이 실적 삭제">✕</button></td></tr>`).join('');
+ const rows=a.map(r=>`<tr><td class="c">${esc(r.work_date||'')}</td><td>${esc(r.worker_name||'')}</td><td title="${esc(r.remark||'')}">${esc(r.remark||'')}</td><td class="c">${N(r.headcount)||1}</td><td class="r">${N(r.work_minutes)}분</td><td class="r">${W(r.hourly_rate)}</td><td class="r">${W(r.labor_cost)}</td><td class="c"><button onclick="hxDel(${Number(r.row_no)})" title="이 실적 삭제">✕</button></td></tr>`).join('');
  const wl=WORKERS.map(w=>`<option value="${esc(w)}">`).join('');
  $('hxTitle').textContent=`${part===ALL?'금형 전체':part} — ${PROC.name} 실적`;
  $('hxBody').innerHTML=`<div class="sub"><b>${esc(j.job)}</b> · ${part===ALL?'★ 금형 전체':esc(part)+' '+esc(p.name)}${p.qty!==''?` · 소요수 ${p.qty}`:''} · 누적 ${H(a.reduce((s,r)=>s+N(r.work_minutes),0))||'0h'} · ${W(a.reduce((s,r)=>s+N(r.labor_cost),0))}원</div>
@@ -206,12 +217,12 @@ function hxOpen(ev,part){
    <label>시간(분)</label><input id="hxMin" class="r" placeholder="예: 90" inputmode="numeric">
    <label>단가(원/h)</label><input id="hxRate" class="r" inputmode="numeric">
    <label>${WORK.cost}</label><input id="hxCost" class="r" readonly>
-   <label>비고</label><input id="hxRemark" placeholder="선택" style="grid-column:2/5">
+   <label>업무 내용</label><input id="hxRemark" placeholder="무슨 작업을 했는지 (예: 레이아웃 수정 · 3D 모델링)" style="grid-column:2/5">
   </div>
   <div class="note" id="hxRateSrc">단가를 조회하는 중…</div>
   ${others.length?`<div class="note ok"><b>☑ 체크한 ${others.length}개 부품에도 함께 등록</b> (${esc(others.map(x=>x===ALL?'★':x).slice(0,8).join(', '))}${others.length>8?' …':''})<br>
    <label style="margin-right:10px"><input type="radio" name="hxSplit" value="split" checked> 넣은 시간을 ${others.length+1}개 부품에 나눠 등록</label><label><input type="radio" name="hxSplit" value="same"> 각 부품에 같은 시간으로 등록</label></div>`:''}
-  ${a.length?`<table class="ln"><thead><tr><th style="width:78px">작업일</th><th>작업자</th><th style="width:36px">인원</th><th style="width:56px">시간</th><th style="width:64px">단가</th><th style="width:74px">${WORK.cost}</th><th style="width:28px"></th></tr></thead><tbody>${rows}</tbody></table>`:'<div class="note">아직 등록된 실적이 없습니다.</div>'}
+  ${a.length?`<table class="ln"><thead><tr><th style="width:78px">작업일</th><th style="width:70px">작업자</th><th>업무 내용</th><th style="width:36px">인원</th><th style="width:56px">시간</th><th style="width:64px">단가</th><th style="width:74px">${WORK.cost}</th><th style="width:28px"></th></tr></thead><tbody>${rows}</tbody></table>`:'<div class="note">아직 등록된 실적이 없습니다.</div>'}
   <div class="note">${WORK.cost} = 시간(분) ÷ 60 × 인원 × 단가. 단가는 기준정보 › 작업단가(${esc([PROC.code,...WORK.rateKeys].join(' → '))} 순)에서 가져오며 직접 고칠 수 있습니다.</div>`;
  $('hxFoot').innerHTML=`<button class="btn go" id="hxGo" onclick="hxSave()">✔ 실적 등록${others.length?` (+${others.length}개 부품)`:''}</button>${a.length?`<button class="btn warn" onclick="hxUndo()">↺ 전체 취소 (${a.length}건)</button>`:''}<button class="btn" onclick="hxClose()">닫기</button>`;
  $('hxMask').classList.add('on');const pop=$('hxPop');pop.classList.add('on');
@@ -296,7 +307,7 @@ async function inspectionSheet(){
 }
 function exportCsv(){
  const j=curJob();if(!j)return msg('제번을 선택하세요.');
- const out=[['제번','조','부품코드','부품명','공정','작업일','작업자','인원','시간(분)','단가',WORK.cost,'비고']];
+ const out=[['제번','조','부품코드','부품명','공정','작업일','작업자','인원','시간(분)','단가',WORK.cost,'업무 내용']];
  PARTS.forEach(p=>(RES[p.part]||[]).forEach(r=>out.push([j.job,p.jo,p.part===ALL?'(금형 전체)':p.part,p.name,PROC.name,r.work_date,r.worker_name,r.headcount,r.work_minutes,r.hourly_rate,r.labor_cost,r.remark||''])));
  const csv='﻿'+out.map(a=>a.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`${WORK.type}실적_${j.job}.csv`;a.click();URL.revokeObjectURL(a.href);
