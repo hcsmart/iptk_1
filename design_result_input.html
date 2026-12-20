@@ -45,7 +45,16 @@ tr.sel td.hist,tr.sel td.hist .hn{color:inherit}
 table.ln{margin-top:6px}#hxPop table.ln th,#hxPop table.ln td{height:24px;font-size:11px;position:static}#hxPop table.ln td button{border:0;background:transparent;color:#b3261e;cursor:pointer;font-weight:700}
 #hxPop .cf{display:flex;gap:6px;justify-content:flex-end;padding:8px 11px 10px;flex-wrap:wrap}
 #hxPop .cf .go{background:linear-gradient(#e08a2b,#b8681a);color:#fff;border-color:#8a4f08}
-@media(max-width:1000px){.panes{grid-template-columns:1fr;grid-template-rows:200px 1fr}}
+/* v434: 세부 업무내용 — 오른쪽 아래, 실적 한 줄씩 바로 수정·삭제 */
+.rcol{display:flex;flex-direction:column;gap:6px;min-height:0;min-width:0}.rcol>.pane.top{flex:0 1 auto;max-height:46%}.rcol>.pane.wk{flex:1 1 0;min-height:150px}
+.pane .ph .tb{margin-left:auto;margin-right:6px;height:21px;line-height:19px;padding:0 8px;font-size:11px;font-weight:700}.pane .ph .ttl{margin-left:6px}
+#wkBody td{height:28px}#wkBody tr:nth-child(even) td{background:#f7fafc}#wkBody tr:hover td{background:#edf6fd}#wkBody tr.ed td{background:#fff3c4!important}
+#wkBody td.rm{white-space:normal;line-height:1.35;padding:3px 6px}#wkBody tr.all-r td.pt{color:#8a6d3b;font-weight:700}
+#wkBody td.act{text-align:center;padding:0 3px}#wkBody td.act button{height:22px;padding:0 7px;border:1px solid #8b9ba9;background:linear-gradient(#fff,#e9eef2);border-radius:2px;cursor:pointer;font-size:11px;margin:0 1px}
+#wkBody td.act button.del{color:#b3261e;border-color:#d9a19b;background:#fff4f2}#wkBody td.act button.sv{color:#fff;background:linear-gradient(#e08a2b,#b8681a);border-color:#8a4f08;font-weight:700}
+#wkBody input{height:23px;width:100%;min-width:0;border:1px solid #b5c0c9;padding:0 4px;font-size:11.5px;background:#fff}#wkBody input.r{text-align:right}
+#wkFoot td{position:sticky;bottom:0;background:#eef3f8;font-weight:700;border-top:1px solid var(--line)}
+@media(max-width:1000px){.panes{grid-template-columns:1fr;grid-template-rows:200px 1fr}.rcol>.pane.top{max-height:none}}
 </style>
 <script src="mes_view.js?v=422" data-base data-tap="tbody tr"></script><!-- v415: 모바일 보기 -->
 </head>
@@ -63,8 +72,13 @@ table.ln{margin-top:6px}#hxPop table.ln th,#hxPop table.ln td{height:24px;font-s
  </div>
  <div class="panes">
   <div class="pane"><div class="ph">제번리스트</div><div class="pb"><table><thead><tr><th style="width:110px">제번</th><th>품번</th><th style="width:84px">설계완료예정</th><th style="width:84px">T/O 예정</th><th style="width:60px">누적 h</th><th style="width:84px">설계비</th><th style="width:44px">검사</th></tr></thead><tbody id="jobBody"></tbody></table></div></div>
-  <div class="pane"><div class="ph">부품별 설계실적 <span class="lg"><span><i style="background:#efe0bf"></i>미등록</span><span><i style="background:#cbb894"></i>실적 있음(누적 시간·설계비)</span></span></div>
-   <div class="pb"><table><colgroup><col style="width:30px"><col style="width:36px"><col style="width:90px"><col style="width:170px"><col style="width:54px"><col style="width:140px"><col style="width:440px"></colgroup><thead><tr><th style="width:30px"><input type="checkbox" id="chkAll" onclick="checkAll(this.checked)" title="전체선택/해제"></th><th style="width:34px">조</th><th style="width:100px">부품코드</th><th style="width:190px">부품명</th><th style="width:54px">소요수</th><th style="width:140px" id="thProc">설계</th><th title="작업일 · 담당자 · 업무 내용 · 작업시간 · 금액">실적 내역</th></tr></thead><tbody id="partBody"></tbody></table></div></div>
+  <div class="rcol">
+  <div class="pane top"><div class="ph">부품별 설계실적 <span class="lg"><span><i style="background:#efe0bf"></i>미등록</span><span><i style="background:#cbb894"></i>실적 있음(누적 시간·설계비)</span></span></div>
+   <div class="pb"><table><colgroup><col style="width:30px"><col style="width:36px"><col style="width:90px"><col><col style="width:54px"><col style="width:140px"></colgroup><thead><tr><th style="width:30px"><input type="checkbox" id="chkAll" onclick="checkAll(this.checked)" title="전체선택/해제"></th><th style="width:34px">조</th><th style="width:100px">부품코드</th><th style="width:190px">부품명</th><th style="width:54px">소요수</th><th style="width:140px" id="thProc">설계</th></tr></thead><tbody id="partBody"></tbody></table></div></div>
+  <div class="pane wk"><div class="ph" style="position:relative"><span>세부 업무내용</span> <span class="lg" id="wkSum"></span><button class="btn warn tb" style="position:absolute;right:0" onclick="wkDelSel()" title="체크한 업무내용을 한꺼번에 삭제합니다">− 선택 삭제</button></div>
+   <div class="pb"><table><colgroup><col style="width:30px"><col style="width:34px"><col style="width:92px"><col style="width:80px"><col style="width:100px"><col><col style="width:46px"><col style="width:62px"><col style="width:70px"><col style="width:84px"><col style="width:96px"></colgroup>
+    <thead><tr><th><input type="checkbox" id="wkAll" onclick="document.querySelectorAll('#wkBody input[data-w]').forEach(c=>c.checked=this.checked)" title="전체선택/해제"></th><th>No</th><th>작업일</th><th>작업자</th><th>구분</th><th>업무 내용</th><th>인원</th><th>시간(분)</th><th>단가</th><th id="thWkCost">설계비</th><th>수정 · 삭제</th></tr></thead><tbody id="wkBody"></tbody><tfoot id="wkFoot"></tfoot></table></div></div>
+  </div>
  </div>
  <footer class="foot"><button class="btn" onclick="window.parent?.openScreen?.('설계실적조회')" title="설계·조립·검사 실적 목록">↗ 설계실적조회</button><button class="btn" onclick="exportCsv()">▤ EXCEL</button><button class="btn" onclick="window.parent?.closeActive?.()">⊠ 닫기</button><span class="msg" id="message">제번을 선택하면 부품별 설계실적이 조회됩니다.</span></footer>
 </div>
@@ -152,7 +166,7 @@ function renderJobs(){
  $('jobBody').innerHTML=jobView.length?jobView.map((x,i)=>`<tr class="${i===jobIdx?'sel':''}${x.done?' done':''}" onclick="pickJob(${i})"><td>${esc(x.job)}</td><td title="${esc(x.item)}">${esc(x.model||x.item)}</td><td class="c">${esc(x.due)}</td><td class="c">${esc(x.s1)}</td><td class="r">${H(x.min)}</td><td class="r">${x.cost?W(x.cost):''}</td><td class="c">${x.insp||''}</td></tr>`).join('')
   :'<tr><td colspan="7" class="c" style="height:60px;color:#8a97a2">조회된 제번이 없습니다.</td></tr>';
 }
-function pickJob(i){jobIdx=i;renderJobs();loadParts()}
+function pickJob(i){jobIdx=i;WK_EDIT=null;renderJobs();loadParts()}
 
 /* ── 부품 · 실적 ── */
 let _seq=0;
@@ -187,11 +201,69 @@ function histHtml(a){
 }
 function renderParts(){
  const j=curJob();
- $('partBody').innerHTML=!j?'<tr><td colspan="7" class="c" style="height:80px;color:#8a97a2">제번을 선택하세요.</td></tr>':
+ $('partBody').innerHTML=!j?'<tr><td colspan="6" class="c" style="height:80px;color:#8a97a2">제번을 선택하세요.</td></tr>':
   PARTS.map(p=>{const a=RES[p.part]||[],last=a.length?a[a.length-1]:null;
-   return `<tr class="${p.part===ALL?'all':''}" oncontextmenu="return hxOpen(event,'${esc(p.part)}')" ondblclick="if(!event.target.closest('input'))hxOpen(event,'${esc(p.part)}')" title="행 우클릭 · 더블클릭 → 실적 등록"><td class="c"><input type="checkbox" data-p="${esc(p.part)}" onclick="event.stopPropagation()"></td><td class="c">${esc(p.jo)}</td><td>${p.part===ALL?'★':esc(p.part)}</td><td title="${esc(p.name)}">${esc(p.name)}</td><td class="c">${esc(p.qty)}</td>${cell(p)}<td class="hist">${histHtml(a)}</td></tr>`}).join('')
+   return `<tr class="${p.part===ALL?'all':''}" oncontextmenu="return hxOpen(event,'${esc(p.part)}')" ondblclick="if(!event.target.closest('input'))hxOpen(event,'${esc(p.part)}')" title="행 우클릭 · 더블클릭 → 실적 등록"><td class="c"><input type="checkbox" data-p="${esc(p.part)}" onclick="event.stopPropagation()"></td><td class="c">${esc(p.jo)}</td><td>${p.part===ALL?'★':esc(p.part)}</td><td title="${esc(p.name)}">${esc(p.name)}</td><td class="c">${esc(p.qty)}</td>${cell(p)}</tr>`}).join('')
   ;
  try{$('chkAll').checked=false}catch(e){}
+ renderWork();
+}
+/* ── v434: 세부 업무내용 — 이 제번의 설계실적을 한 줄씩 보여 주고 그 자리에서 고치거나 지운다 ── */
+let WK_EDIT=null;
+const wkRows=()=>Object.values(RES).flat().sort((a,b)=>String(a.work_date||'').localeCompare(String(b.work_date||''))||N(a.row_no)-N(b.row_no));
+function renderWork(){
+ const tb=$('wkBody'),ft=$('wkFoot');if(!tb)return;const j=curJob();try{$('thWkCost').textContent=WORK.cost}catch(e){}
+ const a=j?wkRows():[];
+ if(WK_EDIT!=null&&!a.some(r=>Number(r.row_no)===WK_EDIT))WK_EDIT=null;
+ if(!a.length){tb.innerHTML=`<tr><td colspan="11" class="c" style="height:70px;color:#8a97a2">${j?'등록된 업무내용이 없습니다 — 위 「설계」 칸 우클릭 → 실적 등록 창에서 등록하세요.':'제번을 선택하세요.'}</td></tr>`;ft.innerHTML='';$('wkSum').textContent='';return}
+ const wl=WORKERS.map(w=>`<option value="${esc(w)}">`).join('');
+ tb.innerHTML=a.map((r,i)=>{const id=Number(r.row_no),pt=r.part_no||ALL,pn=pt===ALL?'★ 금형 전체':pt;
+  if(id===WK_EDIT)return `<tr class="ed" data-row="${id}"><td></td><td class="c">${i+1}</td><td><input id="wkD" type="date" value="${esc(String(r.work_date||'').slice(0,10))}"></td>
+   <td><input id="wkW" list="wkWL" value="${esc(r.worker_name||'')}"><datalist id="wkWL">${wl}</datalist></td><td class="pt" title="${esc(pn)}">${esc(pn)}</td><td><input id="wkR" value="${esc(r.remark||'')}" placeholder="업무 내용"></td>
+   <td><input id="wkH" class="r" value="${N(r.headcount)||1}" inputmode="numeric" oninput="wkCalc()"></td><td><input id="wkM" class="r" value="${N(r.work_minutes)}" inputmode="numeric" oninput="wkCalc()"></td>
+   <td><input id="wkT" class="r" value="${W(r.hourly_rate)}" inputmode="numeric" oninput="wkCalc()"></td><td class="r" id="wkC">${W(r.labor_cost)}</td>
+   <td class="act"><button class="sv" onclick="wkSave(${id})">✔ 저장</button><button onclick="wkCancel()">취소</button></td></tr>`;
+  return `<tr class="${pt===ALL?'all-r':''}" data-row="${id}" ondblclick="wkEdit(${id})" title="더블클릭 또는 [✎ 수정] → 이 줄을 바로 고칩니다"><td class="c"><input type="checkbox" data-w="${id}" ondblclick="event.stopPropagation()"></td><td class="c">${i+1}</td><td class="c">${esc(String(r.work_date||'').slice(0,10))}</td><td>${esc(r.worker_name||'')}</td><td class="pt" title="${esc(pn)}">${esc(pn)}</td>
+   <td class="rm">${r.remark?esc(r.remark):'<span style="color:#b3bec8">—</span>'}</td><td class="c">${N(r.headcount)||1}</td><td class="r">${N(r.work_minutes)}</td><td class="r">${W(r.hourly_rate)}</td><td class="r"><b>${W(r.labor_cost)}</b></td>
+   <td class="act"><button onclick="wkEdit(${id})">✎ 수정</button><button class="del" onclick="wkDel(${id})" title="이 한 건 삭제">✕</button></td></tr>`}).join('');
+ const m=a.reduce((s,r)=>s+N(r.work_minutes)*(N(r.headcount)||1),0),c=a.reduce((s,r)=>s+N(r.labor_cost),0);
+ ft.innerHTML=`<tr><td colspan="7" class="c">합계 ${a.length}건</td><td class="r">${a.reduce((s,r)=>s+N(r.work_minutes),0)}</td><td></td><td class="r">${W(c)}</td><td></td></tr>`;
+ $('wkSum').textContent=`${j.job} · ${a.length}건 · 누적 ${H(m)||'0h'} · ${W(c)}원`;try{$('wkAll').checked=false}catch(e){}
+ if(WK_EDIT!=null){const f=$('wkR');if(f)setTimeout(()=>f.focus(),20)}
+}
+async function wkDelSel(){
+ const ids=[...document.querySelectorAll('#wkBody input[data-w]:checked')].map(c=>Number(c.dataset.w));
+ if(!ids.length)return msg('삭제할 업무내용을 체크하세요.');
+ if(!online())return msg('DB 미연결 - 삭제할 수 없습니다.');
+ if(!confirm(`체크한 업무내용 ${ids.length}건을 삭제합니다. 되돌릴 수 없습니다. 계속할까요?`))return;
+ try{for(const id of ids){SELF_AT=Date.now();await MESDB.table('design_results').delete({row_no:id})}try{MESDB.notify&&MESDB.notify(['design_results'])}catch(e){}
+  WK_EDIT=null;await loadSums();renderJobs();await loadParts();msg(`업무내용 ${ids.length}건을 삭제했습니다.`)}
+ catch(e){msg('삭제 실패: '+String(e.message||e).slice(0,110));await loadSums();renderJobs();await loadParts()}
+}
+function wkEdit(id){WK_EDIT=Number(id);renderWork()}
+function wkCancel(){WK_EDIT=null;renderWork()}
+function wkCalc(){const m=N($('wkM').value),hc=Math.max(1,N($('wkH').value)||1),rt=N($('wkT').value);$('wkC').textContent=m&&rt?W(Math.round(m/60*hc*rt)):''}
+async function wkSave(id){
+ const o=wkRows().find(r=>Number(r.row_no)===Number(id));if(!o)return;
+ const m=Math.round(N($('wkM').value));if(!(m>0))return msg('시간(분)을 입력하세요.');
+ const hc=Math.max(1,Math.round(N($('wkH').value))||1),rt=N($('wkT').value),wk=$('wkW').value.trim(),d=$('wkD').value||T0(),rm=$('wkR').value.trim();
+ if(!wk)return msg('작업자를 입력하세요.');
+ if(WORKERS.length&&!WORKERS.includes(wk)&&!confirm(`'${wk}' 은(는) 사용자정보에 없는 작업자입니다. 그대로 저장할까요?`))return;
+ if(!online())return msg('DB 미연결 - 수정할 수 없습니다.');
+ const cost=Math.round(m/60*hc*rt);
+ try{SELF_AT=Date.now();await MESDB.table('design_results').upsert([{...o,work_date:d,worker_name:wk,headcount:hc,work_minutes:m,hourly_rate:rt,labor_cost:cost,remark:rm||null}],'row_no');
+  try{MESDB.notify&&MESDB.notify(['design_results'])}catch(e){}
+  WK_EDIT=null;await loadSums();renderJobs();await loadParts();
+  msg(`업무내용 1건을 고쳤습니다 — ${d} ${wk} ${rm?'「'+rm+'」 ':''}${m}분 · ${W(cost)}원`)}
+ catch(e){msg('수정 실패: '+String(e.message||e).slice(0,120))}
+}
+async function wkDel(id){
+ const o=wkRows().find(r=>Number(r.row_no)===Number(id));if(!o)return;
+ if(!online())return msg('DB 미연결 - 삭제할 수 없습니다.');
+ if(!confirm(`${String(o.work_date||'').slice(0,10)} ${o.worker_name||''} 「${o.remark||'업무 내용 없음'}」 실적 1건을 삭제합니다. 계속할까요?`))return;
+ try{SELF_AT=Date.now();await MESDB.table('design_results').delete({row_no:o.row_no});try{MESDB.notify&&MESDB.notify(['design_results'])}catch(e){}
+  if(WK_EDIT===Number(id))WK_EDIT=null;await loadSums();renderJobs();await loadParts();msg('업무내용 1건을 삭제했습니다.')}
+ catch(e){msg('삭제 실패: '+String(e.message||e).slice(0,110))}
 }
 function checkAll(on){document.querySelectorAll('#partBody input[data-p]').forEach(c=>c.checked=on)}
 const checkedParts=()=>[...document.querySelectorAll('#partBody input[data-p]:checked')].map(c=>c.dataset.p);
