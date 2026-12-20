@@ -35,6 +35,7 @@ declare m text; base text;
 begin
   begin
     m := 'IPTK MES 수정요청 #' || new.req_id || ' 처리해줘.'
+      || E'\n- 먼저 이 글을 다른 사람이 이미 처리 중인지 확인하고, 처리 중이면 손대지 말고 알려줘.'
       || E'\n- 수정요청게시판(mod_requests) req_id=' || new.req_id || ' 글의 제목·내용을 읽고, 첨부(images 칸의 그림·파일 주소)를 직접 열어 보고 참고해.'
       || E'\n- 무엇을 어떻게 고칠지 계획을 먼저 보여 주고, 내가 승인하면 수정·확인 후 main 에 올리고 게시판을 완료 처리해.';
     select click_base into base from public.mes_alert_rules where kind = 'mod_request';
