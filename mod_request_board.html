@@ -43,6 +43,9 @@ textarea.fld.reply{min-height:80px;background:#f6fbf6}
 .imgbox .th img{width:100%;height:100%;object-fit:contain;display:block}
 .imgbox .th .x{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;border:1px solid #c33;background:#fff;color:#c33;font-size:11px;line-height:16px;text-align:center;cursor:pointer}
 .imgbox .th.up{opacity:.5}
+.imgbox .th.fl{cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:3px;background:#f4f7fa}
+.imgbox .th.fl b{font-size:11px;color:#fff;border-radius:3px;padding:2px 7px;letter-spacing:.3px}
+.imgbox .th.fl i{font-style:normal;font-size:10px;line-height:1.2;color:#33424f;text-align:center;word-break:break-all;max-height:36px;overflow:hidden;width:100%}
 .imgbox .add{height:27px;padding:0 8px;border:1px solid #b5c0c9;background:#fff;cursor:pointer;align-self:center;font-size:11.5px}
 .detail .acts{display:flex;gap:5px;margin-top:6px;padding-top:8px;border-top:1px solid var(--line2);
   position:sticky;bottom:-8px;background:#fafbfc;flex-wrap:wrap}
@@ -118,8 +121,8 @@ textarea.fld.reply{min-height:80px;background:#f6fbf6}
     <div class="row two"><div class="lab">화면</div><input id="screen" class="fld" list="screens" placeholder="화면명 (현재 열린 화면 자동)"><datalist id="screens"></datalist><div class="lab">우선순위</div><select id="priority" class="fld"><option>높음</option><option selected>보통</option><option>낮음</option></select></div>
     <div class="row"><div class="lab">제목</div><input id="title" class="fld" placeholder="요청 제목"></div>
     <div class="row" style="align-items:start"><div class="lab" style="height:auto;min-height:27px">요청내용</div><textarea id="content" class="fld" placeholder="어느 화면의 어떤 부분을 어떻게 바꾸면 좋을지 구체적으로 적어주세요.&#10;예) 수주현황 목록에 납기일 컬럼 추가"></textarea></div>
-    <div class="row" style="align-items:start"><div class="lab" style="height:auto;min-height:27px">이미지</div>
-      <div id="imgBox" class="imgbox" tabindex="0" title="화면 캡쳐(Win+Shift+S) 후 이 칸을 클릭하고 Ctrl+V · 또는 그림 파일을 끌어다 놓기"><span class="hint" id="imgHint">캡쳐한 화면을 이 칸에 <b>Ctrl+V</b> 로 붙여넣거나 그림 파일을 끌어다 놓으세요.</span><button type="button" class="add" onclick="imgFile.click()">＋ 파일 선택</button><input type="file" id="imgFile" accept="image/*" multiple hidden></div></div>
+    <div class="row" style="align-items:start"><div class="lab" style="height:auto;min-height:27px">첨부</div>
+      <div id="imgBox" class="imgbox" tabindex="0" title="화면 캡쳐(Win+Shift+S) 후 이 칸을 클릭하고 Ctrl+V · 또는 그림·PPT·엑셀·PDF 파일을 끌어다 놓기"><span class="hint" id="imgHint">캡쳐한 화면을 이 칸에 <b>Ctrl+V</b> 로 붙여넣거나, <b>그림 · PPT · 엑셀 · PDF</b> 등 파일을 끌어다 놓으세요.</span><button type="button" class="add" onclick="imgFile.click()">＋ 파일 선택</button><input type="file" id="imgFile" accept="image/*,.ppt,.pptx,.xls,.xlsx,.xlsm,.csv,.doc,.docx,.hwp,.hwpx,.pdf,.txt,.zip,.dwg,.dxf,.stp,.step,.igs,.mp4" multiple hidden></div></div>
     <div class="row" style="align-items:start"><div class="lab" style="height:auto;min-height:27px">처리답변</div><textarea id="reply" class="fld reply" placeholder="개발자 답변 / 처리 내용"></textarea></div>
     <div class="row" id="aiRow" style="display:none"><div class="lab">개발 담당</div><div id="aiInfo" class="fld" style="display:flex;align-items:center;background:#f6f3fc;color:#4a3a78;overflow:hidden;white-space:nowrap;text-overflow:ellipsis"></div></div>
     <div class="acts">
@@ -133,7 +136,7 @@ textarea.fld.reply{min-height:80px;background:#f6fbf6}
 </div>
 <footer class="foot"><button class="btn" onclick="exportCsv()">⇩ CSV</button><button class="btn" onclick="window.parent?.closeActive?.()">⊠ 닫기</button><span class="msg" id="message">조회 중…</span><span class="right" id="countText"></span></footer>
 </div>
-<script src="mes_db.js?v=171"></script>
+<script src="mes_db.js?v=433"></script>
 <script>
 const T='mod_requests';
 let data=[],view=[],selId=null;
@@ -149,22 +152,41 @@ function imgRender(){
   const box=$('imgBox');
   box.querySelectorAll('.th').forEach(n=>n.remove());
   const first=box.querySelector('.hint');
-  IMGS.forEach((u,i)=>{const d=document.createElement('div');d.className='th';d.title='클릭하면 원본을 새 창에서 봅니다';
-    d.innerHTML=`<img src="${esc(u)}" alt="첨부 ${i+1}"><span class="x" title="이 이미지 빼기">✕</span>`;
-    d.onclick=()=>window.open(u,'_blank');
-    d.querySelector('.x').onclick=e=>{e.stopPropagation();if(confirm('이 이미지를 요청에서 뺄까요? (저장을 눌러야 반영됩니다)')){IMGS.splice(i,1);imgRender()}};
+  IMGS.forEach((u,i)=>{const d=document.createElement('div'),fi=attInfo(u);
+    if(fi.img){d.className='th';d.title='클릭하면 원본을 새 창에서 봅니다';
+      d.innerHTML=`<img src="${esc(u)}" alt="첨부 ${i+1}"><span class="x" title="이 첨부 빼기">✕</span>`;
+      d.onclick=()=>window.open(u,'_blank');}
+    else{d.className='th fl';d.title=fi.name+' — 클릭하면 내려받습니다';
+      d.innerHTML=`<b style="background:${fi.color}">${esc(fi.ext.toUpperCase())}</b><i>${esc(fi.name)}</i><span class="x" title="이 첨부 빼기">✕</span>`;
+      d.onclick=()=>window.open(fi.url+'?download='+encodeURIComponent(fi.name),'_blank');}
+    d.querySelector('.x').onclick=e=>{e.stopPropagation();if(confirm('이 첨부를 요청에서 뺄까요? (저장을 눌러야 반영됩니다)')){IMGS.splice(i,1);imgRender()}};
     box.insertBefore(d,first)});
   $('imgHint').style.display=IMGS.length?'none':'';
 }
+/* v433: 그림 말고 ppt·엑셀·pdf 등도 첨부 — 주소 뒤 #원래이름 으로 구분해 같은 images 칸(JSON 배열)에 보관 */
+function attInfo(u){const s=String(u||''),h=s.indexOf('#'),url=h<0?s:s.slice(0,h);let name='';try{name=h<0?'':decodeURIComponent(s.slice(h+1))}catch(e){name=s.slice(h+1)}
+  const ext=((name||url).split('?')[0].split('.').pop()||'').toLowerCase();
+  const img=h<0||/^(png|jpe?g|gif|webp|bmp)$/.test(ext);
+  const color=/^pptx?$/.test(ext)?'#c8502c':/^(xls[xm]?|csv)$/.test(ext)?'#1f7a45':ext==='pdf'?'#b3261e':/^(docx?|hwpx?|txt)$/.test(ext)?'#2b5fa8':'#5d6d7b';
+  return {url,name:name||url.split('/').pop(),ext,img,color}}
+async function fileAdd(f){
+  if(!window.MESDB||!MESDB.fileUpload)return msg('파일 저장 모듈(mes_db.js)이 없습니다 — Ctrl+F5 로 새로고침하세요.');
+  const d=document.createElement('div');d.className='th fl up';d.innerHTML='<i>올리는 중…</i>';$('imgBox').insertBefore(d,$('imgHint'));msg('파일 올리는 중… '+f.name);
+  try{const u=await MESDB.fileUpload(f,'modreq',selId?'req'+selId:'new');IMGS.push(u);msg(`첨부 ${IMGS.length}개 — [▣ 저장]을 눌러야 요청에 붙습니다.`)}
+  catch(e){msg('파일 올리기 실패: '+String(e.message||e).slice(0,120));alert('파일 올리기 실패: '+String(e.message||e).slice(0,200))}
+  finally{d.remove()}
+}
 async function imgAdd(files){
-  const list=[...(files||[])].filter(f=>/^image\//.test(f.type||''));
-  if(!list.length)return msg('이미지 파일이 아닙니다.');
+  const all=[...(files||[])];
+  const list=all.filter(f=>/^image\//.test(f.type||''));
+  for(const f of all.filter(f=>!/^image\//.test(f.type||'')))await fileAdd(f);
+  if(!list.length){imgRender();return}
   if(!window.MESDB||!MESDB.imgUpload)return msg('그림 저장 모듈(mes_db.js)이 없습니다.');
   for(const f of list){
     const d=document.createElement('div');d.className='th up';d.innerHTML='<img alt="올리는 중">';d.querySelector('img').src=URL.createObjectURL(f);
     $('imgBox').insertBefore(d,$('imgHint'));msg('이미지 올리는 중…');
     try{const named=f.name&&f.name!=='image.png'?f:new File([f],'capture_'+Date.now()+'.'+((f.type.split('/')[1]||'png').replace('jpeg','jpg')),{type:f.type});
-      const u=await MESDB.imgUpload(named,'modreq',selId?'req'+selId:'new');IMGS.push(u);msg(`이미지 ${IMGS.length}장 — [▣ 저장]을 눌러야 요청에 붙습니다.`)}
+      const u=await MESDB.imgUpload(named,'modreq',selId?'req'+selId:'new');IMGS.push(u);msg(`첨부 ${IMGS.length}개 — [▣ 저장]을 눌러야 요청에 붙습니다.`)}
     catch(e){msg('이미지 올리기 실패: '+String(e.message||e).slice(0,120));alert('이미지 올리기 실패: '+String(e.message||e).slice(0,200))}
     finally{d.remove()}
   }
@@ -174,7 +196,7 @@ function imgParse(v){try{const a=typeof v==='string'?JSON.parse(v):v;return Arra
 (function(){
   const box=$('imgBox');
   /* 붙여넣기: 이미지 칸이나 요청내용 칸에 포커스가 있을 때 Ctrl+V 로 그림이 오면 올린다 (글자 붙여넣기는 그대로) */
-  document.addEventListener('paste',e=>{const fs=[...(e.clipboardData?.files||[])].filter(f=>/^image\//.test(f.type));
+  document.addEventListener('paste',e=>{const fs=[...(e.clipboardData?.files||[])];
     if(!fs.length)return;const a=document.activeElement;
     if(a===box||box.contains(a)||a===$('content')||a===$('title')||a===document.body){e.preventDefault();imgAdd(fs)}});
   ['dragenter','dragover'].forEach(t=>box.addEventListener(t,e=>{e.preventDefault();box.classList.add('over')}));
@@ -256,7 +278,7 @@ function aiShow(r){
   row.style.display='none';   /* v409: 「개발 담당」 줄은 보이지 않게 (요청 — 버튼 글자와 목록의 🤖 로만 표시) */
   if(st)$('aiInfo').textContent=(AIT[st]||st)+(r.ai_requested_by?` · 요청 ${r.ai_requested_by}`:'')+(r.ai_requested_at?` ${new Date(r.ai_requested_at).toLocaleString('ko-KR',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}`:'');
 }
-const aiPrompt=id=>`IPTK MES 수정요청 #${id} 처리해줘.\n- 수정요청게시판(mod_requests) req_id=${id} 글의 제목·내용을 읽고, 첨부 이미지(images 칸의 그림 주소)를 직접 열어 보고 참고해.\n- 무엇을 어떻게 고칠지 계획을 먼저 보여 주고, 내가 승인하면 수정·확인 후 main 에 올리고 게시판을 완료 처리해.`;
+const aiPrompt=id=>`IPTK MES 수정요청 #${id} 처리해줘.\n- 수정요청게시판(mod_requests) req_id=${id} 글의 제목·내용을 읽고, 첨부(images 칸의 그림·파일 주소)를 직접 열어 보고 참고해.\n- 무엇을 어떻게 고칠지 계획을 먼저 보여 주고, 내가 승인하면 수정·확인 후 main 에 올리고 게시판을 완료 처리해.`;
 async function aiAsk(){
   if(!selId)return msg('요청을 먼저 선택(저장)하세요.');
   const r=data.find(x=>x.req_id===selId);if(!r)return;

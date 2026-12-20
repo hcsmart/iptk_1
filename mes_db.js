@@ -218,6 +218,21 @@ const JOB_SEQ_RE=/^(.*\d)([A-Z])$/;
 const IMG_BUCKET='mes-attach';
 function sbToken(){try{return (window.MES_AUTH||window.parent.MES_AUTH)?.token||null}catch(e){return null}}
 MESDB.imgUrl=p=>CFG.url+'/storage/v1/object/public/'+IMG_BUCKET+'/'+String(p).split('/').map(encodeURIComponent).join('/');
+/* v433: 그림이 아닌 첨부(ppt·엑셀·pdf 등)도 같은 저장소에 올린다 — 수정요청게시판 첨부용. 주소 뒤 #원래이름 을 붙여 돌려준다. */
+MESDB.FILE_EXT=['ppt','pptx','xls','xlsx','xlsm','csv','doc','docx','hwp','hwpx','pdf','txt','zip','dwg','dxf','stp','step','igs','mp4'];
+MESDB.fileUpload=async function(file,job,part){
+  if(!file)throw new Error('파일이 없습니다.');
+  const ext=(file.name.split('.').pop()||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  if(!MESDB.FILE_EXT.includes(ext))throw new Error('첨부할 수 없는 파일 형식입니다 (.'+ext+') — 그림·ppt·엑셀·pdf·한글·워드·zip 등만 됩니다.');
+  if(file.size>30*1024*1024)throw new Error('파일이 너무 큽니다 (30MB 이하).');
+  const K=v=>String(v||'').replace(/[^A-Za-z0-9._-]/g,'_').replace(/_+/g,'_').replace(/^_|_$/g,'');
+  const path='parts/'+(K(job)||'common')+'/'+(K(part)||'file')+'_'+Date.now()+'_'+Math.random().toString(36).slice(2,6)+'.'+ext;
+  const tok=sbToken();
+  const r=await fetch(CFG.url+'/storage/v1/object/'+IMG_BUCKET+'/'+path.split('/').map(encodeURIComponent).join('/'),
+    {method:'POST',headers:{'apikey':CFG.key,'Authorization':'Bearer '+(tok||CFG.key),'Content-Type':file.type||'application/octet-stream','x-upsert':'true'},body:file});
+  if(!r.ok){const t=await r.text();throw new Error((tok?'':'로그인 후 파일을 올릴 수 있습니다. ')+t.slice(0,120))}
+  return MESDB.imgUrl(path)+'#'+encodeURIComponent(file.name);
+};
 MESDB.imgUpload=async function(file,job,part){
   if(!file)throw new Error('파일이 없습니다.');
   if(!/^image\//.test(file.type||''))throw new Error('이미지 파일만 올릴 수 있습니다.');
