@@ -43,6 +43,11 @@ textarea.fld.reply{min-height:80px;background:#f6fbf6}
 .imgbox .th img{width:100%;height:100%;object-fit:contain;display:block}
 .imgbox .th .x{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;border:1px solid #c33;background:#fff;color:#c33;font-size:11px;line-height:16px;text-align:center;cursor:pointer}
 .imgbox .th.up{opacity:.5}
+/* v433: 그림이 아닌 첨부(PPT·엑셀·PDF 등) — 종류 표시 + 파일 이름 */
+.imgbox .th.file{cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:3px;background:#f7f9fb}
+.imgbox .th.file b{font-size:11px;padding:2px 7px;border-radius:3px;color:#fff;background:#6b7a88;letter-spacing:.3px}
+.imgbox .th.file b.ppt{background:#d24726}.imgbox .th.file b.xls{background:#1e7145}.imgbox .th.file b.doc{background:#2b579a}.imgbox .th.file b.pdf{background:#c62828}.imgbox .th.file b.hwp{background:#1c8fd6}
+.imgbox .th.file i{font-style:normal;font-size:10.5px;line-height:1.25;max-width:100%;max-height:2.5em;overflow:hidden;text-align:center;word-break:break-all;white-space:normal;color:#40505e}
 .imgbox .add{height:27px;padding:0 8px;border:1px solid #b5c0c9;background:#fff;cursor:pointer;align-self:center;font-size:11.5px}
 .detail .acts{display:flex;gap:5px;margin-top:6px;padding-top:8px;border-top:1px solid var(--line2);
   position:sticky;bottom:-8px;background:#fafbfc;flex-wrap:wrap}
@@ -118,8 +123,8 @@ textarea.fld.reply{min-height:80px;background:#f6fbf6}
     <div class="row two"><div class="lab">화면</div><input id="screen" class="fld" list="screens" placeholder="화면명 (현재 열린 화면 자동)"><datalist id="screens"></datalist><div class="lab">우선순위</div><select id="priority" class="fld"><option>높음</option><option selected>보통</option><option>낮음</option></select></div>
     <div class="row"><div class="lab">제목</div><input id="title" class="fld" placeholder="요청 제목"></div>
     <div class="row" style="align-items:start"><div class="lab" style="height:auto;min-height:27px">요청내용</div><textarea id="content" class="fld" placeholder="어느 화면의 어떤 부분을 어떻게 바꾸면 좋을지 구체적으로 적어주세요.&#10;예) 수주현황 목록에 납기일 컬럼 추가"></textarea></div>
-    <div class="row" style="align-items:start"><div class="lab" style="height:auto;min-height:27px">이미지</div>
-      <div id="imgBox" class="imgbox" tabindex="0" title="화면 캡쳐(Win+Shift+S) 후 이 칸을 클릭하고 Ctrl+V · 또는 그림 파일을 끌어다 놓기"><span class="hint" id="imgHint">캡쳐한 화면을 이 칸에 <b>Ctrl+V</b> 로 붙여넣거나 그림 파일을 끌어다 놓으세요.</span><button type="button" class="add" onclick="imgFile.click()">＋ 파일 선택</button><input type="file" id="imgFile" accept="image/*" multiple hidden></div></div>
+    <div class="row" style="align-items:start"><div class="lab" style="height:auto;min-height:27px">첨부</div>
+      <div id="imgBox" class="imgbox" tabindex="0" title="화면 캡쳐(Win+Shift+S) 후 이 칸을 클릭하고 Ctrl+V · 또는 그림·PPT·엑셀·PDF 파일을 끌어다 놓기"><span class="hint" id="imgHint">캡쳐한 화면을 이 칸에 <b>Ctrl+V</b> 로 붙여넣거나, 그림·PPT·엑셀·PDF 등 파일을 끌어다 놓으세요.</span><button type="button" class="add" onclick="imgFile.click()">＋ 파일 선택</button><input type="file" id="imgFile" accept="image/*,.ppt,.pptx,.xls,.xlsx,.xlsm,.csv,.doc,.docx,.pdf,.hwp,.hwpx,.txt,.zip" multiple hidden></div></div>
     <div class="row" style="align-items:start"><div class="lab" style="height:auto;min-height:27px">처리답변</div><textarea id="reply" class="fld reply" placeholder="개발자 답변 / 처리 내용"></textarea></div>
     <div class="row" id="aiRow" style="display:none"><div class="lab">개발 담당</div><div id="aiInfo" class="fld" style="display:flex;align-items:center;background:#f6f3fc;color:#4a3a78;overflow:hidden;white-space:nowrap;text-overflow:ellipsis"></div></div>
     <div class="acts">
@@ -149,23 +154,53 @@ function imgRender(){
   const box=$('imgBox');
   box.querySelectorAll('.th').forEach(n=>n.remove());
   const first=box.querySelector('.hint');
-  IMGS.forEach((u,i)=>{const d=document.createElement('div');d.className='th';d.title='클릭하면 원본을 새 창에서 봅니다';
-    d.innerHTML=`<img src="${esc(u)}" alt="첨부 ${i+1}"><span class="x" title="이 이미지 빼기">✕</span>`;
-    d.onclick=()=>window.open(u,'_blank');
-    d.querySelector('.x').onclick=e=>{e.stopPropagation();if(confirm('이 이미지를 요청에서 뺄까요? (저장을 눌러야 반영됩니다)')){IMGS.splice(i,1);imgRender()}};
+  IMGS.forEach((u,i)=>{const d=document.createElement('div'),pic=attIsImg(u);
+    if(pic){d.className='th';d.title='클릭하면 원본을 새 창에서 봅니다';
+      d.innerHTML=`<img src="${esc(u)}" alt="첨부 ${i+1}"><span class="x" title="이 첨부 빼기">✕</span>`;
+      d.onclick=()=>window.open(u,'_blank')}
+    else{const nm=attName(u),k=attKind(u);   /* v433: 파일은 종류 + 이름, 누르면 원래 이름으로 내려받기 */
+      d.className='th file';d.title=nm+' — 클릭하면 내려받습니다';
+      d.innerHTML=`<b class="${k[0]}">${esc(k[1])}</b><i>${esc(nm)}</i><span class="x" title="이 첨부 빼기">✕</span>`;
+      d.onclick=()=>window.open(attBase(u)+'?download='+encodeURIComponent(nm),'_blank')}
+    d.querySelector('.x').onclick=e=>{e.stopPropagation();if(confirm('이 첨부를 요청에서 뺄까요? (저장을 눌러야 반영됩니다)')){IMGS.splice(i,1);imgRender()}};
     box.insertBefore(d,first)});
   $('imgHint').style.display=IMGS.length?'none':'';
 }
+/* ── v433: 그림 말고 PPT·엑셀·워드·PDF·한글 등도 첨부 — 같은 저장소(mes-attach)에 올리고 주소 끝(#뒤)에 원래 파일 이름을 붙여 둔다 ── */
+const ATT_EXT=['ppt','pptx','xls','xlsx','xlsm','csv','doc','docx','pdf','hwp','hwpx','txt','zip'],ATT_MAX=50*1024*1024;
+const SB_URL='https://ipggvrzxfcryzryileuv.supabase.co',SB_KEY='sb_publishable_CHO-dAOU00HNwno52255mg_H3C1_vew';
+function sbTok(){try{return (window.MES_AUTH||window.parent.MES_AUTH)?.token||null}catch(e){return null}}
+const attBase=u=>String(u||'').split('#')[0];
+const attExt=u=>{const m=/\.([A-Za-z0-9]{1,8})$/.exec(attBase(u).split('?')[0]);return m?m[1].toLowerCase():''};
+const attIsImg=u=>!ATT_EXT.includes(attExt(u));   /* 예전 글(그림만 있던 때)은 모두 그림으로 본다 */
+function attName(u){const s=String(u||''),i=s.indexOf('#');if(i>=0){try{const n=decodeURIComponent(s.slice(i+1));if(n)return n}catch(e){}}return decodeURIComponent(attBase(s).split('/').pop()||'첨부')}
+function attKind(u){const e=attExt(u);return /^ppt/.test(e)?['ppt','PPT']:/^(xls|csv)/.test(e)?['xls','엑셀']:/^doc/.test(e)?['doc','워드']:e==='pdf'?['pdf','PDF']:/^hwp/.test(e)?['hwp','한글']:['',e.toUpperCase()||'파일']}
+async function attUpload(f){
+  const ext=((/\.([A-Za-z0-9]{1,8})$/.exec(f.name||'')||[])[1]||'').toLowerCase();
+  if(!ATT_EXT.includes(ext))throw new Error('올릴 수 없는 파일 형식입니다 (.'+(ext||'?')+'). 그림·PPT·엑셀·워드·PDF·한글·TXT·ZIP 만 됩니다.');
+  if(f.size>ATT_MAX)throw new Error('파일이 너무 큽니다 (50MB 이하).');
+  const tok=sbTok();if(!tok)throw new Error('로그인 후 파일을 올릴 수 있습니다.');
+  const path='parts/modreq/'+(selId?'req'+selId:'new')+'_'+Date.now()+'_'+Math.random().toString(36).slice(2,6)+'.'+ext;   /* 저장소 키는 영문·숫자만 */
+  const r=await fetch(SB_URL+'/storage/v1/object/mes-attach/'+path,{method:'POST',
+    headers:{'apikey':SB_KEY,'Authorization':'Bearer '+tok,'Content-Type':f.type||'application/octet-stream','x-upsert':'true'},body:f});
+  if(!r.ok)throw new Error((await r.text()).slice(0,120));
+  return SB_URL+'/storage/v1/object/public/mes-attach/'+path+'#'+encodeURIComponent(f.name);
+}
 async function imgAdd(files){
-  const list=[...(files||[])].filter(f=>/^image\//.test(f.type||''));
-  if(!list.length)return msg('이미지 파일이 아닙니다.');
+  const list=[...(files||[])];
+  if(!list.length)return;
   if(!window.MESDB||!MESDB.imgUpload)return msg('그림 저장 모듈(mes_db.js)이 없습니다.');
   for(const f of list){
-    const d=document.createElement('div');d.className='th up';d.innerHTML='<img alt="올리는 중">';d.querySelector('img').src=URL.createObjectURL(f);
-    $('imgBox').insertBefore(d,$('imgHint'));msg('이미지 올리는 중…');
-    try{const named=f.name&&f.name!=='image.png'?f:new File([f],'capture_'+Date.now()+'.'+((f.type.split('/')[1]||'png').replace('jpeg','jpg')),{type:f.type});
-      const u=await MESDB.imgUpload(named,'modreq',selId?'req'+selId:'new');IMGS.push(u);msg(`이미지 ${IMGS.length}장 — [▣ 저장]을 눌러야 요청에 붙습니다.`)}
-    catch(e){msg('이미지 올리기 실패: '+String(e.message||e).slice(0,120));alert('이미지 올리기 실패: '+String(e.message||e).slice(0,200))}
+    const pic=/^image\//.test(f.type||'');
+    const d=document.createElement('div');d.className='th up'+(pic?'':' file');
+    if(pic){d.innerHTML='<img alt="올리는 중">';d.querySelector('img').src=URL.createObjectURL(f)}else d.innerHTML='<b>올리는 중</b><i>'+esc(f.name)+'</i>';
+    $('imgBox').insertBefore(d,$('imgHint'));msg((pic?'이미지':'파일')+' 올리는 중…');
+    try{let u;
+      if(pic){const named=f.name&&f.name!=='image.png'?f:new File([f],'capture_'+Date.now()+'.'+((f.type.split('/')[1]||'png').replace('jpeg','jpg')),{type:f.type});
+        u=await MESDB.imgUpload(named,'modreq',selId?'req'+selId:'new')}
+      else u=await attUpload(f);
+      IMGS.push(u);msg(`첨부 ${IMGS.length}개 — [▣ 저장]을 눌러야 요청에 붙습니다.`)}
+    catch(e){msg('첨부 올리기 실패: '+String(e.message||e).slice(0,120));alert('첨부 올리기 실패 ('+f.name+'): '+String(e.message||e).slice(0,200))}
     finally{d.remove()}
   }
   imgRender();
@@ -205,7 +240,7 @@ function search(){
 }
 function render(){
   tb.innerHTML=view.map((r,i)=>`<tr data-id="${r.req_id}" class="${r.req_id===selId?'sel':''}" onclick="pick(${r.req_id})">
-    <td class="c">${view.length-i}</td><td class="c">${esc(r.req_date)}</td><td>${esc(r.requester)}</td><td>${esc(r.module)}</td><td>${esc(r.screen)}</td><td class="c">${esc(r.category)}</td><td class="c pr ${esc(r.priority)}">${esc(r.priority)}</td><td title="${esc(r.title)}">${esc(r.title)}${imgParse(r.images).length?` <span title="이미지 ${imgParse(r.images).length}장" style="color:#4d8fcf">📎${imgParse(r.images).length}</span>`:''}</td><td class="c"><span class="st ${esc(r.status)}">${esc(r.status)}</span>${r.ai_state?`<span title="개발 담당: ${esc(AIT[r.ai_state]||r.ai_state)}" style="margin-left:2px">🤖</span>`:''}</td><td class="c">${r.replied_at?new Date(r.replied_at).toLocaleDateString('sv-SE'):''}</td></tr>`).join('');
+    <td class="c">${view.length-i}</td><td class="c">${esc(r.req_date)}</td><td>${esc(r.requester)}</td><td>${esc(r.module)}</td><td>${esc(r.screen)}</td><td class="c">${esc(r.category)}</td><td class="c pr ${esc(r.priority)}">${esc(r.priority)}</td><td title="${esc(r.title)}">${esc(r.title)}${imgParse(r.images).length?` <span title="첨부 ${imgParse(r.images).length}개" style="color:#4d8fcf">📎${imgParse(r.images).length}</span>`:''}</td><td class="c"><span class="st ${esc(r.status)}">${esc(r.status)}</span>${r.ai_state?`<span title="개발 담당: ${esc(AIT[r.ai_state]||r.ai_state)}" style="margin-left:2px">🤖</span>`:''}</td><td class="c">${r.replied_at?new Date(r.replied_at).toLocaleDateString('sv-SE'):''}</td></tr>`).join('');
   countText.textContent=`${view.length} / ${data.length}건`;
   const c=s=>data.filter(r=>r.status===s).length;
   sum.innerHTML=['접수','검토','진행','완료','보류'].map(k=>
