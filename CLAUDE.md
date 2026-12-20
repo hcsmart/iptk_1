@@ -24,7 +24,8 @@
 
 - `iptk` → `hcsmart/iptk_1` (일평기연 MES)
 - `DG` → `hcsmart/DG` (동구기업 MES)
-- `mm_main` → `KnagByeongju-123/mm_main`
+- `mm_main` → `KnagByeongju-123/mm_main` (수정요청 알림 머리말 "mm_main 수정요청")
+- `GI` → `hcsmart/Gyeongil` (경일 MES, 수정요청 알림 머리말 "GI MES 수정요청")
 - 그 밖의 이름 → 같은 이름의 저장소 (hcsmart·KnagByeongju-123 계정 등에서 찾는다). 이 작업 공간에 연결돼 있지 않으면 먼저 연결을 시도하고, 안 되면 그 사실을 알린다.
 
 ## "시뮬레이션 해봐" 라고 하면
