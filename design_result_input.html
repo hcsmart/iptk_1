@@ -206,7 +206,7 @@ function hxOpen(ev,part){
  const others=checkedParts().filter(x=>x!==part);
  HX={job:j,p,others};
  const a=RES[part]||[];
- const rows=a.map(r=>`<tr><td class="c">${esc(r.work_date||'')}</td><td>${esc(r.worker_name||'')}</td><td title="${esc(r.remark||'')}">${esc(r.remark||'')}</td><td class="c">${N(r.headcount)||1}</td><td class="r">${N(r.work_minutes)}분</td><td class="r">${W(r.hourly_rate)}</td><td class="r">${W(r.labor_cost)}</td><td class="c"><button onclick="hxDel(${Number(r.row_no)})" title="이 실적 삭제">✕</button></td></tr>`).join('');
+ const rows=a.map(r=>`<tr data-row="${Number(r.row_no)}" onclick="hxEdit(${Number(r.row_no)})" title="누르면 이 실적을 고칩니다" style="cursor:pointer"><td class="c">${esc(r.work_date||'')}</td><td>${esc(r.worker_name||'')}</td><td title="${esc(r.remark||'')}">${esc(r.remark||'')}</td><td class="c">${N(r.headcount)||1}</td><td class="r">${N(r.work_minutes)}분</td><td class="r">${W(r.hourly_rate)}</td><td class="r">${W(r.labor_cost)}</td><td class="c"><button onclick="event.stopPropagation();hxDel(${Number(r.row_no)})" title="이 실적 삭제">✕</button></td></tr>`).join('');
  const wl=WORKERS.map(w=>`<option value="${esc(w)}">`).join('');
  $('hxTitle').textContent=`${part===ALL?'금형 전체':part} — ${PROC.name} 실적`;
  $('hxBody').innerHTML=`<div class="sub"><b>${esc(j.job)}</b> · ${part===ALL?'★ 금형 전체':esc(part)+' '+esc(p.name)}${p.qty!==''?` · 소요수 ${p.qty}`:''} · 누적 ${H(a.reduce((s,r)=>s+N(r.work_minutes),0))||'0h'} · ${W(a.reduce((s,r)=>s+N(r.labor_cost),0))}원</div>
@@ -220,11 +220,13 @@ function hxOpen(ev,part){
    <label>업무 내용</label><input id="hxRemark" placeholder="무슨 작업을 했는지 (예: 레이아웃 수정 · 3D 모델링)" style="grid-column:2/5">
   </div>
   <div class="note" id="hxRateSrc">단가를 조회하는 중…</div>
-  ${others.length?`<div class="note ok"><b>☑ 체크한 ${others.length}개 부품에도 함께 등록</b> (${esc(others.map(x=>x===ALL?'★':x).slice(0,8).join(', '))}${others.length>8?' …':''})<br>
+  <div class="note warn" id="hxEditNote" style="display:none"></div>
+  ${others.length?`<div class="note ok" id="hxOthers"><b>☑ 체크한 ${others.length}개 부품에도 함께 등록</b> (${esc(others.map(x=>x===ALL?'★':x).slice(0,8).join(', '))}${others.length>8?' …':''})<br>
    <label style="margin-right:10px"><input type="radio" name="hxSplit" value="split" checked> 넣은 시간을 ${others.length+1}개 부품에 나눠 등록</label><label><input type="radio" name="hxSplit" value="same"> 각 부품에 같은 시간으로 등록</label></div>`:''}
   ${a.length?`<table class="ln"><thead><tr><th style="width:78px">작업일</th><th style="width:70px">작업자</th><th>업무 내용</th><th style="width:36px">인원</th><th style="width:56px">시간</th><th style="width:64px">단가</th><th style="width:74px">${WORK.cost}</th><th style="width:28px"></th></tr></thead><tbody>${rows}</tbody></table>`:'<div class="note">아직 등록된 실적이 없습니다.</div>'}
+  ${a.length?'<div class="note">✎ 내역의 줄을 누르면 위 칸에 내용이 채워집니다 — 고친 뒤 [수정 저장].</div>':''}
   <div class="note">${WORK.cost} = 시간(분) ÷ 60 × 인원 × 단가. 단가는 기준정보 › 작업단가(${esc([PROC.code,...WORK.rateKeys].join(' → '))} 순)에서 가져오며 직접 고칠 수 있습니다.</div>`;
- $('hxFoot').innerHTML=`<button class="btn go" id="hxGo" onclick="hxSave()">✔ 실적 등록${others.length?` (+${others.length}개 부품)`:''}</button>${a.length?`<button class="btn warn" onclick="hxUndo()">↺ 전체 취소 (${a.length}건)</button>`:''}<button class="btn" onclick="hxClose()">닫기</button>`;
+ $('hxFoot').innerHTML=`<button class="btn go" id="hxGo" onclick="hxSave()">✔ 실적 등록${others.length?` (+${others.length}개 부품)`:''}</button>${a.length?`<button class="btn warn" onclick="hxUndo()">↺ 전체 취소 (${a.length}건)</button>`:''}<button class="btn" id="hxCancel" style="display:none" onclick="hxOpen(null,HX.p.part)">수정 취소</button><button class="btn" onclick="hxClose()">닫기</button>`;
  $('hxMask').classList.add('on');const pop=$('hxPop');pop.classList.add('on');
  pop.style.left='0px';pop.style.top='0px';const Wd=pop.offsetWidth||540,Ht=pop.offsetHeight||300;
  let x=(ev&&ev.clientX!=null?ev.clientX:60)+6,y=(ev&&ev.clientY!=null?ev.clientY:60)+6;
@@ -234,10 +236,25 @@ function hxOpen(ev,part){
  hxRate();setTimeout(()=>$('hxMin').focus(),30);
  return false;
 }
+/* v432: 등록된 실적 한 건 고치기 — 내역 줄을 누르면 입력 칸에 채우고 [수정 저장] */
+function hxEdit(row){
+ if(!HX)return;const r=(RES[HX.p.part]||[]).find(x=>Number(x.row_no)===Number(row));if(!r)return;
+ HX.edit=r;
+ $('hxDate').value=String(r.work_date||'').slice(0,10)||T0();$('hxWorker').value=r.worker_name||'';$('hxHc').value=N(r.headcount)||1;
+ $('hxMin').value=N(r.work_minutes)||'';$('hxRate').value=W(r.hourly_rate);$('hxRemark').value=r.remark||'';hxCalc();
+ document.querySelectorAll('#hxBody table.ln tbody tr').forEach(t=>{t.style.background=Number(t.dataset.row)===Number(row)?'#fff3c4':''});
+ const o=$('hxOthers');if(o)o.style.display='none';
+ const n=$('hxEditNote');n.style.display='';n.textContent=`✎ ${String(r.work_date||'').slice(0,10)} ${r.worker_name||''} 실적을 고치는 중입니다 — [수정 저장]을 누르면 이 한 건만 바뀝니다.`;
+ const b=$('hxGo');if(b){b.disabled=false;b.textContent='✔ 수정 저장'}
+ const c=$('hxCancel');if(c)c.style.display='';
+ /* 안내 줄이 생겨 창이 길어지면 아래 단추가 화면 밖으로 나가지 않게 올린다 */
+ const pop=$('hxPop'),ov=pop.offsetTop+pop.offsetHeight-(innerHeight-8);if(ov>0)pop.style.top=Math.max(8,pop.offsetTop-ov)+'px';
+ $('hxMin').focus();
+}
 async function hxRate(){
- const n=$('hxRateSrc');
- try{if(window.MESDB&&MESDB.laborRateInfo){const r=await MESDB.laborRateInfo(WORK.type,[PROC.code,...WORK.rateKeys]);$('hxRate').value=W(r.rate);n.textContent=`단가 ${W(r.rate)}원/h — ${r.source||''}`;n.className='note'+(/미등록/.test(r.source||'')?' warn':'')}
-  else{const r=await MESDB.laborRate(WORK.type,WORK.rateKeys[0]);$('hxRate').value=W(r);n.textContent=`단가 ${W(r)}원/h`}}
+ const n=$('hxRateSrc'),keep=()=>HX&&HX.edit;
+ try{if(window.MESDB&&MESDB.laborRateInfo){const r=await MESDB.laborRateInfo(WORK.type,[PROC.code,...WORK.rateKeys]);if(!keep())$('hxRate').value=W(r.rate);n.textContent=`단가 ${W(r.rate)}원/h — ${r.source||''}`;n.className='note'+(/미등록/.test(r.source||'')?' warn':'')}
+  else{const r=await MESDB.laborRate(WORK.type,WORK.rateKeys[0]);if(!keep())$('hxRate').value=W(r);n.textContent=`단가 ${W(r)}원/h`}}
  catch(e){$('hxRate').value=$('hxRate').value||'30,000';n.textContent='단가 조회 실패 — 기본 30,000원/h';n.className='note warn'}
  hxCalc();
 }
@@ -249,6 +266,16 @@ async function hxSave(){
  if(!wk)return msg('작업자를 입력하세요.');
  if(WORKERS.length&&!WORKERS.includes(wk)&&!confirm(`'${wk}' 은(는) 사용자정보에 없는 작업자입니다. 그대로 등록할까요?`))return;
  if(!online())return msg('DB 미연결 - 실적을 등록할 수 없습니다.');
+ if(HX.edit){
+  const o=HX.edit,b=$('hxGo');if(b){b.disabled=true;b.textContent='저장 중…'}
+  try{
+   SELF_AT=Date.now();await MESDB.table('design_results').upsert([{...o,work_date:d,worker_name:wk,headcount:hc,work_minutes:m,hourly_rate:rt,labor_cost:Math.round(m/60*hc*rt),remark:rm||null}],'row_no');
+   try{MESDB.notify&&MESDB.notify(['design_results'])}catch(e){}
+   const part=p.part;await loadSums();renderJobs();await loadParts();hxOpen(null,part);
+   msg(`${job.job} ${part===ALL?'금형 전체':part} ${PROC.name} 실적 1건을 고쳤습니다 — ${d} ${wk} ${m}분 · ${W(Math.round(m/60*hc*rt))}원`);
+  }catch(e){msg('수정 실패: '+String(e.message||e).slice(0,120));if(b){b.disabled=false;b.textContent='✔ 수정 저장'}}
+  return;
+ }
  const targets=[p.part,...others],split=(document.querySelector('input[name=hxSplit]:checked')||{}).value!=='same';
  const each=split&&targets.length>1?Math.max(1,Math.round(m/targets.length)):m;
  const rows=targets.map(pt=>({work_type:WORK.type,job_no:job.job,process_code:(PARTS.find(x=>x.part===pt)||{}).jo||null,
