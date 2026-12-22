@@ -718,7 +718,7 @@ function search(){const j=curJobNo();if(j&&online())return loadJob(j);render()}
 window.MES={search,save,saveChecked,setMessage:msg,reload:loadJob,manOpen};render();
 (async()=>{await waitDB();const j=curJobNo();if(j)loadJob(j)})();
 </script>
-<script src="mes_sample.js?v=169"></script><script src="mes_scene.js?v=92"></script><script src="mes_demo.js?v=92"></script><script src="mes_check.js?v=438"></script><script src="mes_db.js?v=438"></script><script src="mes_partname.js?v=2"></script><script>window.addEventListener("DOMContentLoaded",()=>{try{MESPARTNAME.load()}catch(e){}})</script>
+<script src="mes_sample.js?v=169"></script><script src="mes_scene.js?v=92"></script><script src="mes_demo.js?v=92"></script><script src="mes_check.js?v=438"></script><script src="mes_db.js?v=446"></script><script src="mes_partname.js?v=2"></script><script>window.addEventListener("DOMContentLoaded",()=>{try{MESPARTNAME.load()}catch(e){}})</script>
 <script>
 /* v86: MESDB.master 자동동기화 제거 — partlist_materials 전체 스냅샷과 화면(선택 제번) 차이를
    '삭제'로 판단해 다른 제번의 PartList 를 지우던 문제. 저장·삭제는 위 함수가 직접 처리한다. */
@@ -800,6 +800,9 @@ window.dwgOneIn=async function(f){
  const t=ONE;ONE=null;if(!f||!t)return;
  if(!/\.pdf$/i.test(f.name)&&f.type!=='application/pdf')return msg('PDF 파일만 올릴 수 있습니다.');
  if(f.size>20*1024*1024)return msg('파일이 너무 큽니다 (20MB 이하).');
+ /* v446: 대각선·X 표시가 그어진 도면은 취소 도면 — 올리기 전에 한 번 묻는다 */
+ try{msg('도면에 취소 표시(대각선·X)가 있는지 확인하는 중…');const cx=await MESDB.pdfCancelCheck(f);
+  if(cx&&cx.cancel&&!confirm(`이 도면에는 ${cx.kind}가 그어져 있어 「취소 도면」으로 보입니다.\n(${f.name})\n\n[확인] = 그래도 등록합니다\n[취소] = 등록하지 않습니다`))return msg(`${f.name} — 취소 도면으로 보여 등록하지 않았습니다.`)}catch(e){}
  const old=DWG.get(t.pn)||[];let replace=false;
  if(old.length)replace=confirm(`${t.pn} 에 이미 도면 PDF ${old.length}장이 있습니다.\n${old.map(x=>' · '+(x.drawing_name||x.drawing_no)).join('\n')}\n\n[확인] = 기존 도면을 이 PDF 로 바꿉니다\n[취소] = 기존 도면은 두고 한 장 더 추가합니다`);
  const st=stemOf(f.name),dno=t.job+'-'+(partOf(st)===t.pn?st:t.pn+'_'+st),   /* 파일 이름이 다른 금형번호로 시작하면 이 금형번호를 붙여 따로 보관 */
@@ -840,15 +843,20 @@ window.dwgFilesIn=async function(list){
   return {f,st,pn,sheet:sheetOf(st),name:nameOf(st),inList:!!pn&&have.has(pn),dno:job+'-'+st,
    old:pn&&(DWG.get(pn)||[]).some(x=>x.drawing_no===job+'-'+st),big:f.size>20*1024*1024}})
   .sort((a,b)=>(b.inList-a.inList)||a.st.localeCompare(b.st));
+ /* v446: 취소 도면(대각선·X 표시) 찾기 — 찾은 파일은 기본으로 올리지 않는다 */
+ for(let i=0;i<PLAN.length;i++){const x=PLAN[i];if(x.big)continue;msg(`도면에 취소 표시(대각선·X)가 있는지 확인하는 중… ${i+1} / ${PLAN.length}`);
+  try{x.cx=await MESDB.pdfCancelCheck(x.f)}catch(e){x.cx=null}}
+ const nCx=PLAN.filter(x=>x.cx&&x.cx.cancel).length;
  const nIn=PLAN.filter(x=>x.inList).length,nOut=PLAN.length-nIn;
  const covered=new Set(PLAN.filter(x=>x.inList).map(x=>x.pn)),miss=[...have].filter(p=>p&&!covered.has(p));
- dwgShow(`<div class="dwgsum"><b>${esc(job)}</b> · PDF <b>${PLAN.length}</b>개 — 목록의 금형번호와 맞음 <b class="ok">${nIn}</b>개 (금형번호 ${covered.size}/${have.size}개)${nOut?` · 목록에 없음 <b class="out">${nOut}</b>개`:''}${miss.length?`<br><span class="out">PDF 없는 금형번호 ${miss.length}개: ${esc(miss.join(', '))}</span>`:''}</div>
+ dwgShow(`<div class="dwgsum"><b>${esc(job)}</b> · PDF <b>${PLAN.length}</b>개 — 목록의 금형번호와 맞음 <b class="ok">${nIn}</b>개 (금형번호 ${covered.size}/${have.size}개)${nOut?` · 목록에 없음 <b class="out">${nOut}</b>개`:''}${miss.length?`<br><span class="out">PDF 없는 금형번호 ${miss.length}개: ${esc(miss.join(', '))}</span>`:''}${nCx?`<br><b class="cx">⚠ 취소 도면으로 보이는 파일 ${nCx}개</b> <span class="cx">(대각선·X 표시가 그어짐) — 올리지 않습니다. 취소 도면이 아니면 그 줄의 「그래도 올림」을 체크하세요.</span>`:''}<br><small style="color:#7c8993">파일 이름을 누르면 도면이 새 창으로 열립니다.</small></div>
   <label class="dwgopt"><input type="checkbox" id="dwgAll" checked> 목록에 없는 파일(조립도 00_ASSY… 등)도 도면대장에 함께 등록 <small>(이 화면 칸에는 안 보이고, 도면관리 화면에서 볼 수 있음)</small></label>
-  <div class="dwgtbl"><table><thead><tr><th style="width:36px">No</th><th>파일 이름</th><th style="width:80px">금형번호</th><th style="width:48px">장</th><th style="width:70px">크기</th><th style="width:150px">상태</th></tr></thead><tbody>${
-   PLAN.map((x,i)=>`<tr class="${x.inList?'':'o'}"><td class="c">${i+1}</td><td>${esc(x.f.name)}</td><td class="c">${esc(x.pn||'-')}</td><td class="c">${x.sheet}</td><td class="num">${kb(x.f.size)}</td><td class="c st" id="dwgSt${i}">${x.big?'<span class="out">20MB 초과 — 건너뜀</span>':x.inList?(x.old?'다시 올림(덮어씀)':'연결'):'<span class="out">목록에 없음</span>'}</td></tr>`).join('')
+  <div class="dwgtbl"><table><thead><tr><th style="width:36px">No</th><th>파일 이름</th><th style="width:80px">금형번호</th><th style="width:48px">장</th><th style="width:70px">크기</th><th style="width:230px">상태</th></tr></thead><tbody>${
+   PLAN.map((x,i)=>`<tr class="${x.cx&&x.cx.cancel?'cx':x.inList?'':'o'}"><td class="c">${i+1}</td><td><a href="#" onclick="dwgView(${i});return false" title="누르면 도면이 열립니다">${esc(x.f.name)}</a></td><td class="c">${esc(x.pn||'-')}</td><td class="c">${x.sheet}</td><td class="num">${kb(x.f.size)}</td><td class="c st" id="dwgSt${i}">${x.big?'<span class="out">20MB 초과 — 건너뜀</span>':x.cx&&x.cx.cancel?`<label class="cx" title="도면에 ${x.cx.kind}가 그어져 있습니다">⚠ 취소 도면 (${x.cx.kind}) <input type="checkbox" id="dwgCx${i}"> 그래도 올림</label>`:x.inList?(x.old?'다시 올림(덮어씀)':'연결'):'<span class="out">목록에 없음</span>'}</td></tr>`).join('')
   }</tbody></table></div>`);
- msg(`PDF ${PLAN.length}개를 확인하세요 — [⇪ 올리기] 를 누르면 등록됩니다.`);
+ msg(`PDF ${PLAN.length}개를 확인하세요 — [⇪ 올리기] 를 누르면 등록됩니다.`+(nCx?` (취소 도면으로 보이는 ${nCx}개는 빼고 올립니다)`:''));
 };
+window.dwgView=function(i){const x=PLAN[i];if(!x)return;const u=URL.createObjectURL(x.f);window.open(u,'_blank');setTimeout(()=>URL.revokeObjectURL(u),60000)};
 
 function dwgShow(html){
  let w=document.getElementById('dwgPop');
@@ -862,8 +870,11 @@ window.dwgClose=function(){if(RUNNING&&!confirm('올리는 중입니다. 창을 
 window.dwgRun=async function(){
  if(RUNNING)return;const job=curJobNo();if(!job)return;
  const all=document.getElementById('dwgAll').checked;
- const todo=PLAN.map((x,i)=>({...x,i})).filter(x=>!x.big&&(x.inList||all));
- if(!todo.length)return document.getElementById('dwgMsg').textContent='올릴 파일이 없습니다.';
+ const keep=i=>{const c=document.getElementById('dwgCx'+i);return !!(c&&c.checked)};
+ const cxSkip=PLAN.map((x,i)=>({...x,i})).filter(x=>!x.big&&x.cx&&x.cx.cancel&&!keep(x.i));
+ const todo=PLAN.map((x,i)=>({...x,i})).filter(x=>!x.big&&(x.inList||all)&&!(x.cx&&x.cx.cancel&&!keep(x.i)));
+ cxSkip.forEach(x=>{const s=document.getElementById('dwgSt'+x.i);if(s)s.innerHTML='<span class="cx">취소 도면 — 올리지 않음</span>'});
+ if(!todo.length)return document.getElementById('dwgMsg').textContent='올릴 파일이 없습니다.'+(cxSkip.length?` (취소 도면 ${cxSkip.length}개 제외)`:'');
  RUNNING=true;const go=document.getElementById('dwgGo');go.disabled=true;
  const by=((typeof fBy!=='undefined'&&fBy.value)||'').trim()||null,dt=today(),bar=document.getElementById('dwgMsg');
  const PN=new Map(data.map(r=>[String(r.part_no||'').toUpperCase(),r.part_name||'']));
@@ -882,7 +893,7 @@ window.dwgRun=async function(){
  try{await flush()}catch(e){ng+=rows.length;bar.textContent='도면대장 기록 실패: '+String(e.message||e).slice(0,120)}
  RUNNING=false;go.style.display='none';
  await dwgLoad(job);render();try{MESDB.notify&&MESDB.notify(['drawings'])}catch(e){}
- const t=`도면 PDF ${ok}개 등록${ng?` · 실패 ${ng}개 (상태 칸에 마우스를 올리면 이유)`:''} — 빨간 PDF 를 누르면 도면이 열립니다.`;
+ const t=`도면 PDF ${ok}개 등록${ng?` · 실패 ${ng}개 (상태 칸에 마우스를 올리면 이유)`:''}${cxSkip.length?` · 취소 도면 ${cxSkip.length}개는 올리지 않음`:''} — 빨간 PDF 를 누르면 도면이 열립니다.`;
  if(!/실패:/.test(bar.textContent))bar.textContent=t;msg(t);
 };
 const st=document.createElement('style');st.textContent=`
@@ -893,6 +904,7 @@ const st=document.createElement('style');st.textContent=`
 #dwgPop .dwgh .x{margin-left:auto;width:26px;height:22px;border:1px solid #b04a4a;background:#c9484a;color:#fff;cursor:pointer}
 #dwgPop .dwgb{flex:1;min-height:0;display:flex;flex-direction:column;padding:10px;gap:8px}
 #dwgPop .dwgsum{line-height:1.7}#dwgPop .ok{color:#2e7d32}#dwgPop .out{color:#b26a00}
+#dwgPop .cx{color:#c62828}#dwgPop tr.cx td{background:#fff1f0}#dwgPop tr.cx td,#dwgPop tr.cx a{color:#c62828}#dwgPop label.cx{display:inline-flex;gap:3px;align-items:center;font-weight:700;white-space:nowrap}#dwgPop a{color:inherit;text-decoration:none}#dwgPop a:hover{text-decoration:underline}
 #dwgPop .dwgopt{display:flex;gap:5px;align-items:center}#dwgPop .dwgopt small{color:#7c8993}
 #dwgPop .dwgtbl{flex:1;min-height:120px;overflow:auto;border:1px solid #c5d0d8}
 #dwgPop table{min-width:0;width:100%}#dwgPop th,#dwgPop td{height:24px}#dwgPop tr.o td{color:#8b98a3}
