@@ -124,10 +124,15 @@ window.dwgUp=dwgUp;window.dwgPick=dwgPick;window.dwgOpen=dwgOpen;
 
 </script>
 <script src="mes_lookup.js?v=299"></script>
-<script src="mes_sample.js?v=169"></script><script src="mes_demo.js?v=67"></script><script src="mes_db.js?v=446"></script>
+<script src="mes_sample.js?v=169"></script><script src="mes_demo.js?v=67"></script><script src="mes_db.js?v=449"></script>
 <script src="mes_paste.js?v=67"></script>
 <script>MESDB.master({page:"drawing_management",table:"drawings",pk:"dno",
-  map:{"dno": "drawing_no", "dname": "drawing_name", "job": "job_no", "part": "part_no", "pname": "part_name", "mold": "mold_type", "rev": "current_rev", "rdate": {"col": "rev_date", "type": "text"}, "owner": "owner", "status": "drawing_status", "url": "file_url", "remark": "remark"},get:()=>data,render:()=>{view=[...data];render()}});
+  map:{"dno": "drawing_no", "dname": "drawing_name", "job": "job_no", "part": "part_no", "pname": "part_name", "mold": "mold_type", "rev": "current_rev", "rdate": {"col": "rev_date", "type": "text"}, "owner": "owner", "status": "drawing_status", "url": "file_url", "remark": "remark"},get:()=>data,render:()=>{view=[...data];render();dwgTidy()}});
+/* v449: 파일을 바꿔 올리거나 도면을 지워 목록에서 빠진 보관 파일 주소 → 다른 도면이 쓰지 않으면 보관소에서도 지운다 */
+let DWG_SEEN=null;
+function dwgTidy(){try{const now=new Set(data.map(r=>String(r.url||'').trim()).filter(u=>/^sb:/i.test(u)));
+ if(DWG_SEEN&&MESDB.drwSweep){const gone=[...DWG_SEEN].filter(u=>!now.has(u));if(gone.length&&gone.length<=60)MESDB.drwSweep(gone)}
+ DWG_SEEN=now}catch(e){}}
 </script>
 <script src="mes_ctx.js?v=306"></script>
 </body></html>

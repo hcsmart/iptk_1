@@ -436,6 +436,25 @@ MESDB.drwDelete=async function(paths){
     const done=await r.json().catch(()=>null);return Array.isArray(done)&&done.length>=ps.length}
   catch(e){return false}
 };
+/* v449: 옛 도면 파일 정리 — 도면을 다시 올리거나 지우면 보관소(mes-drawing)에 옛 파일이 남던 것을 함께 지운다.
+ *   MESDB.drwOld(도면번호들)  → 지금 도면대장에 적혀 있는 보관 파일 주소("sb:…") 목록 (바꾸기·지우기 전에 받아 둔다)
+ *   MESDB.drwSweep(주소들)    → 그 주소를 도면대장에서 다시 찾아, 아무 도면도 쓰지 않는 파일만 지운다 → 지운 개수
+ *   둘 다 실패해도 오류를 내지 않는다 (정리는 덤 — 등록·삭제 자체를 막지 않는다) */
+const inList_=a=>'in.('+a.map(v=>encodeURIComponent('"'+String(v).replace(/"/g,'')+'"')).join(',')+')';
+MESDB.drwOld=async function(dnos){
+  const ds=[...new Set((dnos||[]).map(x=>String(x||'')).filter(Boolean))],out=[];
+  try{for(let i=0;i<ds.length;i+=30){const rs=await rest_('drawings?select=file_url&drawing_no='+inList_(ds.slice(i,i+30)));
+    (rs||[]).forEach(r=>{if(isRef(r.file_url))out.push(String(r.file_url).trim())})}}catch(e){}
+  return out;
+};
+MESDB.drwSweep=async function(refs){
+  const us=[...new Set((refs||[]).map(x=>String(x||'').trim()).filter(isRef))];let n=0;
+  try{for(let i=0;i<us.length;i+=30){const part=us.slice(i,i+30);
+    const rs=await rest_('drawings?select=file_url&file_url='+inList_(part));          /* 캐시 없이 — 아직 쓰는 파일은 남긴다 */
+    const used=new Set((rs||[]).map(r=>String(r.file_url||'').trim())),gone=part.filter(u=>!used.has(u));
+    if(gone.length&&await MESDB.drwDelete(gone))n+=gone.length}}catch(e){}
+  return n;
+};
 MESDB.signedUrl=async function(ref,sec){
   const path=String(ref||'').trim().replace(/^sb:/i,'');
   if(!path)throw new Error('도면 경로가 비어 있습니다.');

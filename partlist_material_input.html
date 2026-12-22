@@ -718,7 +718,7 @@ function search(){const j=curJobNo();if(j&&online())return loadJob(j);render()}
 window.MES={search,save,saveChecked,setMessage:msg,reload:loadJob,manOpen};render();
 (async()=>{await waitDB();const j=curJobNo();if(j)loadJob(j)})();
 </script>
-<script src="mes_sample.js?v=169"></script><script src="mes_scene.js?v=92"></script><script src="mes_demo.js?v=92"></script><script src="mes_check.js?v=438"></script><script src="mes_db.js?v=446"></script><script src="mes_partname.js?v=2"></script><script>window.addEventListener("DOMContentLoaded",()=>{try{MESPARTNAME.load()}catch(e){}})</script>
+<script src="mes_sample.js?v=169"></script><script src="mes_scene.js?v=92"></script><script src="mes_demo.js?v=92"></script><script src="mes_check.js?v=438"></script><script src="mes_db.js?v=449"></script><script src="mes_partname.js?v=2"></script><script>window.addEventListener("DOMContentLoaded",()=>{try{MESPARTNAME.load()}catch(e){}})</script>
 <script>
 /* v86: MESDB.master 자동동기화 제거 — partlist_materials 전체 스냅샷과 화면(선택 제번) 차이를
    '삭제'로 판단해 다른 제번의 PartList 를 지우던 문제. 저장·삭제는 위 함수가 직접 처리한다. */
@@ -748,7 +748,7 @@ MES.go=async function(p){p=p||{};const job=String(p.job||'');if(!job)return;
  const tr=[...body.querySelectorAll('tr')].find(t=>(t.getAttribute('onclick')||'').includes('rowClick('+r.row_no+','));
  MESGO.hold(()=>[...body.querySelectorAll('tr')].find(t=>(t.getAttribute('onclick')||'').includes('rowClick('+r.row_no+',')));msg(`${job} · ${p.part} — 금형원가내역에서 이동했습니다.`)};
 </script>
-<script src="mes_dwg.js?v=355"></script>
+<script src="mes_dwg.js?v=449"></script>
 <script>
 /* v351: 금형번호별 도면 PDF — 여러 PDF(또는 ZIP)를 한 번에 올려 파일 이름 앞의 금형번호로 연결
  *  저장: 비공개 저장소(mes-drawing) + 도면대장(drawings) 한 줄씩 — drawing_no = 「제번-파일이름」 (같은 파일을 다시 올리면 덮어씀)
@@ -810,8 +810,10 @@ window.dwgOneIn=async function(f){
  try{
   msg(`${t.pn} 도면 PDF 올리는 중… (${f.name})`);
   const ref=await MESDB.drawingUpload(f,{job:t.job,part:t.pn,dno:ASCII(st)});
+  const was=await MESDB.drwOld([dno]);   /* v449: 같은 도면번호로 다시 올리면 옛 파일 정리 */
   await MESDB.table('drawings').upsert([{drawing_no:dno,drawing_name:st,job_no:t.job,part_no:t.pn,part_name:t.name||nameOf(st)||null,
    rev_date:today(),owner:by,drawing_status:'유효',file_url:ref,remark:'PartList PDF 개별등록',updated_at:new Date().toISOString()}],'drawing_no');
+  await MESDB.drwSweep(was);
   let n=0;if(replace){const gone=old.filter(x=>x.drawing_no!==dno);if(gone.length)n=(await MESDWG.remove(gone)).done.length}
   try{MESDB.notify&&MESDB.notify(['drawings'])}catch(e){}
   await dwgLoad(t.job);render();
@@ -879,7 +881,7 @@ window.dwgRun=async function(){
  const by=((typeof fBy!=='undefined'&&fBy.value)||'').trim()||null,dt=today(),bar=document.getElementById('dwgMsg');
  const PN=new Map(data.map(r=>[String(r.part_no||'').toUpperCase(),r.part_name||'']));
  let ok=0,ng=0;const rows=[];
- const flush=async()=>{if(!rows.length)return;const b=rows.splice(0);await MESDB.table('drawings').upsert(b,'drawing_no')};
+ const flush=async()=>{if(!rows.length)return;const b=rows.splice(0);const was=await MESDB.drwOld(b.map(x=>x.drawing_no));await MESDB.table('drawings').upsert(b,'drawing_no');await MESDB.drwSweep(was)};   /* v449: 덮어쓴 옛 파일 정리 */
  for(let k=0;k<todo.length;k++){const x=todo[k],st=document.getElementById('dwgSt'+x.i);
   bar.textContent=`올리는 중… ${k+1} / ${todo.length}  (${x.f.name})`;if(st)st.textContent='올리는 중…';
   try{

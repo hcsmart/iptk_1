@@ -1,7 +1,7 @@
 /* v355: 도면 PDF 공용 — 여러 장 메뉴(열기·삭제) · 삭제 확인 창 · 삭제
  *  쓰는 곳: PartList 등록(원재료) · 사내외가공 발주
  *  삭제 = 도면대장(drawings) 기록을 지운다 → 화면의 PDF 표시가 사라지고 열 수 없게 된다.
- *        파일은 비공개 저장소(mes-drawing)에 남는다 (저장소는 삭제 권한을 막아 둔 상태 — sql_v160_drawing_bucket.sql)
+ *        v449: 보관소(mes-drawing)의 파일도 함께 지운다 — 다른 도면이 같은 파일을 쓰고 있으면 남긴다 (MESDB.drwSweep)
  *  MESDWG.menu(el, list, onChanged)   — PDF 표시를 우클릭(또는 여러 장 클릭) 했을 때: 장마다 [열기] [✕ 삭제]
  *  MESDWG.delDialog(list, title)      — 여러 금형번호 도면을 체크해서 한꺼번에 삭제 → Promise<지운 개수>
  */
@@ -34,7 +34,9 @@ document.head.appendChild(css);
 /* 도면대장 기록 지우기 — 지운 drawing_no 목록을 돌려준다 */
 async function remove(list){
  const done=[],fail=[];
+ const was=MESDB.drwOld?await MESDB.drwOld(list.map(x=>x.drawing_no)):[];
  for(const x of list){try{await MESDB.table('drawings').delete({drawing_no:x.drawing_no});done.push(x.drawing_no)}catch(e){fail.push(nm(x)+' : '+String(e.message||e).slice(0,80))}}
+ if(done.length&&MESDB.drwSweep)await MESDB.drwSweep(was);
  try{MESDB.notify&&MESDB.notify(['drawings'])}catch(e){}
  return {done,fail};
 }

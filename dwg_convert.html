@@ -82,7 +82,7 @@ tr.det td{background:#fafcfd;white-space:normal;height:auto;padding:6px 10px}
 </div></div></div>
 <footer class="foot"><button class="btn" onclick="load()">⟳ 새로고침</button><button class="btn del" id="btnDelSel" onclick="delSel()" disabled>🗑 선택 삭제</button><button class="btn" onclick="window.parent?.closeActive?.()">⊠ 닫기</button><span class="msg" id="message"></span><span id="progBox"></span></footer>
 </div>
-<script src="mes_db.js?v=448"></script>
+<script src="mes_db.js?v=449"></script>
 <script src="mes_jobpick.js?v=268"></script>
 <script>
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -291,7 +291,7 @@ window.pzRun=async function(){
  if(!todo.length)return say('올릴 파일이 없습니다.'+(cxSkip.length?` (취소 도면 ${cxSkip.length}개 제외)`:''));
  RUNNING=true;document.getElementById('pzBtns').querySelectorAll('button').forEach(b=>b.disabled=true);
  const by=me()||null,dt=new Date().toLocaleDateString('sv-SE'),rows=[];let ok=0,ng=0,err='';
- const flush=async()=>{if(!rows.length)return;const b=rows.splice(0);await MESDB.table('drawings').upsert(b,'drawing_no')};
+ const flush=async()=>{if(!rows.length)return;const b=rows.splice(0);const was=await MESDB.drwOld(b.map(x=>x.drawing_no));await MESDB.table('drawings').upsert(b,'drawing_no');await MESDB.drwSweep(was)};   /* v449: 덮어쓴 옛 파일 정리 */
  for(let n=0;n<todo.length;n++){const x=todo[n],st=document.getElementById('pzSt'+x.i);
   say(`올리는 중… ${n+1} / ${todo.length}  (${x.f.name})`);if(st)st.textContent='올리는 중…';
   try{
