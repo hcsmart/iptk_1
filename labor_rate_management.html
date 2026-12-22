@@ -16,7 +16,7 @@ button,input,select,textarea{font:inherit;color:inherit}.screen{height:100%;disp
 .formrow>*{min-width:0}
 .formrow{grid-template-columns:90px 150px 80px 200px 60px 90px 90px 110px 60px 1fr}
 @media(max-width:1400px){.formrow{grid-template-columns:96px minmax(0,1fr) 96px minmax(0,1fr)}}
-</style><script src="mes_view.js?v=422" data-base></script><!-- v415: 모바일 보기 -->
+</style><script src="mes_view.js?v=453" data-base></script><!-- v415: 모바일 보기 -->
 </head><body><div class="screen">
 <div class="title"><h1>작업단가 <small>조립·사내가공 노무 단가(원/시간)를 관리합니다. 코드 ASM=조립 공통, MCH=가공 공통, INS=검사 공통, DSN=설계 공통, 그 외는 공정·설비별 단가(예: COM=랩핑,조립) (회의록 3-1·3-2)</small></h1></div>
 <div class="content"><section class="form"><div class="formrow"><div class="label">단가코드</div><input id="code" class="field" placeholder="ASM / MCH / 설비코드"><div class="label">단가명</div><input id="name" class="field"><div class="label">구분</div><select id="rtype" class="field"><option>조립</option><option>가공</option><option>검사</option><option>설계</option></select><div class="label">단가(원/h)</div><input id="rate" class="field" type="number" min="0"><div class="label">비고</div><input id="remark" class="field"></div></section>
