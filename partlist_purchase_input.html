@@ -49,7 +49,7 @@ tbody tr.new td{color:#1d4f86}
 .xfile select{height:26px;border:1px solid #aeb9c3}
 #xStrike{font-size:11px;color:#8a3a3a;margin:4px 0 0}
 body.drag-on .screen{outline:3px dashed #2f75b5;outline-offset:-6px}
-</style><script src="mes_view.js?v=422" data-base data-tap="tbody tr"></script><script src="mes_plxl.js?v=428"></script><!-- v415: 모바일 보기 -->
+</style><script src="mes_view.js?v=453" data-base data-tap="tbody tr"></script><script src="mes_plxl.js?v=428"></script><!-- v415: 모바일 보기 -->
 </head><body><div class="screen">
 <div class="title"><h1>PartList 등록(구매품)</h1><small>설계관리 · PARTLIST</small></div>
 
@@ -719,7 +719,7 @@ function search(){const j=curJobNo();if(j&&online())return loadJob(j);render()}
 window.MES={search,save,saveChecked,setMessage:msg,reload:loadJob,manOpen};render();
 (async()=>{await waitDB();const j=curJobNo();if(j)loadJob(j)})();
 </script>
-<script src="mes_sample.js?v=169"></script><script src="mes_scene.js?v=114"></script><script src="mes_demo.js?v=114"></script><script src="mes_check.js?v=438"></script><script src="mes_db.js?v=438"></script><script src="mes_partname.js?v=2"></script><script>window.addEventListener("DOMContentLoaded",()=>{try{MESPARTNAME.load()}catch(e){}})</script>
+<script src="mes_sample.js?v=169"></script><script src="mes_scene.js?v=114"></script><script src="mes_demo.js?v=114"></script><script src="mes_check.js?v=438"></script><script src="mes_db.js?v=449"></script><script src="mes_partname.js?v=2"></script><script>window.addEventListener("DOMContentLoaded",()=>{try{MESPARTNAME.load()}catch(e){}})</script>
 <script>
 /* MESDB.master 자동동기화는 쓰지 않는다 — 화면(선택 제번)과 전체 스냅샷 차이를 '삭제'로 판단해
    다른 제번의 PartList 를 지우던 문제(원재료 v86과 동일). 저장·삭제는 위 함수가 직접 처리한다. */
@@ -749,7 +749,7 @@ MES.go=async function(p){p=p||{};const job=String(p.job||'');if(!job)return;
  const tr=[...body.querySelectorAll('tr')].find(t=>(t.getAttribute('onclick')||'').includes('rowClick('+r.row_no+','));
  MESGO.hold(()=>[...body.querySelectorAll('tr')].find(t=>(t.getAttribute('onclick')||'').includes('rowClick('+r.row_no+',')));msg(`${job} · ${p.part} — 금형원가내역에서 이동했습니다.`)};
 </script>
-<script src="mes_dwg.js?v=355"></script>
+<script src="mes_dwg.js?v=449"></script>
 <script>
 /* v377: 구매품(표준품) PartList 에도 도면 PDF 표시 — 도면변환 화면 [PDF zip] → [구매품 PartList 에 등록] 으로 연결한 도면. 누르면 열기, 우클릭 = 열기/삭제 */
 (function(){

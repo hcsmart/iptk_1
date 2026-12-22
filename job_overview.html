@@ -185,6 +185,7 @@ button{cursor:pointer}
   <button data-v="board" onclick="setView('board')">보드</button>
   <button data-v="list" onclick="setView('list')">리스트</button>
  </div>
+ <select id="baseQ" onchange="apply()" title="관리제번을 고르면 그 금형의 공정 제번(A·B·C…)만 보입니다" style="height:33px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:0 8px;max-width:230px;outline:0"><option value="">관리제번 전체</option></select>
  <div class="srch"><input id="q" placeholder="제번 · 품명 · 고객사 검색" oninput="apply()"></div>
  <button class="tbtn" id="bOpen" onclick="toggleOpen()">진행중만</button>
  <button class="tbtn" onclick="load(true)">⟳</button>
@@ -285,9 +286,21 @@ function setLive(on){
 }
 
 /* ═══ 필터 ═══ */
+/* v455: 관리제번 선택 — 고르면 그 관리제번의 공정 제번(A·B·C…)만 */
+const baseOf=j=>{const m=/^(.*\d)([A-Z])$/.exec(String(j||'').trim());return m?m[1]:String(j||'').trim()};
+const seqOf=j=>{const m=/^(.*\d)([A-Z])$/.exec(String(j||'').trim());return m?m[2]:''};
+let _baseSig='';
+function fillBase(){const sel=document.getElementById('baseQ');if(!sel)return'';const cur=sel.value,G=new Map();
+ rows.forEach(r=>{const j=String(r.job_no||'').trim();if(!j)return;const b=baseOf(j);let g=G.get(b);if(!g){g={m:r.product_name||r.item_name||'',seq:[]};G.set(b,g)}const q=seqOf(j);if(q&&!g.seq.includes(q))g.seq.push(q)});
+ const bs=[...G.keys()].sort((a,b)=>b.localeCompare(a));
+ const rng=a=>{a.sort();return !a.length?'':a.length>2?` (${a[0]}~${a[a.length-1]})`:` (${a.join('·')})`};
+ const html=`<option value="">관리제번 전체 (${bs.length})</option>`+bs.map(b=>`<option value="${esc(b)}">${esc(b)}${rng(G.get(b).seq)}${G.get(b).m?' · '+esc(G.get(b).m):''}</option>`).join('');
+ if(html!==_baseSig){_baseSig=html;sel.innerHTML=html;sel.value=G.has(cur)?cur:''}
+ return sel.value}
 function apply(){
- const q=document.getElementById('q').value.trim().toLowerCase();
+ const q=document.getElementById('q').value.trim().toLowerCase(),bq=fillBase();
  view=rows.filter(r=>{
+  if(bq&&baseOf(r.job_no)!==bq)return false;
   if(onlyOpen&&r.st_delivery==='done')return false;
   if(q&&!((r.job_no||'')+' '+(r.product_name||r.item_name||'')+' '+(r.customer_name||'')).toLowerCase().includes(q))return false;
   return true;

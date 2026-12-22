@@ -16,7 +16,7 @@ tbody tr.sel td.w,tbody tr.sel td.b,tbody tr.sel td.g{background:#2d75b7;color:#
 @media(max-width:1400px){.formgrid{grid-template-columns:92px minmax(0,1fr) 92px minmax(0,1fr)}}
 @media(max-width:880px){.formgrid{grid-template-columns:88px minmax(0,1fr)}.gridbox{margin:0 6px}.searchline{margin:0 6px;padding:4px 6px}.title{height:auto;min-height:44px;padding:7px 8px 5px}.title h1{font-size:17px}.title small{display:block;margin:2px 0 0;font-size:10px}.form{max-height:50%;padding:8px 6px 7px}.field,.searchline input,.searchline select{font-size:16px;height:34px}textarea.field{height:56px}.pick button{width:34px;height:34px}.foot{height:auto;min-height:43px;flex-wrap:wrap;padding:6px}.btn{height:34px;min-width:56px}.foot .msg{margin-left:0;flex:1 0 100%;order:9}.foot .right{margin-left:auto}}
 .formgrid>*{min-width:0}
-</style><script src="mes_view.js?v=422" data-base></script><!-- v415: 모바일 보기 -->
+</style><script src="mes_view.js?v=453" data-base></script><!-- v415: 모바일 보기 -->
 </head>
 <body><div class="screen">
 <div class="title"><h1>도면등록 <small>도면 마스터를 등록합니다. 현재 REV는 개정등록 시 자동 갱신됩니다.</small></h1></div>
@@ -104,6 +104,9 @@ function dwgUp(){
 async function dwgPick(inp){
  const f=inp.files&&inp.files[0];if(!f)return;
  const kb0=(f.size/1024).toFixed(0);
+ /* v446: 대각선·X 표시가 그어진 도면은 취소 도면 — 올리기 전에 한 번 묻는다 (압축하기 전의 원본으로 확인) */
+ try{if(/\.pdf$/i.test(f.name)||/pdf/i.test(f.type||'')){msg('도면에 취소 표시(대각선·X)가 있는지 확인하는 중…');const cx=await MESDB.pdfCancelCheck(f);
+  if(cx&&cx.cancel&&!confirm(`이 도면에는 ${cx.kind}가 그어져 있어 「취소 도면」으로 보입니다.\n(${f.name})\n\n[확인] = 그래도 올립니다\n[취소] = 올리지 않습니다`)){inp.value='';return msg(`${f.name} — 취소 도면으로 보여 올리지 않았습니다.`)}}}catch(e){}
  try{
   msg(`${f.name} (${kb0}KB) — 압축 중…`);
   const small=await MESDB.pdfShrink(f,DWG_MAX_KB,t=>msg(t));
@@ -121,10 +124,15 @@ window.dwgUp=dwgUp;window.dwgPick=dwgPick;window.dwgOpen=dwgOpen;
 
 </script>
 <script src="mes_lookup.js?v=299"></script>
-<script src="mes_sample.js?v=169"></script><script src="mes_demo.js?v=67"></script><script src="mes_db.js?v=171"></script>
+<script src="mes_sample.js?v=169"></script><script src="mes_demo.js?v=67"></script><script src="mes_db.js?v=449"></script>
 <script src="mes_paste.js?v=67"></script>
 <script>MESDB.master({page:"drawing_management",table:"drawings",pk:"dno",
-  map:{"dno": "drawing_no", "dname": "drawing_name", "job": "job_no", "part": "part_no", "pname": "part_name", "mold": "mold_type", "rev": "current_rev", "rdate": {"col": "rev_date", "type": "text"}, "owner": "owner", "status": "drawing_status", "url": "file_url", "remark": "remark"},get:()=>data,render:()=>{view=[...data];render()}});
+  map:{"dno": "drawing_no", "dname": "drawing_name", "job": "job_no", "part": "part_no", "pname": "part_name", "mold": "mold_type", "rev": "current_rev", "rdate": {"col": "rev_date", "type": "text"}, "owner": "owner", "status": "drawing_status", "url": "file_url", "remark": "remark"},get:()=>data,render:()=>{view=[...data];render();dwgTidy()}});
+/* v449: 파일을 바꿔 올리거나 도면을 지워 목록에서 빠진 보관 파일 주소 → 다른 도면이 쓰지 않으면 보관소에서도 지운다 */
+let DWG_SEEN=null;
+function dwgTidy(){try{const now=new Set(data.map(r=>String(r.url||'').trim()).filter(u=>/^sb:/i.test(u)));
+ if(DWG_SEEN&&MESDB.drwSweep){const gone=[...DWG_SEEN].filter(u=>!now.has(u));if(gone.length&&gone.length<=60)MESDB.drwSweep(gone)}
+ DWG_SEEN=now}catch(e){}}
 </script>
 <script src="mes_ctx.js?v=306"></script>
 </body></html>

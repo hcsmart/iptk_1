@@ -72,6 +72,9 @@
     '.mes-tilde{display:none!important}.filters>.mes-rng,.filters.mes-grid-fit>.mes-rng{grid-column:2/-1!important}',
     /* v421: 격자 맞춤이 걸린 .filt 줄의 단추·체크 이름표도 두 칸 */
     '.filt.mes-grid-fit>.btn,.filt.mes-grid-fit>label{grid-column:span 2!important;white-space:nowrap!important}',
+    /* v453: 이름표가 줄 끝에 혼자 남고 입력칸만 다음 줄로 넘어가던 것 — 그 이름표 앞에서 줄을 바꾼다 (아래 fixOrphans 가 .mes-brk 를 끼워 넣음) */
+    '.mes-brk{display:block!important;flex:0 0 100%!important;width:100%!important;height:0!important;min-height:0!important;margin:-3px 0!important;padding:0!important;border:0!important;grid-column:1/-1!important;overflow:hidden!important}',
+    '.filt>.field,.filt>.mescb,.filt .opts>.field,.filt .opts>.mescb{flex:1 1 auto}.filt>.mescb input,.filt .opts>.mescb input{width:100%!important;min-width:0!important}',
     /* v421: 표 위 찾기 줄(.searchbar)의 [찾기][지우기] — 글자가 한 줄로 */
     '.searchbar{display:flex!important;gap:4px;align-items:center}.searchbar input{flex:1 1 auto;min-width:0;height:36px;font-size:16px}.searchbar button{flex:0 0 auto;white-space:nowrap;height:36px!important;padding:0 10px;font-size:13px}',
     /* v421: 바닥 단추 줄이 .bottom 인 화면 */
@@ -114,7 +117,37 @@
   function markRanges(){var q=document.querySelectorAll('.filters>span,.frow>span');for(var i=0;i<q.length;i++){var e=q[i];if(e.className||e.textContent.trim()!=='~')continue;
     var a=e.previousElementSibling,b=e.nextElementSibling;if(!a||!b)continue;e.classList.add('mes-tilde');a.classList.add('mes-rng');b.classList.add('mes-rng')}}
   if(SC&&SC.hasAttribute('data-base')){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',markRanges);else markRanges()}
-  window.MESVIEW={mode:mode,isMobile:isMobile,apply:apply,set:set};
+  /* v453: 휴대폰 보기 — 찾기 줄에서 이름표(관리제번·제번·품번 …)와 그 입력칸이 서로 다른 줄로 갈라지면,
+   *   이름표 앞에 줄바꿈(.mes-brk)을 끼워 이름표와 입력칸이 항상 한 줄에 나란히 오게 한다.
+   *   (관리제번 칸이 나중에 끼워지는 화면이 많아 화면마다 손보지 않고 여기서 한 번에 맞춘다. PC 보기에서는 모두 뺀다) */
+  var ORPH_BUSY=false,ORPH_T=0;
+  function fixOrphans(){
+    if(!document.body)return;ORPH_BUSY=true;
+    try{
+      var old=document.querySelectorAll('.mes-brk');for(var i=0;i<old.length;i++)old[i].remove();
+      if(!isMobile())return;
+      var vis=function(e){if(!e||e.tagName==='DATALIST'||e.classList.contains('mes-brk')||e.classList.contains('mes-tilde'))return false;var r=e.getBoundingClientRect();return r.width>0&&r.height>0};
+      var nextVis=function(e){e=e.nextElementSibling;while(e&&!vis(e))e=e.nextElementSibling;return e};
+      var prevVis=function(e){e=e.previousElementSibling;while(e&&!vis(e))e=e.previousElementSibling;return e};
+      var sameRow=function(a,b){var x=a.getBoundingClientRect(),y=b.getBoundingClientRect();return x.bottom>y.top+2&&y.bottom>x.top+2};
+      var boxes=document.querySelectorAll('.filters,.filt,.frow,.opts,.fgrp');
+      for(var b=0;b<boxes.length;b++){var kids=[].slice.call(boxes[b].children);
+        for(var k=0;k<kids.length;k++){var l=kids[k];
+          if(l.tagName!=='SPAN'||!/(^|\s)(label|lb|lab)(\s|$)/.test(l.className)||!vis(l))continue;
+          var f=nextVis(l);if(!f||sameRow(l,f))continue;            /* 이미 나란히 있으면 그대로 */
+          var pv=prevVis(l);if(!pv||!sameRow(pv,l))continue;         /* 이름표가 줄 맨 앞이면 더 할 것이 없다 */
+          var br=document.createElement('i');br.className='mes-brk';br.setAttribute('aria-hidden','true');boxes[b].insertBefore(br,l)}}
+    }catch(e){}
+    setTimeout(function(){ORPH_BUSY=false},0);
+  }
+  function orphLater(ms){clearTimeout(ORPH_T);ORPH_T=setTimeout(fixOrphans,ms||120)}
+  function orphInit(){fixOrphans();[400,1200,2500,5000].forEach(function(t){setTimeout(fixOrphans,t)});
+    try{new MutationObserver(function(ms){if(ORPH_BUSY)return;
+      for(var i=0;i<ms.length;i++){var t=ms[i].target;if(t&&t.closest&&t.closest('.filters,.filt,.frow,.opts,.fgrp')){orphLater(150);return}}
+    }).observe(document.body,{childList:true,subtree:true})}catch(e){}}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',orphInit);else orphInit();
+  window.addEventListener('resize',function(){orphLater(200)});
+  window.MESVIEW={mode:mode,isMobile:isMobile,apply:apply,set:set,fixOrphans:fixOrphans};
   apply();
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply);
   window.addEventListener('storage',function(e){if(!e||e.key===K)apply()});

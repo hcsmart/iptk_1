@@ -45,7 +45,7 @@ tr.det td{background:#fafcfd;white-space:normal;height:auto;padding:6px 10px}
 #pcPop .big{display:block;margin:10px auto 6px;height:40px;padding:0 22px;font-size:14px;font-weight:700;border:1px solid #2e7d32;background:linear-gradient(#eaf7ea,#c8e8c9);color:#1e5e22;cursor:pointer;border-radius:3px}
 #pcPop .note{font-size:11.5px;color:#7c8993;border-top:1px dashed #d5dde3;margin-top:8px;padding-top:8px}
 #pcPop b{color:#1d5da3}
-</style><script src="mes_view.js?v=422" data-base></script><!-- v415: 모바일 보기 -->
+</style><script src="mes_view.js?v=453" data-base></script><!-- v415: 모바일 보기 -->
 </head><body><div class="screen">
 <div class="title"><h1>도면변환</h1><small>DXF → 부품별 PDF · 가공용 STEP/DXF</small></div>
 <section class="filt">
@@ -82,7 +82,7 @@ tr.det td{background:#fafcfd;white-space:normal;height:auto;padding:6px 10px}
 </div></div></div>
 <footer class="foot"><button class="btn" onclick="load()">⟳ 새로고침</button><button class="btn del" id="btnDelSel" onclick="delSel()" disabled>🗑 선택 삭제</button><button class="btn" onclick="window.parent?.closeActive?.()">⊠ 닫기</button><span class="msg" id="message"></span><span id="progBox"></span></footer>
 </div>
-<script src="mes_db.js?v=197"></script>
+<script src="mes_db.js?v=449"></script>
 <script src="mes_jobpick.js?v=268"></script>
 <script>
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -265,24 +265,33 @@ window.pzPick=async function(kind){
   const old=new Set(((await MESDB.table('drawings').select(`select=drawing_no&job_no=eq.${encodeURIComponent(r.job_no)}`,{fresh:true}))||[]).map(x=>x.drawing_no));
   PLAN=FILES.map(f=>{const st=stemOf(f.name),pn=partOf(st);return {f,st,pn,sheet:sheetOf(st),name:nameOf(st),inList:!!pn&&PN.has(pn),dno:r.job_no+'-'+st,old:old.has(r.job_no+'-'+st),big:f.size>20*1024*1024}})
    .sort((a,b)=>(b.inList-a.inList)||a.st.localeCompare(b.st));
+  /* v446: 취소 도면(대각선·X 표시) 찾기 — 찾은 파일은 기본으로 올리지 않는다 */
+  for(let i=0;i<PLAN.length;i++){const x=PLAN[i];if(x.big)continue;body.innerHTML=`<div class="pzsum">도면에 취소 표시(대각선·X)가 있는지 확인하는 중… ${i+1} / ${PLAN.length}</div>`;
+   try{x.cx=await MESDB.pdfCancelCheck(x.f)}catch(e){x.cx=null}}
+  const nCx=PLAN.filter(x=>x.cx&&x.cx.cancel).length;
   const nIn=PLAN.filter(x=>x.inList).length,nOut=PLAN.length-nIn,cov=new Set(PLAN.filter(x=>x.inList).map(x=>x.pn)),miss=[...PN.keys()].filter(p=>!cov.has(p));
   body.innerHTML=`<div class="pzsum"><b>${esc(r.job_no)}</b> · <b>${esc(k.n)}</b> PartList — PDF <b>${PLAN.length}</b>개 중 목록의 금형번호와 맞음 <b class="ok">${nIn}</b>개 (금형번호 ${cov.size}/${PN.size}개)${nOut?` · 이 목록에 없음 <b class="out">${nOut}</b>개`:''}${miss.length?`<br><span class="out">PDF 없는 금형번호 ${miss.length}개: ${esc(miss.join(', '))}</span>`:''}</div>
+   ${nCx?`<div class="pzsum" style="color:#c62828"><b>⚠ 취소 도면으로 보이는 파일 ${nCx}개</b> (대각선·X 표시가 그어짐) — 올리지 않습니다. 취소 도면이 아니면 그 줄의 「그래도 올림」을 체크하세요.</div>`:''}
    <label class="pzopt"><input type="checkbox" id="pzAll"> 이 목록에 없는 파일(조립도·다른 목록의 부품 등)도 도면대장에 함께 등록 <small>(도면관리 화면에서 볼 수 있음)</small></label>
-   <div class="pztbl"><table><thead><tr><th style="width:36px">No</th><th>파일 이름</th><th style="width:80px">금형번호</th><th style="width:48px">장</th><th style="width:70px">크기</th><th style="width:150px">상태</th></tr></thead><tbody>${
-    PLAN.map((x,i)=>`<tr class="${x.inList?'':'o'}"><td class="c">${i+1}</td><td>${esc(x.f.name)}</td><td class="c">${esc(x.pn||'-')}</td><td class="c">${x.sheet}</td><td class="c">${kb(x.f.size)}</td><td class="c" id="pzSt${i}">${x.big?'<span class="out">20MB 초과 — 건너뜀</span>':x.inList?(x.old?'다시 올림(덮어씀)':'연결'):'<span class="out">목록에 없음</span>'}</td></tr>`).join('')
+   <div class="pztbl"><table><thead><tr><th style="width:36px">No</th><th>파일 이름</th><th style="width:80px">금형번호</th><th style="width:48px">장</th><th style="width:70px">크기</th><th style="width:230px">상태</th></tr></thead><tbody>${
+    PLAN.map((x,i)=>`<tr class="${x.inList?'':'o'}"${x.cx&&x.cx.cancel?' style="background:#fff1f0;color:#c62828"':''}><td class="c">${i+1}</td><td><a href="#" style="color:inherit;text-decoration:none" onclick="pzView(${i});return false" title="누르면 도면이 열립니다">${esc(x.f.name)}</a></td><td class="c">${esc(x.pn||'-')}</td><td class="c">${x.sheet}</td><td class="c">${kb(x.f.size)}</td><td class="c" id="pzSt${i}">${x.big?'<span class="out">20MB 초과 — 건너뜀</span>':x.cx&&x.cx.cancel?`<label style="color:#c62828;font-weight:700;white-space:nowrap" title="도면에 ${x.cx.kind}가 그어져 있습니다">⚠ 취소 도면 (${x.cx.kind}) <input type="checkbox" id="pzCx${i}"> 그래도 올림</label>`:x.inList?(x.old?'다시 올림(덮어씀)':'연결'):'<span class="out">목록에 없음</span>'}</td></tr>`).join('')
    }</tbody></table></div>`;
   document.getElementById('pzBtns').innerHTML=`<button type="button" class="btn" onclick="pdfPop(${r.id})">◀ 다시 고르기</button><button type="button" class="btn primary" id="pzRunBtn" onclick="pzRun()" ${nIn?'':'disabled'}>⇪ ${esc(k.n)} PartList 에 등록</button>`;
   say(nIn?`연결될 PDF ${nIn}개를 확인하고 [⇪ 등록] 을 누르세요.`:'이 목록의 금형번호와 맞는 PDF 가 없습니다.');
  }catch(e){body.innerHTML=`<div class="pzsum"><b class="out">실패: ${esc(String(e.message||e).slice(0,160))}</b></div>`}
 };
+window.pzView=function(i){const x=PLAN[i];if(!x)return;const u=URL.createObjectURL(x.f);window.open(u,'_blank');setTimeout(()=>URL.revokeObjectURL(u),60000)};
 window.pzGo=function(){const k=PL[KIND];try{(window.parent.openByName||window.openByName)(k.scr)}catch(e){}};
 window.pzRun=async function(){
  const r=CUR,k=PL[KIND];if(RUNNING||!r||!k)return;
- const all=document.getElementById('pzAll').checked,todo=PLAN.map((x,i)=>({...x,i})).filter(x=>!x.big&&(x.inList||all));
- if(!todo.length)return say('올릴 파일이 없습니다.');
+ const keep=i=>{const c=document.getElementById('pzCx'+i);return !!(c&&c.checked)};
+ const cxSkip=PLAN.map((x,i)=>({...x,i})).filter(x=>!x.big&&x.cx&&x.cx.cancel&&!keep(x.i));
+ const all=document.getElementById('pzAll').checked,todo=PLAN.map((x,i)=>({...x,i})).filter(x=>!x.big&&(x.inList||all)&&!(x.cx&&x.cx.cancel&&!keep(x.i)));
+ cxSkip.forEach(x=>{const s=document.getElementById('pzSt'+x.i);if(s)s.innerHTML='<span style="color:#c62828">취소 도면 — 올리지 않음</span>'});
+ if(!todo.length)return say('올릴 파일이 없습니다.'+(cxSkip.length?` (취소 도면 ${cxSkip.length}개 제외)`:''));
  RUNNING=true;document.getElementById('pzBtns').querySelectorAll('button').forEach(b=>b.disabled=true);
  const by=me()||null,dt=new Date().toLocaleDateString('sv-SE'),rows=[];let ok=0,ng=0,err='';
- const flush=async()=>{if(!rows.length)return;const b=rows.splice(0);await MESDB.table('drawings').upsert(b,'drawing_no')};
+ const flush=async()=>{if(!rows.length)return;const b=rows.splice(0);const was=await MESDB.drwOld(b.map(x=>x.drawing_no));await MESDB.table('drawings').upsert(b,'drawing_no');await MESDB.drwSweep(was)};   /* v449: 덮어쓴 옛 파일 정리 */
  for(let n=0;n<todo.length;n++){const x=todo[n],st=document.getElementById('pzSt'+x.i);
   say(`올리는 중… ${n+1} / ${todo.length}  (${x.f.name})`);if(st)st.textContent='올리는 중…';
   try{
@@ -295,7 +304,7 @@ window.pzRun=async function(){
  }
  try{await flush()}catch(e){ng+=rows.length;err='도면대장 기록 실패: '+String(e.message||e).slice(0,120)}
  RUNNING=false;try{MESDB.notify&&MESDB.notify(['drawings'])}catch(e){}
- const t=err||`도면 PDF ${ok}개를 ${k.n} PartList 에 등록했습니다.${ng?` · 실패 ${ng}개 (상태 칸에 마우스를 올리면 이유)`:''}`;
+ const t=err||`도면 PDF ${ok}개를 ${k.n} PartList 에 등록했습니다.${ng?` · 실패 ${ng}개 (상태 칸에 마우스를 올리면 이유)`:''}${cxSkip.length?` · 취소 도면 ${cxSkip.length}개는 올리지 않음`:''}`;
  say(t);msg(t);
  document.getElementById('pzBtns').innerHTML=`<button type="button" class="btn" onclick="pdfPop(${r.id})">◀ 다른 목록에도 등록</button><button type="button" class="btn primary" onclick="pzGo()">「${esc(k.scr)}」 열기</button>`;
 };

@@ -14,7 +14,7 @@ button,input,select,textarea{font:inherit;color:inherit}.screen{height:100%;disp
 @media(max-width:1400px){.formrow{grid-template-columns:96px minmax(0,1fr) 96px minmax(0,1fr)}}
 @media(max-width:880px){.formrow{grid-template-columns:96px minmax(0,1fr)}}
 .formrow>*{min-width:0}
-</style><!-- v21: 사진 미촬영. 통상적인 직급정보 마스터 구성으로 직접 설계 --><script src="mes_view.js?v=422" data-base></script><!-- v415: 모바일 보기 -->
+</style><!-- v21: 사진 미촬영. 통상적인 직급정보 마스터 구성으로 직접 설계 --><script src="mes_view.js?v=453" data-base></script><!-- v415: 모바일 보기 -->
 </head><body><div class="screen">
 <div class="title"><h1>직급정보 <small>직급코드와 직급순위, 결재권한 여부를 관리합니다.</small></h1></div>
 <div class="content"><section class="form"><div class="formrow"><div class="label">직급코드</div><input id="code" class="field"><div class="label">직급명</div><input id="name" class="field"><div class="label">직급순위</div><input id="level" class="field r" type="number" min="1" max="99" value="15"><div class="label">직급구분</div><select id="group" class="field"><option>임원</option><option>관리직</option><option>일반직</option><option>기능직</option><option>기타</option></select><div class="label">결재권한</div><select id="approver" class="field"><option>Y</option><option>N</option></select><div class="label">사용여부</div><select id="use" class="field"><option>Y</option><option>N</option></select><div class="label">비고</div><input id="remark" class="field"></div></section>
