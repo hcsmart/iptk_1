@@ -444,7 +444,10 @@ function renderRoutes(){
   const codes=(r.steps||[]).map(stepCode).filter(Boolean), n=codes.length;
   const nx=nextStep(r), picks=PICK.has(ri)?pickSteps(r):[];
   const done=codes.filter((c,i)=>!isHouse(r,i)&&stepState(r,i)==='완료').length;
-  const allDone=n>0&&nx===-1&&codes.every((c,i)=>isHouse(r,i)||RECV(stepState(r,i)));
+  /* v442: 사내공정도 완료 등록이 돼 있어야 「전공정 완료」 — 외주가 다 입고돼도 뒤에 사내공정이 남았으면 진행 중으로 둔다 */
+  const outDone=n>0&&nx===-1&&codes.every((c,i)=>isHouse(r,i)||RECV(stepState(r,i)));
+  const hTodo=outDone&&!r.old?codes.findIndex((c,i)=>isHouse(r,i)&&!houseDone(r,i)):-1;
+  const allDone=outDone&&hTodo<0;
   const wi=codes.findIndex((c,i)=>!isHouse(r,i)&&stepState(r,i)===''),wp=wi>=0?prevOut(r,wi):-1;   /* 대기 중인 공정과 그 직전 외주 공정 */
   const wait=nx===-2;
   const dis=n===0||nx<0;
@@ -458,7 +461,7 @@ function renderRoutes(){
   const vHide=!!vf&&!codes.some((c,i)=>{if(isHouse(r,i))return false;const o=stepInfo(r,i);
     return String(o.vendor||'').toLowerCase().includes(vf)||(o.lines||[]).some(l=>String(l.vendor_name||'').toLowerCase().includes(vf))});
   HID[ri]=hideDone||vHide;
-  const tag=cyc+(n===0?'':allDone?'<span class="tagd">전공정 완료</span>':wait?`<span class="tagd">공정${wp+1} ${wp>=0?stepState(r,wp):''} 대기</span>`:nx>0?`<span class="tagd">${nx}/${n} 진행</span>`:'')+fixTag;
+  const tag=cyc+(n===0?'':allDone?'<span class="tagd">전공정 완료</span>':wait?`<span class="tagd">공정${wp+1} ${wp>=0?stepState(r,wp):''} 대기</span>`:nx>0?`<span class="tagd">${nx}/${n} 진행</span>`:hTodo>=0?`<span class="tagd" style="background:#f3e7d3;color:#8a6d3b" title="외주 공정은 모두 입고됐지만 사내공정이 남아 있습니다. 그 칸을 우클릭해 가공완료 등록을 하세요.">공정${hTodo+1} 사내작업 남음</span>`:'')+fixTag;
   const tip=allDone?'모든 가공공정이 입고되었습니다':wait?'직전 공정이 아직 입고되지 않아 다음 공정을 발주할 수 없습니다 (직전 공정 칸 우클릭 → 입고 처리)':'';
   return `<tr data-ri="${ri}" class="${dis&&n?'rdone':''}${r.old?' cycold':''}"${HID[ri]?' style="display:none"':''}${tip?` title="${_esc(tip)}"`:''} onclick="return rowClk(event,${ri})">`+
    `<td class="c"><input type="checkbox" data-i="${ri}"${n===0?' disabled':''}${PICK.has(ri)?' checked':''} onchange="pickRow(${ri},this.checked)" title="${n===0?'가공공정이 없습니다':'함께 발주 · 가공계획 함께 적용 등에 씁니다'}"></td>`+   /* v324: 공정이 없는 행만 체크 불가 — 발주 진행 중·완료 행도 체크 가능 (함께 발주는 순서 검사로 걸러진다) */
