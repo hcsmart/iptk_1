@@ -41,6 +41,8 @@ td.cp{cursor:copy}td.cp:hover{text-decoration:underline;color:#1d5da3}
 <section class="filt">
  <span class="lb">구분</span>
  <select id="q_kind" class="field" style="width:110px"><option>전체</option><option>원재료</option><option>구매품</option></select>
+ <span class="lb" style="margin-left:8px">관리제번</span>
+ <select id="q_base" class="field" style="width:210px" onchange="basePick()" title="관리제번을 고르면 그 관리제번의 공정(A·B·C…) 제번만 나옵니다"><option value="">전체</option></select>
  <span class="lb" style="margin-left:8px">제번</span>
  <select id="q_job" class="field" style="width:210px" title="맨 위 빈칸은 전체검색"><option value=""></option></select>
  <span class="lb" style="margin-left:8px">품번</span>
@@ -84,6 +86,18 @@ async function waitDB(){for(let i=0;i<60&&!window.MESDB;i++)await new Promise(r=
  if(window.MESDB&&MESDB.ready){try{await MESDB.ready}catch(e){}}}
 let loaded=false,sortKey='job_no',sortDir=1;
 const curJobNo=()=>String(q_job.value||'').trim();
+/* v445: 관리제번 선택 — 고르면 그 관리제번의 공정 제번(A·B·C…)만 제번 칸·목록에 */
+const baseOf=j=>{const m=/^(.*\d)([A-Z])$/.exec(String(j||'').trim());return m?m[1]:String(j||'').trim()};
+const seqOf=j=>{const m=/^(.*\d)([A-Z])$/.exec(String(j||'').trim());return m?m[2]:''};
+const curBase=()=>String((document.getElementById('q_base')||{}).value||'');
+const baseJobs=b=>[...new Set(PNMAP.map(x=>String(x.job||'').trim()).filter(j=>j&&baseOf(j)===b))];
+function fillBase(){const sel=document.getElementById('q_base');if(!sel)return;const cur=sel.value,G=new Map();
+ PNMAP.forEach(x=>{const j=String(x.job||'').trim();if(!j)return;const b=baseOf(j);let g=G.get(b);if(!g){g={m:x.model||'',seq:[]};G.set(b,g)}const q=seqOf(j);if(q&&!g.seq.includes(q))g.seq.push(q);if(!g.m)g.m=x.model||''});
+ const bs=[...G.keys()].sort((a,b)=>b.localeCompare(a));
+ const rng=a=>{a.sort();return !a.length?'':a.length>2?` (${a[0]}~${a[a.length-1]})`:` (${a.join('·')})`};
+ sel.innerHTML=`<option value="">전체 (${bs.length})</option>`+bs.map(b=>`<option value="${esc(b)}">${esc(b)}${rng(G.get(b).seq)}${G.get(b).m?' · '+esc(G.get(b).m):''}</option>`).join('');
+ sel.value=G.has(cur)?cur:''}
+function basePick(){q_job.value='';q_pn.value='';fillFilters();search()}
 const selectedPn=()=>String(q_pn.value||'').trim();
 const rowById=id=>data.find(r=>r._id===id);
 const PNMAP=[]; /* {model, job} */
@@ -97,7 +111,8 @@ function jobsForPn(pn){
 function openDrawing(){const ids=[...chk];if(ids.length!==1)return msg('도면을 볼 품번 행을 하나만 체크하세요.');const r=rowById(ids[0]);if(!r)return;MESDB.openDrawing(r.part_no,r.job_no)}
 function view(){
  const k=q_kind.value,j=curJobNo(),p=selectedPn(),pJobs=jobsForPn(p);
- const v=data.filter(r=>(k==='전체'||r.order_type===k)&&(!j||String(r.job_no||'')===j)&&(!p||(pJobs&&pJobs.has(String(r.job_no||'')))));
+ const bq=curBase();
+ const v=data.filter(r=>(!bq||baseOf(r.job_no)===bq)&&(k==='전체'||r.order_type===k)&&(!j||String(r.job_no||'')===j)&&(!p||(pJobs&&pJobs.has(String(r.job_no||'')))));
  return v.slice().sort((a,b)=>{
   const av=String(a[sortKey]??''),bv=String(b[sortKey]??'');
   return av.localeCompare(bv,'ko',{numeric:true,sensitivity:'base'})*sortDir;
@@ -140,7 +155,8 @@ function legacyCopy(t){try{const ta=document.createElement('textarea');ta.value=
 
 function fillFilters(){
  const jv=curJobNo(),pv=selectedPn();
- const jobs=[...new Set(PNMAP.map(x=>String(x.job||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko',{numeric:true}));
+ fillBase();const _bq=curBase();
+ const jobs=[...new Set(PNMAP.map(x=>String(x.job||'').trim()).filter(j=>j&&(!_bq||baseOf(j)===_bq)))].sort((a,b)=>a.localeCompare(b,'ko',{numeric:true}));
  const pns=[...new Set(PNMAP.map(x=>String(x.model||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko',{numeric:true}));
  q_job.innerHTML='<option value=""></option>'+jobs.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
  q_pn.innerHTML='<option value=""></option>'+pns.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
@@ -162,12 +178,15 @@ function pnSync(job){const x=PNMAP.find(y=>y.job===job);if(x)q_pn.value=x.model|
 function pnPick(){
  const p=selectedPn();if(!p)return;
  const jobs=[...jobsForPn(p)];
+ {const b=curBase();if(b&&!jobs.some(j=>baseOf(j)===b)){q_base.value='';fillFilters();q_pn.value=p}}
  if(jobs.length===1)q_job.value=jobs[0];
  else if(jobs.length>1){q_job.value='';msg(`품번 ${p}에 제번이 ${jobs.length}건 있습니다. 빈 제번 상태로 조회하면 모두 표시됩니다.`)}
 }
 
 async function fetchRows(){
- const job=curJobNo(),pn=selectedPn();
+ const job=curJobNo(),pn=selectedPn(),bq=curBase();
+ if(!job&&!pn&&bq){const js=baseJobs(bq);if(!js.length)return [];
+  return await MESDB.table('partlist_all').select(`select=*&job_no=in.(${js.map(encodeURIComponent).join(',')})&order=job_no,order_type,part_no`,{fresh:true})}
  if(job)return await MESDB.table('partlist_all').select(`select=*&job_no=eq.${encodeURIComponent(job)}&order=job_no,order_type,part_no`,{fresh:true});
  if(pn){
   const jobs=[...jobsForPn(pn)];
@@ -195,12 +214,13 @@ async function search(){
   chk.clear();loaded=true;render();
   try{await loadOrd()}catch(e){}render();
   const v=view(),nm=v.filter(r=>r.order_type==='원재료').length,np=v.filter(r=>r.order_type==='구매품').length;
-  const cond=[curJobNo()?`제번 ${curJobNo()}`:'전체 제번',selectedPn()?`품번 ${selectedPn()}`:'전체 품번',q_kind.value].join(' · ');
+  const cond=[curJobNo()?`제번 ${curJobNo()}`:curBase()?`관리제번 ${curBase()}`:'전체 제번',selectedPn()?`품번 ${selectedPn()}`:'전체 품번',q_kind.value].join(' · ');
   msg(`${cond} : ${v.length}건 (원재료 ${nm} / 구매품 ${np})`);
  }catch(e){loaded=true;msg('조회 실패: '+String(e.message||e).slice(0,120));render()}
 }
 async function loadJob(job){
  if(!PNMAP.length)await pnLoad();
+ {const b=document.getElementById('q_base');if(b&&b.value){b.value='';fillFilters()}}
  q_job.value=String(job||'').trim();if(q_job.value)pnSync(q_job.value);
  return search();
 }
