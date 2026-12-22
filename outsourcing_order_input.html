@@ -167,7 +167,14 @@ tr.rdone td{color:#8b98a3}
 @media (max-width:700px){#rcMask th,#rcMask td{padding:8px 3px;font-size:12.5px}}
 </style>
 <!-- v411: 모바일 보기 — 세로로 길게 내려 보고, 부품마다 카드 한 장(공정은 누르는 단추)으로 보여 준다. mes_view.js 가 [자동/PC/모바일]에 따라 켜고 끈다 -->
-<style>.briefck{display:none}</style>
+<style>/* v454: 간략히 보기 — PC 에서도 (공정 칸을 숨기고 부품 줄만. 부품 줄을 누르면 그 부품만 공정 칸까지 보이고, 다시 누르면 목록으로) */
+.briefck{display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-weight:700}.briefck input{margin:0}
+body.brief:not(.briefone) #routeTable{min-width:0!important;width:100%!important;max-width:100%!important}
+body.brief:not(.briefone) #routeTable col:nth-child(n+7),body.brief:not(.briefone) #routeTable thead th:nth-child(n+7){display:none}
+body.brief:not(.briefone) #routeBody tr[data-ri]>td.route,body.brief:not(.briefone) #routeBody tr[data-ri]>td.route~td{display:none}
+body.brief:not(.briefone) #routeBody tr[data-ri]>td{height:30px;cursor:pointer}
+body.brief #routeBody.one tr:not(.open){display:none}
+body.brief #routeBody.one tr.open>td:nth-child(n+2):nth-child(-n+6){background:#fff8e1}</style>
 <style data-mesm="(max-width:700px)" media="(max-width:700px)">
 /* v451: 간략히 보기 — 부품마다 맨 윗줄만 (공정 단추·삭제 단추 숨김). 누른 부품(open)만 펼친다 */
 .filters>.briefck{display:flex!important;align-items:center;justify-content:center;gap:6px;cursor:pointer;font-weight:700}.briefck input{width:20px;height:20px;margin:0}
@@ -2074,7 +2081,8 @@ function rcPick(job){
 /* v451: 간략히 보기 (휴대폰) — 켜면 부품 맨 윗줄만. 켠 상태는 이 기기에 기억한다 */
 let BRIEF_OPEN='';
 function briefSet(on){document.body.classList.toggle('brief',!!on);try{localStorage.setItem('oo_brief',on?'1':'')}catch(e){}
- if(!on){BRIEF_OPEN='';routeBody.classList.remove('one');routeBody.querySelectorAll('tr.open').forEach(t=>t.classList.remove('open'))}}
+ if(!on){BRIEF_OPEN='';routeBody.classList.remove('one');document.body.classList.remove('briefone');routeBody.querySelectorAll('tr.open').forEach(t=>t.classList.remove('open'))}}
+try{routeBody.closest('table').id='routeTable'}catch(e){}
 try{if(localStorage.getItem('oo_brief')==='1'){document.getElementById('briefCk').checked=true;document.body.classList.add('brief')}}catch(e){}
 /* 간략히 보기에서 부품 줄을 누르면 그 부품만 펼치고, 다시 누르면 접는다 (체크박스·PDF·공정 단추를 누른 것은 원래 동작 그대로) */
 routeBody.addEventListener('click',e=>{if(!document.body.classList.contains('brief'))return;
@@ -2082,12 +2090,13 @@ routeBody.addEventListener('click',e=>{if(!document.body.classList.contains('bri
  if(e.target.closest('input,a,.dwgi')||(tr.classList.contains('open')&&e.target.closest('td.route,button')))return;
  const was=tr.classList.contains('open');routeBody.querySelectorAll('tr.open').forEach(t=>t.classList.remove('open'));
  e.stopPropagation();e.preventDefault();
- if(!was){tr.classList.add('open');BRIEF_OPEN=tr.dataset.ri;routeBody.classList.add('one')}else{BRIEF_OPEN='';routeBody.classList.remove('one')}
+ if(!was){tr.classList.add('open');BRIEF_OPEN=tr.dataset.ri;routeBody.classList.add('one');document.body.classList.add('briefone');msg('이 부품만 보는 중입니다 — 부품 줄(부품코드·부품명)을 다시 누르면 간략히 보기 목록으로 돌아갑니다.')}
+ else{BRIEF_OPEN='';routeBody.classList.remove('one');document.body.classList.remove('briefone');msg('간략히 보기 — 부품 줄을 누르면 그 부품의 공정이 열립니다.')}
  try{tr.scrollIntoView({block:was?'center':'start'})}catch(x){}},true);
 /* 발주·입고 뒤 목록을 다시 그려도 열어 둔 부품은 그대로 둔다 (그 부품이 없어졌으면 목록으로 돌아간다) */
 try{new MutationObserver(()=>{if(!BRIEF_OPEN||!document.body.classList.contains('brief'))return;
  const tr=routeBody.querySelector('tr[data-ri="'+BRIEF_OPEN+'"]');
- if(tr){if(!tr.classList.contains('open'))tr.classList.add('open')}else{BRIEF_OPEN='';routeBody.classList.remove('one')}}).observe(routeBody,{childList:true})}catch(e){}
+ if(tr){if(!tr.classList.contains('open'))tr.classList.add('open')}else{BRIEF_OPEN='';routeBody.classList.remove('one');document.body.classList.remove('briefone')}}).observe(routeBody,{childList:true})}catch(e){}
 document.getElementById('rcBody').addEventListener('click',e=>{const tr=e.target.closest('tr[data-job]');if(tr)rcPick(tr.dataset.job)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('rcMask').classList.contains('on'))rcClose()});
 /* v451: 창이 뜨기 전에 이미 화면을 만지기 시작했으면 처음 창은 띄우지 않는다 (작업 중에 갑자기 덮지 않게) */
