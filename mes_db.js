@@ -430,7 +430,10 @@ MESDB.drwDelete=async function(paths){
   const ps=(paths||[]).map(p=>String(p||'').trim().replace(/^sb:/i,'')).filter(Boolean);if(!ps.length)return true;
   const tok=sbToken();if(!tok)return false;
   try{const r=await fetch(CFG.url+'/storage/v1/object/'+DRW_BUCKET,{method:'DELETE',
-    headers:{'apikey':CFG.key,'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({prefixes:ps})});return r.ok}
+    headers:{'apikey':CFG.key,'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({prefixes:ps})});
+    if(!r.ok)return false;
+    /* v448: 서버는 권한이 없어 못 지워도 "성공"으로 답한다 — 실제로 지운 파일 목록을 세어 확인한다 */
+    const done=await r.json().catch(()=>null);return Array.isArray(done)&&done.length>=ps.length}
   catch(e){return false}
 };
 MESDB.signedUrl=async function(ref,sec){
