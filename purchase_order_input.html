@@ -60,7 +60,8 @@ input.cell,tr.sel input.cell,tr:hover input.cell{color:#22303a;background:#fff;-
 <div class="screen">
   <div class="title"><h1>구매품 발주</h1></div>
   <section class="filters">
-    <span class="label">제번</span><input id="jobQ" class="field" style="width:220px" placeholder="제번 입력/선택" autocomplete="off">
+    <span class="label">관리제번</span><select id="baseQ" class="field" style="width:230px" onchange="basePick()" title="관리제번을 고르면 그 관리제번의 공정(A·B·C…) 제번만 아래 제번 리스트에 나옵니다"><option value="">전체</option></select>
+    <span class="label">제번</span><input id="jobQ" class="field" style="width:190px" placeholder="제번 입력/선택" autocomplete="off">
     <span class="label">품번</span><input id="modelQ" class="field" style="width:280px" placeholder="품번 입력/선택" list="modelDL" autocomplete="off"><datalist id="modelDL"></datalist>
     <span class="label">최종완료</span><select id="doneF" class="field" onchange="renderBom()" title="전량 입고확정된 줄(이전 차수 포함)을 숨기거나 보입니다"><option value="x">제외</option><option value="i">포함</option></select>
     <button class="btn" onclick="search()">⌕ 조회</button>
@@ -167,6 +168,7 @@ function selectJobRow(no){const i=jobView.findIndex(x=>x.job===no);if(i>=0)pickJ
    정확히 일치하지 않아도 걸러진 결과가 한 건이면 그 행으로 맞춘다. */
 function onJobPick(){
  let j=jobExact(jobQ.value);
+ {const b=document.getElementById('baseQ');if(j&&b&&b.value&&baseOf(j.job)!==b.value)b.value=''}
  applyFilter();
  if(!j&&jobView.length===1)j=jobView[0];
  if(!j){if(!jobQ.value.trim())modelQ.value='';return}
@@ -186,8 +188,20 @@ function onModelPick(){
  if(jobQ.value!==j.job){jobQ.value=j.job;applyFilter()}
  selectJobRow(j.job);
 }
-function applyFilter(){const j=jobQ.value.trim().toLowerCase(),md=modelQ.value.trim().toLowerCase();
- jobView=JOBS.filter(x=>(!j||x.job.toLowerCase().includes(j))&&(!md||(x.model||'').toLowerCase().includes(md)));
+/* v440: 관리제번 드롭필터 — 고르면 그 관리제번의 공정 제번(A·B·C…)만 제번 리스트에 (설계실적등록과 같은 방식) */
+const baseOf=j=>{const m=/^(.*\d)([A-Z])$/.exec(String(j||'').trim());return m?m[1]:String(j||'').trim()};
+const seqOf=j=>{const m=/^(.*\d)([A-Z])$/.exec(String(j||'').trim());return m?m[2]:''};
+const escB=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let _baseSig='';
+function fillBase(){const sel=document.getElementById('baseQ');if(!sel)return;const G=new Map();
+ JOBS.forEach(x=>{const b=baseOf(x.job);let g=G.get(b);if(!g){g={m:x.model||'',seq:[]};G.set(b,g)}const q=seqOf(x.job);if(q&&!g.seq.includes(q))g.seq.push(q);if(!g.m)g.m=x.model||''});
+ const bs=[...G.keys()].sort((a,b)=>b.localeCompare(a));
+ const rng=a=>{a.sort();return !a.length?'':a.length>2?` (${a[0]}~${a[a.length-1]})`:` (${a.join('·')})`};
+ const html=`<option value="">전체 (${bs.length})</option>`+bs.map(b=>`<option value="${escB(b)}">${escB(b)}${rng(G.get(b).seq)}${G.get(b).m?' · '+escB(G.get(b).m):''}</option>`).join('');
+ if(html===_baseSig)return;_baseSig=html;const cur=sel.value;sel.innerHTML=html;sel.value=G.has(cur)?cur:''}
+function basePick(){jobQ.value='';modelQ.value='';applyFilter();if(jobView.length){pickJob(0);jobQ.value='';modelQ.value=''}}
+function applyFilter(){fillBase();const j=jobQ.value.trim().toLowerCase(),md=modelQ.value.trim().toLowerCase(),bq=(document.getElementById('baseQ')||{}).value||'';
+ jobView=JOBS.filter(x=>(!bq||baseOf(x.job)===bq)&&(!j||x.job.toLowerCase().includes(j))&&(!md||(x.model||'').toLowerCase().includes(md)));
  jobIdx=0;renderJobs();renderBom();renderReq();
  if(!jobView.length)msg(JOBS.length?'조건에 맞는 제번이 없습니다. 제번·품번 칸을 비우고 다시 조회해 보세요.'
    :'제번 목록을 불러오지 못했습니다. 잠시 후 [⌕ 조회]를 다시 누르세요.');
@@ -512,6 +526,7 @@ try{MESORDCTX.init({category:'구매품',useWeight:false,bySize:false,priceKey:b
 <script>/* v196: 금형원가내역 더블클릭으로 들어왔을 때 — 제번 고르고 자재표에서 부품 행 표시 */
 MES.go=async function(p){p=p||{};const job=String(p.job||'');if(!job)return;
  if(!await MESGO.wait(()=>JOBS.length))return msg('제번 목록을 불러오지 못했습니다.');
+ {const b=document.getElementById('baseQ');if(b)b.value=''}
  jobQ.value=job;modelQ.value='';applyFilter();
  const i=jobView.findIndex(x=>x.job===job);if(i<0)return msg(job+' 제번이 목록에 없습니다.');
  pickJob(i);
