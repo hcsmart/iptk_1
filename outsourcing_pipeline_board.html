@@ -152,6 +152,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}
   <button data-v="pipe" class="on" onclick="setView('pipe')">부품별 공정</button>
   <button data-v="vendor" onclick="setView('vendor')">업체 보드</button>
  </div>
+ <select id="baseQ" class="cbo" style="width:200px" onchange="basePick()" title="관리제번을 고르면 그 관리제번의 공정(A·B·C…) 제번만 나옵니다"><option value="">관리제번 전체</option></select>
  <input id="fJob" class="cbo" style="width:170px" list="jobDL" autocomplete="off" placeholder="제번 입력/선택" oninput="apply()" onchange="jobPick()"><datalist id="jobDL"></datalist>
  <input id="fPn" class="cbo" style="width:170px" list="pnDL" autocomplete="off" placeholder="품번 입력/선택" oninput="apply()" onchange="pnPick()"><datalist id="pnDL"></datalist>
  <div class="srch"><input id="q" placeholder="부품코드 · 업체 · 공정 검색" oninput="apply()"></div>
@@ -365,11 +366,29 @@ function pnPick(){
  apply();
 }
 /* ═══ 필터 ═══ */
+/* v444: 관리제번 선택 — 고르면 그 관리제번의 공정 제번(A·B·C…)만 목록에 (원재료·구매품 화면과 같은 방식) */
+const baseOf=j=>{const m=/^(.*\d)([A-Z])$/.exec(String(j||'').trim());return m?m[1]:String(j||'').trim()};
+const seqOf=j=>{const m=/^(.*\d)([A-Z])$/.exec(String(j||'').trim());return m?m[2]:''};
+const escB=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let _baseSig='';
+function fillBase(){const sel=document.getElementById('baseQ');if(!sel)return;const G=new Map();
+ parts.forEach(x=>{if(!x.job)return;const b=baseOf(x.job),mm=PN(x.job)||'';let g=G.get(b);if(!g){g={m:mm,seq:[]};G.set(b,g)}const q=seqOf(x.job);if(q&&!g.seq.includes(q))g.seq.push(q);if(!g.m)g.m=mm});
+ const bs=[...G.keys()].sort((a,b)=>b.localeCompare(a));
+ const rng=a=>{a.sort();return !a.length?'':a.length>2?` (${a[0]}~${a[a.length-1]})`:` (${a.join('·')})`};
+ const html=`<option value="">관리제번 전체 (${bs.length})</option>`+bs.map(b=>`<option value="${escB(b)}">${escB(b)}${rng(G.get(b).seq)}${G.get(b).m?' · '+escB(G.get(b).m):''}</option>`).join('');
+ if(html===_baseSig)return;_baseSig=html;const cur=sel.value;sel.innerHTML=html;sel.value=G.has(cur)?cur:''}
+/* 지금 고른 관리제번 (제번 칸에 다른 관리제번의 제번을 넣으면 관리제번은 「전체」로 되돌린다) */
+function baseNow(){fillBase();const sel=document.getElementById('baseQ');if(!sel)return '';const bq=sel.value,j=String(document.getElementById('fJob').value||'').trim().toLowerCase();
+ if(bq&&j&&!parts.some(r=>baseOf(r.job)===bq&&String(r.job||'').toLowerCase().includes(j))){sel.value='';return ''}
+ return bq}
+function basePick(){document.getElementById('fJob').value='';apply()}
 function apply(){
+ const bq=baseNow();
  const q=document.getElementById('q').value.trim().toLowerCase();
  const fj=(document.getElementById('fJob')?.value||'').trim().toLowerCase();
  const fp=(document.getElementById('fPn')?.value||'').trim().toLowerCase();
  view=parts.filter(p=>{
+  if(bq&&baseOf(p.job)!==bq)return false;
   if(fj&&!String(p.job||'').toLowerCase().includes(fj))return false;
   if(fp&&!String(PN(p.job)||'').toLowerCase().includes(fp))return false;
   if(onlyOpen&&p.allDone)return false;
