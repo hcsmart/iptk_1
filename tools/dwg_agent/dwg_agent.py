@@ -20,7 +20,7 @@ IPTK MES 도면변환 프로그램 (사무실 PC 에서 실행)  — v358
 import argparse, configparser, csv, io, json, math, os, re, shutil, socket, subprocess, sys, tempfile, threading, time, traceback, zipfile
 from datetime import datetime, timezone
 
-VERSION = "437"
+VERSION = "439"
 DEFAULT_BASE = "https://hcsmart.github.io/iptk_1/tools/dwg_agent"   # 자동 업데이트를 받아 올 곳 (config.ini 의 base 가 있으면 그것)
 HERE = os.path.dirname(os.path.abspath(__file__))
 PART_RE = re.compile(r"^[A-Z]\d{2}[A-Z]$")
@@ -582,6 +582,72 @@ def cancel_mark(msp, box, frame_ent, cache):
     return "X" if (up and down) else ("대각선" if (up or down) else None)
 
 
+# 표제란 칸 이름 — CORE 는 표제란에만 있는 이름, 나머지는 개정표 등에도 있을 수 있는 이름
+TITLE_CORE = re.compile(r"TITLE|MAT'?L|MATERIAL|SCALE|SIZE|(PART|DWG|DRAWING|DRW|MOLD|DIE|TOOL|JOB)[ .]*(NO|NAME|NUMBER)|품\s*명|품\s*번|도\s*명|도\s*번|재\s*질|척\s*도|금형\s*번호|규\s*격")
+TITLE_SUB = re.compile(r"^(DATE|DRAWN|DRAW|DESIGN(ED)?|DESIGNER|CHECK(ED)?|APPROVED?|APP'?D|CHK'?D|DWN|Q'?TY|QUANTITY|UNIT|REV(ISION)?|HEAT.*|HARDNESS|HRC|MODEL|CUSTOMER|REMARKS?|SHEET|PROJECT(ION)?|NAME|설\s*계|제\s*도|검\s*도|승\s*인|수\s*량|날\s*짜|일\s*자|단\s*위|열\s*처\s*리|투\s*상.*|비\s*고)\b", re.I)
+
+
+def title_cancel_mark(msp, box, frame_ent, cache, texts):
+    """표제란 위에 그은 사선·X 표시 (사용자 지시, v439) — 도곽 전체를 가로지르지 않아도 취소도면이다.
+    기울어진 곧은 선 한 줄이 지나가는 범위 안에 표제란 칸 이름이 3개 이상(표제란에만 있는 이름 1개 이상) 있으면 표제란을 그은 것으로 본다.
+    투상법 기호·빈 칸 사선·부품 형상의 사선은 칸 이름을 덮지 않으므로 걸리지 않는다.
+    → "표제란 X" · "표제란 사선" · None"""
+    labs = []
+    for t, x, y in texts:
+        u = t.strip().upper()
+        if len(u) > 30:   # 긴 주석 문장은 칸 이름이 아니다
+            continue
+        core = bool(TITLE_CORE.search(u))
+        if core or TITLE_SUB.match(u):
+            labs.append((x, y, core))
+    if len(labs) < 3:
+        return None
+    mw, mh = box.w * 0.06, box.h * 0.025   # 이보다 작은 선은 기호·칸 하나짜리 사선
+    tol = max(box.w, box.h) * 0.004
+    up = down = False
+
+    def covers(x0, y0, x1, y1):
+        hit = [c for x, y, c in labs if x0 - tol <= x <= x1 + tol and y0 - tol <= y <= y1 + tol]
+        return len(hit) >= 3 and any(hit)
+
+    def look(segs):
+        nonlocal up, down
+        for x0, y0, x1, y1 in segs:
+            dx, dy = x1 - x0, y1 - y0
+            if abs(dx) < mw or abs(dy) < mh:
+                continue
+            a, b, c, d = min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)
+            if a < box.x0 - box.w * 0.12 or c > box.x1 + box.w * 0.12 or b < box.y0 - box.h * 0.12 or d > box.y1 + box.h * 0.12:
+                continue
+            if covers(a, b, c, d):
+                if dx * dy > 0:
+                    up = True
+                else:
+                    down = True
+
+    for e in msp:
+        if e is frame_ent:
+            continue
+        t = e.dxftype()
+        if t == "LINE":
+            look(_segments(e))
+        elif t in ("LWPOLYLINE", "POLYLINE", "INSERT"):
+            b = ebox(e, cache)
+            if b is None or b.w < mw or b.h < mh or not covers(b.x0, b.y0, b.x1, b.y1):
+                continue
+            if t != "INSERT":
+                look(_segments(e))
+                continue
+            try:
+                for v in e.virtual_entities():
+                    look(_segments(v))
+            except Exception:
+                continue
+        if up and down:
+            break
+    return "표제란 X" if (up and down) else ("표제란 사선" if (up or down) else None)
+
+
 def texts_in(msp, box, cache):
     """도곽 안의 글자 (블록 속성·블록 안 글자 포함): (문자열, x, y)"""
     res = []
@@ -1115,15 +1181,17 @@ def convert(src, job, parts_rows, out_dir, progress=None):
         cancelled = 0
         for i, (box, fe) in enumerate(frames, 1):
             prog(18 + int(67 * (i - 1) / max(1, len(frames))), "도곽 %d/%d 처리 중" % (i, len(frames)))   # v370: 18% → 85%
-            pn = part_of_frame(texts_in(msp, box, cache), box, parts) if fe is not None else None
+            sheet_texts = texts_in(msp, box, cache)
+            pn = part_of_frame(sheet_texts, box, parts) if fe is not None else None
             # v437: 도곽에 대각선·X 표시가 있으면 취소도면 — PDF·STEP·DXF 를 만들지 않고 확인목록에만 남긴다
-            cm = cancel_mark(msp, box, fe, cache) if fe is not None else None
+            # v439: 표제란 위에만 그은 사선·X 도 취소도면 (도곽을 못 찾아 한 장으로 처리할 때도 본다)
+            cm = (cancel_mark(msp, box, fe, cache) if fe is not None else None) or title_cancel_mark(msp, box, fe, cache, sheet_texts)
             if cm:
                 cancelled += 1
                 crow = parts.get(pn or "", {})
                 rows.append({"부품": pn or ("SHEET%02d" % i), "품명": undup(crow.get("part_name") or ""), "용지": paper_of(box.w, box.h)[0], "결과": "취소도면",
                              "두께": "", "윗면 가로": "", "윗면 세로": "", "구멍 수": "",
-                             "주의": "도곽에 %s 표시 — 취소도면으로 보고 PDF·STEP·DXF 를 만들지 않음" % ("X" if cm == "X" else "대각선(／)")})
+                             "주의": "%s 표시 — 취소도면으로 보고 PDF·STEP·DXF 를 만들지 않음" % {"X": "도곽에 X", "대각선": "도곽에 대각선(／)", "표제란 X": "표제란에 X", "표제란 사선": "표제란에 사선(／)"}[cm]})
                 log(" ", pn or ("SHEET%02d" % i), "취소도면 (%s)" % cm)
                 continue
             key = pn or ("SHEET%02d" % i)
@@ -1145,7 +1213,7 @@ def convert(src, job, parts_rows, out_dir, progress=None):
                 geo = frame_geometry(doc, msp, box, fe, cache)
                 views = clusters(geo, gap=max(box.w, box.h) * 0.012)
                 nums, t = spec_dims(row)
-                ftexts = texts_in(msp, box, cache)
+                ftexts = sheet_texts
                 if not nums:   # PartList 규격이 없으면 표제란 MAT'L SIZE (예: 30.00*80.00*132.00)
                     for s0, _, _ in ftexts:
                         if re.match(r"^\s*\d+(\.\d+)?\s*[*xX×]\s*\d+(\.\d+)?(\s*[*xX×]\s*\d+(\.\d+)?)?\s*$", s0):
@@ -1214,7 +1282,7 @@ def convert(src, job, parts_rows, out_dir, progress=None):
                     "      포켓 깊이·카운터보어·탭·경사면·라운드 등은 반영되지 않으니 가공 전에 반드시 도면과 대조하세요.\n"
                     "DXF : 윗면(가공 윤곽) 도형을 1:1, 왼쪽 아래 원점으로 옮긴 것입니다.\n"
                     "확인목록.csv: 부품마다 결과와 주의사항.\n"
-                    "취소도면: 도곽에 대각선(／)이나 X 표시가 있는 도면은 취소도면으로 보고 PDF·STEP·DXF 를 만들지 않습니다 (확인목록에 「취소도면」으로 표시).\n")
+                    "취소도면: 도곽이나 표제란에 사선(／)·X 표시가 있는 도면은 취소도면으로 보고 PDF·STEP·DXF 를 만들지 않습니다 (확인목록에 「취소도면」으로 표시).\n")
         prog(86, "결과 압축 중")
         os.makedirs(out_dir, exist_ok=True)
         pz = os.path.join(out_dir, "%s_도면PDF.zip" % safe(job))
