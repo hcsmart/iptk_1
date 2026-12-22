@@ -20,7 +20,7 @@ IPTK MES 도면변환 프로그램 (사무실 PC 에서 실행)  — v358
 import argparse, configparser, csv, io, json, math, os, re, shutil, socket, subprocess, sys, tempfile, threading, time, traceback, zipfile
 from datetime import datetime, timezone
 
-VERSION = "371"
+VERSION = "437"
 DEFAULT_BASE = "https://hcsmart.github.io/iptk_1/tools/dwg_agent"   # 자동 업데이트를 받아 올 곳 (config.ini 의 base 가 있으면 그것)
 HERE = os.path.dirname(os.path.abspath(__file__))
 PART_RE = re.compile(r"^[A-Z]\d{2}[A-Z]$")
@@ -507,6 +507,79 @@ def find_frames(msp, cache):
         big = out[0][0].area
         out = [x for x in out if x[0].area >= big / 40.0]
     return out
+
+
+# ───────────────────────── 취소도면 (v437) ─────────────────────────
+def _segments(e):
+    """엔티티의 직선 조각 [(x0,y0,x1,y1)] — LINE · 폴리선의 곧은 변"""
+    t = e.dxftype()
+    try:
+        if t == "LINE":
+            a, b = e.dxf.start, e.dxf.end
+            return [(a.x, a.y, b.x, b.y)]
+        if t == "LWPOLYLINE":
+            pts = [(p[0], p[1], p[4]) for p in e.get_points("xyseb")]
+            closed = e.closed
+        elif t == "POLYLINE":
+            pts = [(v.dxf.location.x, v.dxf.location.y, v.dxf.get("bulge", 0) or 0) for v in e.vertices]
+            closed = e.is_closed
+        else:
+            return []
+        n = len(pts)
+        out = []
+        for i in range(n if closed else n - 1):
+            p, q = pts[i], pts[(i + 1) % n]
+            if abs(p[2]) < 1e-9:   # 호(bulge)가 아닌 곧은 변만
+                out.append((p[0], p[1], q[0], q[1]))
+        return out
+    except Exception:
+        return []
+
+
+def cancel_mark(msp, box, frame_ent, cache):
+    """도곽을 가로지르는 대각선(／ ＼) 이나 X 표시가 있으면 취소도면이다 (사용자 지시, v437).
+    대각선 = 도곽 가로·세로를 각각 45% 넘게 건너가는 곧은 선 한 줄 (도곽 밖으로 12% 까지 삐져나와도 인정).
+    → "X" (양쪽 방향 다 있음) · "대각선" (한쪽만) · None (취소 표시 없음)"""
+    mx, my = box.w * 0.12, box.h * 0.12
+    up = down = False
+
+    def look(segs):
+        nonlocal up, down
+        for x0, y0, x1, y1 in segs:
+            dx, dy = x1 - x0, y1 - y0
+            if abs(dx) < box.w * 0.45 or abs(dy) < box.h * 0.45:
+                continue
+            if not (box.x0 - mx <= min(x0, x1) and max(x0, x1) <= box.x1 + mx and box.y0 - my <= min(y0, y1) and max(y0, y1) <= box.y1 + my):
+                continue
+            if dx * dy > 0:
+                up = True
+            else:
+                down = True
+
+    for e in msp:
+        if e is frame_ent:
+            continue
+        t = e.dxftype()
+        if t in ("LINE", "LWPOLYLINE", "POLYLINE"):
+            if t != "LINE":
+                b = ebox(e, cache)
+                if b is None or b.w < box.w * 0.45 or b.h < box.h * 0.45:
+                    continue
+            look(_segments(e))
+        elif t == "INSERT":   # 취소 표시를 블록으로 넣은 도면 — 도곽 크기만 한 블록만 펼쳐 본다
+            b = ebox(e, cache)
+            if b is None or b.w < box.w * 0.45 or b.h < box.h * 0.45:
+                continue
+            if not (box.x0 - mx <= b.x0 and b.x1 <= box.x1 + mx and box.y0 - my <= b.y0 and b.y1 <= box.y1 + my):
+                continue
+            try:
+                for v in e.virtual_entities():
+                    look(_segments(v))
+            except Exception:
+                continue
+        if up and down:
+            break
+    return "X" if (up and down) else ("대각선" if (up or down) else None)
 
 
 def texts_in(msp, box, cache):
@@ -1039,9 +1112,20 @@ def convert(src, job, parts_rows, out_dir, progress=None):
             frames = [(ext, None)]
             log("도곽을 찾지 못해 도면 전체를 한 장으로 처리")
         used = {}
+        cancelled = 0
         for i, (box, fe) in enumerate(frames, 1):
             prog(18 + int(67 * (i - 1) / max(1, len(frames))), "도곽 %d/%d 처리 중" % (i, len(frames)))   # v370: 18% → 85%
             pn = part_of_frame(texts_in(msp, box, cache), box, parts) if fe is not None else None
+            # v437: 도곽에 대각선·X 표시가 있으면 취소도면 — PDF·STEP·DXF 를 만들지 않고 확인목록에만 남긴다
+            cm = cancel_mark(msp, box, fe, cache) if fe is not None else None
+            if cm:
+                cancelled += 1
+                crow = parts.get(pn or "", {})
+                rows.append({"부품": pn or ("SHEET%02d" % i), "품명": undup(crow.get("part_name") or ""), "용지": paper_of(box.w, box.h)[0], "결과": "취소도면",
+                             "두께": "", "윗면 가로": "", "윗면 세로": "", "구멍 수": "",
+                             "주의": "도곽에 %s 표시 — 취소도면으로 보고 PDF·STEP·DXF 를 만들지 않음" % ("X" if cm == "X" else "대각선(／)")})
+                log(" ", pn or ("SHEET%02d" % i), "취소도면 (%s)" % cm)
+                continue
             key = pn or ("SHEET%02d" % i)
             used[key] = used.get(key, 0) + 1
             name = key if used[key] == 1 else "%s_%d" % (key, used[key])
@@ -1129,7 +1213,8 @@ def convert(src, job, parts_rows, out_dir, progress=None):
                     "STEP: 2D 도면의 윗면 외곽선과 관통 구멍을 두께만큼 올린 2.5D 솔리드입니다.\n"
                     "      포켓 깊이·카운터보어·탭·경사면·라운드 등은 반영되지 않으니 가공 전에 반드시 도면과 대조하세요.\n"
                     "DXF : 윗면(가공 윤곽) 도형을 1:1, 왼쪽 아래 원점으로 옮긴 것입니다.\n"
-                    "확인목록.csv: 부품마다 결과와 주의사항.\n")
+                    "확인목록.csv: 부품마다 결과와 주의사항.\n"
+                    "취소도면: 도곽에 대각선(／)이나 X 표시가 있는 도면은 취소도면으로 보고 PDF·STEP·DXF 를 만들지 않습니다 (확인목록에 「취소도면」으로 표시).\n")
         prog(86, "결과 압축 중")
         os.makedirs(out_dir, exist_ok=True)
         pz = os.path.join(out_dir, "%s_도면PDF.zip" % safe(job))
@@ -1138,7 +1223,7 @@ def convert(src, job, parts_rows, out_dir, progress=None):
         _zip(os.path.join(tmp, "cad"), cz)
         auto = sum(1 for r in rows if r["결과"].startswith("자동"))
         return {"sheets": len(rows), "step_auto": auto, "step_files": len(os.listdir(step_dir)), "dxf_files": len(os.listdir(dxf_dir)),
-                "pdf_files": len(os.listdir(pdf_dir)), "rows": rows, "pdf_zip": pz, "cad_zip": cz}
+                "pdf_files": len(os.listdir(pdf_dir)), "cancelled": cancelled, "rows": rows, "pdf_zip": pz, "cad_zip": cz}
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -1245,9 +1330,11 @@ def process_one(sv):
         sv.upload(BUCKET, base + "pdf.zip", res["pdf_zip"], "application/zip")
         progress(95, "가공용 결과 올리는 중", True)
         sv.upload(BUCKET, base + "cad.zip", res["cad_zip"], "application/zip")
-        summary = {k: res[k] for k in ("sheets", "step_auto", "step_files", "dxf_files", "pdf_files")}
+        summary = {k: res[k] for k in ("sheets", "step_auto", "step_files", "dxf_files", "pdf_files", "cancelled")}
         summary["rows"] = res["rows"][:300]
         msg = "도곽 %d장 → PDF %d · STEP %d (자동 %d) · DXF %d" % (res["sheets"], res["pdf_files"], res["step_files"], res["step_auto"], res["dxf_files"])
+        if res.get("cancelled"):
+            msg += " · 취소도면 %d장 제외" % res["cancelled"]
         sv.patch(TABLE, {"id": j["id"]}, {"status": "done", "message": msg, "pdf_path": base + "pdf.zip", "cad_path": base + "cad.zip",
                                           "summary": summary, "finished_at": now(), "progress": 100, "progress_text": "완료"})
         log("완료", msg)
