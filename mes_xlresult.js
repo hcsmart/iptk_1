@@ -237,8 +237,14 @@ async function analyze(){
   const j=await openJob(job);
   const mine=XL.filter(v=>v.touched&&v.job===job);
   if(!j){mine.forEach(v=>v.err.push(`제번 ${job} 이(가) 제번리스트에 없습니다`));continue}
-  for(const v of mine){planRow(v,venMap);await priceCheck(v)}
+  for(const v of mine){planRow(v,venMap);dateCheck(v);await priceCheck(v)}
  }
+}
+/* v438: 날짜 확인 — 오늘보다 뒤인 발주일·입고일, 발주일보다 빠른 입고일을 미리보기에 알린다 */
+function dateCheck(v){
+ if(!window.MESCHK||!v.acts.length)return;
+ const o=v.acts.includes('발주')||(v.patch&&v.patch.order_date)?v.odate:'',r=v.acts.includes('입고')?v.idate:'';
+ MESCHK.dates({o:o||(r&&v.cur?v.cur.order_date:''),r}).forEach(t=>v.warn.push(t));
 }
 /* 새 발주 줄의 단가가 비어 있으면 공정단가(단가관리)에서 미리 찾아 보여 주고, 없으면 0원 경고 */
 async function priceCheck(v){

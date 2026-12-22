@@ -130,6 +130,7 @@ async function doneOut(i){if(BUSY)return;const s=steps()[i];if(!s||!s.line)retur
  catch(e){toast('실패: '+String(e.message||e).slice(0,90),'ng')}finally{BUSY=false}}
 async function doneIn(i){if(BUSY)return;const s=steps()[i];if(!s)return;if(s.state==='완료')return toast('이미 작업완료가 등록된 공정입니다.','ng');const u=who();if(!u)return;
  const m=Math.max(0,Number($('min_'+i)?.value)||0);
+ if(!m&&!confirm(`작업시간(분)을 넣지 않았습니다.\n\n시간 없이 기록하면 가공비가 0원으로 잡힙니다. 그래도 기록할까요?`)){$('min_'+i)?.focus();return}
  if(!confirm(`${s.name} 사내 가공 작업완료로 기록할까요?${m?' ('+m+'분)':' (시간 미입력)'}`))return;
  BUSY=true;try{const r=await rpc('fn_qr_done_c',{p_key:KEY,p_pin:u.p,p_kind:'in',p_proc:s.code,p_minutes:m,p_worker:u.w});
   if(!r||!r.ok)throw new Error((r&&r.err)||'처리 실패');toast(`${s.name} 사내 가공 실적을 기록했습니다.`,'ok');await load()}

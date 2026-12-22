@@ -145,7 +145,13 @@ async function rest_(path,opt={}){
 const autoNotify=(name,p)=>p.then(r=>{try{window.MESDB.notify&&window.MESDB.notify([name])}catch(e){}return r});
 const table=name=>({
   select:(q='select=*',o)=>{if(o&&o.fresh)xdrop(name);return rest(`${name}?${q}`)},
-  upsert:(rows,onConflict)=>{const a=Array.isArray(rows)?rows:[rows];const keys=[];for(const r of a)for(const k in r)if(!keys.includes(k))keys.push(k);
+  /* v438: 고치기(onConflict)에서 줄마다 적은 칸이 다르면 칸 구성이 같은 줄끼리 나눠 보낸다.
+     (종전: 한 번에 보내려고 빠진 칸을 빈 값으로 채워, 함께 확정한 줄의 입고수량·단가가 지워졌다) */
+  upsert:async(rows,onConflict)=>{const a=Array.isArray(rows)?rows:[rows];
+    if(onConflict&&a.length>1){const g=new Map();
+      for(const r of a){const ks=[];for(const k in r)ks.push(k);const s=ks.sort().join('|');if(!g.has(s))g.set(s,[]);g.get(s).push(r)}
+      if(g.size>1){let last=null;for(const part of g.values())last=await table(name).upsert(part,onConflict);return last}}
+    const keys=[];for(const r of a)for(const k in r)if(!keys.includes(k))keys.push(k);
     const norm=a.map(r=>{const o={};for(const k of keys)o[k]=(r[k]===undefined?null:r[k]);return o});
     return autoNotify(name,sendRows(name,`${name}${onConflict?'?on_conflict='+onConflict:''}`,norm,{'Prefer':'resolution=merge-duplicates,return=minimal'}))},
   /* v171: 조건에 맞는 행만 PATCH (기본키가 아닌 열로 고칠 때 — upsert 의 on_conflict 제약 불필요) */

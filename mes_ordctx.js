@@ -598,6 +598,7 @@ async function doOrder() {
                other.slice(0, 5).map(l => ` · ${l.vendor_name || '(업체미지정)'} ${_dt(l.order_date)} ${Number(l.order_qty) || 0}개`).join('\n') +
                `\n\n중복 구매가 될 수 있습니다. 계속할까요?`))
     return say('발주를 취소했습니다.');
+  if (window.MESCHK && !MESCHK.ask([{ name: b.part, o: _v('oxOdate') }], '발주')) return say('발주하지 않았습니다. 발주일을 확인하세요.');
   /* 협력업체 적격성 게이트 */
   try { if (window.MESVCHK && MESVCHK.gate && !(await MESVCHK.gate([vendor]))) return say('협력업체 적격성 확인에서 중단했습니다.'); } catch (e) {}
 
@@ -826,6 +827,7 @@ function cfmRead(c) {
 /* v319: 입고(+확정) 실행 — main·extras 에 적힌 품번별 수량·단가·금액·확정가 그대로 */
 async function execReceive(main, extras, withConfirm, rate, btnId) {
   const { b, line: l } = main;
+  if (window.MESCHK && !MESCHK.ask([main, ...extras].map(e => ({ name: e.b.part, o: e.line.order_date, r: main.date, ...(withConfirm ? { fix: e.fix } : {}) })), withConfirm ? '입고+확정' : '입고')) return say('저장하지 않았습니다. 날짜·금액을 확인하세요.');
   const btn = $(btnId), b0 = btn ? btn.textContent : '';
   if (btn) { btn.disabled = true; btn.textContent = '처리 중…'; }
   const rateOf = (amt, fix) => amt ? Number(((1 - fix / amt) * 100).toFixed(2)) : rate;
@@ -981,6 +983,10 @@ async function doConfirm() {
   const list = CTX.cfmList;
   if (list) { const t = $('oxCfm'); if (t) t.querySelectorAll('tbody tr').forEach(tr => { const e = list[Number(tr.dataset.k)]; if (!e) return; e.amt = _n(tr.querySelector('.ma').value); const f = _n(tr.querySelector('.mf').value); e.fix = f || Math.round(e.amt * (1 - _n(_v('oxRate')) / 100)); }); }
   const quote = list ? list[0].amt : _n(_v('oxQuote')), fix = list ? list[0].fix : _n(_v('oxFix'));
+  { const cd0 = _v('oxCdate') || T0(), rt0 = quote ? 1 - fix / quote : 0;
+    const more = list ? list.slice(1).map(e => ({ name: e.b.part, r: e.line.receipt_date, c: cd0, fix: e.fix }))
+      : (CTX.batchCfm || []).flatMap(x => x.lines.filter(el => Number(el.line_id) !== Number(l.line_id)).map(el => ({ name: x.b.part, r: el.receipt_date, c: cd0, fix: Math.round((_n(el.receipt_amount) || _n(el.quote_price)) * (1 - rt0)) })));
+    if (window.MESCHK && !MESCHK.ask([{ name: b.part, r: l.receipt_date, c: cd0, fix }, ...more], '입고확정')) return say('확정하지 않았습니다. 날짜·확정가를 확인하세요.'); }
   const btn = $('oxGo'); if (btn) { btn.disabled = true; btn.textContent = '처리 중…'; }
   try {
     const rate = quote ? Number(((1 - fix / quote) * 100).toFixed(2)) : 0, cd = _v('oxCdate') || T0(), ts = new Date().toISOString();

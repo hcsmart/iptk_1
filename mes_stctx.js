@@ -245,6 +245,9 @@ async function doReceive(withConfirm) {
   const price = _n($('sxPrice').value), amt = Math.round(q * price), date = $('sxDate').value || T0(), ts = new Date().toISOString();
   const rate = withConfirm ? _n($('sxRate').value) : 0;
   const fix = withConfirm ? (_n($('sxFix').value) || Math.round((amt || _n(r.quote)) * (1 - rate / 100))) : 0;
+  const bs = useBatch() ? (CTX.batch || []) : [];
+  if (window.MESCHK && !MESCHK.ask([{ name: r.part, o: r.odate, r: date, ...(withConfirm ? { fix } : {}) },
+    ...bs.map(x => ({ name: x.part, o: x.odate, r: date, ...(withConfirm ? { fix: Math.round((Math.round((Number(x.qty) || 1) * (Number(x.price) || 0)) || _n(x.quote)) * (1 - rate / 100)) } : {}) }))], withConfirm ? '입고+확정' : '입고')) return say('저장하지 않았습니다. 날짜·금액을 확인하세요.');
   const id = withConfirm ? 'sxGo2' : 'sxGo'; busy(id, true);
   try {
     const row = { line_id: Number(r.no), status: '입고', receipt_qty: q, receipt_date: date, receipt_weight: null,
@@ -300,6 +303,8 @@ async function doReceiveOsp(withConfirm) {
   const rest = Math.max(rem - q, 0), short = ($('sxShort').checked && rest > 0) ? rest : 0;
   const d = $('sxDate').value || T0(), ts = new Date().toISOString(), quote = Number(r.quote) || 0;
   const fixIn = _n($('sxFix').value) || quote, rate = withConfirm ? (quote ? Number(((1 - fixIn / quote) * 100).toFixed(2)) : 0) : 0;
+  if (window.MESCHK && !MESCHK.ask([{ name: r.part, o: r.odate, r: d, ...(withConfirm ? { fix: fixIn } : {}) },
+    ...(useBatch() ? (CTX.batch || []) : []).map(x => ({ name: x.part, o: x.odate, r: d, ...(withConfirm ? { fix: Math.round((Number(x.quote) || 0) * (1 - rate / 100)) } : {}) }))], withConfirm ? '입고+확정' : '입고')) return say('저장하지 않았습니다. 날짜·금액을 확인하세요.');
   const id = withConfirm ? 'sxGo2' : 'sxGo'; busy(id, true);
   const fixRows = [], done = [], fails = [];
   try {
@@ -377,6 +382,8 @@ async function doConfirm() {
   if (OSP()) return doConfirmOsp(r);
   const q = _n($('sxQty').value), price = _n($('sxPrice').value), quote = Math.round(q * price) || _n($('sxAmt').value), fix = _n($('sxFix').value);
   const rate = quote ? Number(((1 - fix / quote) * 100).toFixed(2)) : 0, cd = $('sxCdate').value || T0(), ts = new Date().toISOString();
+  if (window.MESCHK && !MESCHK.ask([{ name: r.part, r: r.idate, c: cd, fix },
+    ...(useBatch() ? (CTX.batch || []) : []).map(x => ({ name: x.part, r: x.idate, c: cd, fix: Math.round(buy(x) * (1 - rate / 100)) }))], '입고확정')) return say('확정하지 않았습니다. 날짜·확정가를 확인하세요.');
   busy('sxGo', true);
   try {
     const rows = [{ line_id: Number(r.no), status: '입고확정', confirm_date: cd, receipt_qty: q || null, unit_price: price || null,
@@ -384,7 +391,7 @@ async function doConfirm() {
     const done = [];
     if (useBatch()) for (const x of (CTX.batch || [])) {
       const eqt = buy(x), efix = Math.round(eqt * (1 - rate / 100));
-      rows.push({ line_id: Number(x.no), status: '입고확정', confirm_date: cd, receipt_amount: eqt || null, confirm_price: efix || null, nego_rate: eqt ? rate : null, updated_at: ts });
+      rows.push({ line_id: Number(x.no), status: '입고확정', confirm_date: cd, receipt_qty: Number(x.got) || Number(x.qty) || null, receipt_amount: eqt || null, confirm_price: efix || null, nego_rate: eqt ? rate : null, updated_at: ts });
       done.push(`${x.part || ''} ${_won(efix)}원`);
     }
     await MESDB.table('order_lines').upsert(rows, 'line_id');
@@ -396,6 +403,8 @@ async function doConfirm() {
 async function doConfirmOsp(r) {
   const quote = Number(r.quote) || 0, fix = _n($('sxFix').value);
   const rate = quote ? Number(((1 - fix / quote) * 100).toFixed(2)) : null, cd = $('sxCdate').value || T0(), ts = new Date().toISOString();
+  if (window.MESCHK && !MESCHK.ask([{ name: r.part, r: r.idate, c: cd, fix },
+    ...(useBatch() ? (CTX.batch || []) : []).map(x => ({ name: x.part, r: x.idate, c: cd, fix: Math.round((Number(x.quote) || 0) * (1 - (rate || 0) / 100)) }))], '입고확정')) return say('확정하지 않았습니다. 날짜·확정가를 확인하세요.');
   busy('sxGo', true);
   try {
     const rows = [{ line_id: Number(r.no), status: '입고확정', confirm_date: cd, confirm_price: fix || null, nego_rate: rate, updated_at: ts }], done = [];
@@ -533,6 +542,7 @@ async function doEdit() {
     const fix = _n($('sxFix').value), rate = amt ? Number(((1 - fix / amt) * 100).toFixed(2)) : _n($('sxRate').value);
     row.confirm_date = ($('sxCdate') && $('sxCdate').value) || null; row.confirm_price = fix || null; row.nego_rate = amt ? rate : null;
   }
+  if (window.MESCHK && !MESCHK.ask([{ name: r.part, o: row.order_date, r: row.receipt_date, c: row.confirm_date, ...(fixed ? { fix: row.confirm_price } : {}) }], '수정')) return say('저장하지 않았습니다. 날짜·금액을 확인하세요.');
   busy('sxGo', true);
   try {
     await MESDB.table('order_lines').upsert([row], 'line_id');
