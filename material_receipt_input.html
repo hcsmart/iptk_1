@@ -25,6 +25,7 @@ tfoot th{position:sticky;bottom:0;background:linear-gradient(#e6eef5,#d3e0ea)}
   <div class="title"><h1>원재료 입고</h1></div>
   <section class="filters">
     <span class="label">협력업체</span><input id="vendorQ" class="field" style="width:190px" placeholder="협력업체">
+    <span class="label">관리제번</span><select id="baseQ" class="field" style="width:210px" onchange="basePick()" title="관리제번을 고르면 그 관리제번의 공정(A·B·C…) 제번만 목록에 나옵니다"><option value="">전체</option></select>
     <span class="label">제번</span><input id="jobQ" class="field" style="width:190px" placeholder="제번">
     <span class="label">품명</span><input id="itemQ" class="field" style="width:190px" placeholder="품명">
     <button class="btn" onclick="search()">⌕ 조회</button>
@@ -65,7 +66,25 @@ function summary(){const s=selected();selectedText.textContent=`선택 ${s.lengt
  document.querySelectorAll('#body tr').forEach(tr=>tr.classList.toggle('sel',!!tr.querySelector('input:checked')));
  syncChkAll()}
 /* 저장이 끝난(입고완료) 행은 대기 리스트에서 감춘다. [입고완료 포함] 을 켜면 다시 보이고 입고취소할 수 있다. */
+/* v443: 관리제번 선택 — 고르면 그 관리제번의 공정 제번(A·B·C…)만 목록에 (원재료·구매품 발주와 같은 방식) */
+const baseOf=j=>{const m=/^(.*\d)([A-Z])$/.exec(String(j||'').trim());return m?m[1]:String(j||'').trim()};
+const seqOf=j=>{const m=/^(.*\d)([A-Z])$/.exec(String(j||'').trim());return m?m[2]:''};
+const escB=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let _baseSig='';
+function fillBase(){const sel=document.getElementById('baseQ');if(!sel)return;const G=new Map();
+ rows.forEach(x=>{if(!x.job)return;const b=baseOf(x.job);let g=G.get(b);if(!g){g={m:x.item||'',seq:[]};G.set(b,g)}const q=seqOf(x.job);if(q&&!g.seq.includes(q))g.seq.push(q);if(!g.m)g.m=x.item||''});
+ const bs=[...G.keys()].sort((a,b)=>b.localeCompare(a));
+ const rng=a=>{a.sort();return !a.length?'':a.length>2?` (${a[0]}~${a[a.length-1]})`:` (${a.join('·')})`};
+ const html=`<option value="">전체 (${bs.length})</option>`+bs.map(b=>`<option value="${escB(b)}">${escB(b)}${rng(G.get(b).seq)}${G.get(b).m?' · '+escB(G.get(b).m):''}</option>`).join('');
+ if(html===_baseSig)return;_baseSig=html;const cur=sel.value;sel.innerHTML=html;sel.value=G.has(cur)?cur:''}
+/* 지금 고른 관리제번 (제번 칸에 다른 관리제번의 제번을 넣으면 관리제번은 「전체」로 되돌린다) */
+function baseNow(){fillBase();const sel=document.getElementById('baseQ');if(!sel)return '';const bq=sel.value,j=jobQ.value.trim().toLowerCase();
+ if(bq&&j&&!rows.some(r=>baseOf(r.job)===bq&&String(r.job||'').toLowerCase().includes(j))){sel.value='';return ''}
+ return bq}
+function basePick(){jobQ.value='';search()}
+let _bq='';
 function passFilter(r){
+ if(_bq&&baseOf(r.job)!==_bq)return false;
  const v=vendorQ.value.trim().toLowerCase(),j=jobQ.value.trim().toLowerCase(),it=itemQ.value.trim().toLowerCase();
  if(v&&!String(r.vendor||'').toLowerCase().includes(v))return false;
  if(j&&!String(r.job||'').toLowerCase().includes(j))return false;
@@ -73,7 +92,7 @@ function passFilter(r){
  if(!showDone.checked&&(r.status||'대기')!=='대기')return false;
  return true;
 }
-function applyFilter(){view=rows.filter(passFilter)}
+function applyFilter(){_bq=baseNow();view=rows.filter(passFilter)}
 function search(){applyFilter();render();msg(`검색 결과 ${view.length}건입니다.${showDone.checked?'':' (입고완료 건은 숨김)'}`)}
 /* v95: 입고처리 = 즉시 DB 반영. 처리된 행은 대기 목록에서 빠지고 완료 팝업이 뜬다 ([입고완료 포함] 을 켜면 다시 보임). DB 미연결이면 종전처럼 화면만 바꾸고 [저장] 으로 반영. */
 async function applyReceipt(){const s=selected();if(!s.length)return msg('입고 처리할 행을 선택하세요.');const d=inDate.value||new Date().toLocaleDateString('sv-SE');

@@ -37,7 +37,8 @@ tfoot th{position:sticky;bottom:0;background:linear-gradient(#e6eef5,#d3e0ea)}
       <span class="label">입고확정일</span><input id="cd1" class="field" type="date"><span>~</span><input id="cd2" class="field" type="date">
     </div>
     <div class="frow">
-      <span class="label">제번</span><input id="jobQ" class="field" style="width:180px" placeholder="제번 입력/선택" autocomplete="off">
+      <span class="label">관리제번</span><select id="baseQ" class="field" style="width:210px" onchange="basePick()" title="관리제번을 고르면 그 관리제번의 공정(A·B·C…) 제번만 목록에 나옵니다"><option value="">전체</option></select>
+    <span class="label">제번</span><input id="jobQ" class="field" style="width:180px" placeholder="제번 입력/선택" autocomplete="off">
       <span class="label">품명</span><input id="itemQ" class="field" style="width:180px" placeholder="품명 입력/선택" list="itemDL" autocomplete="off"><datalist id="itemDL"></datalist>
       <span class="label">협력업체</span><select id="vendorQ" class="field" data-combo style="width:180px"><option value="">전체</option></select>
       <button class="btn" onclick="search()">⌕ 조회</button>
@@ -108,8 +109,24 @@ function search(){
  }
  _filterNow();
 }
-function _filterNow(quiet){const st=document.querySelector('input[name=st]:checked').value;const j=jobQ.value.trim().toLowerCase(),it=itemQ.value.trim().toLowerCase(),v=vendorQ.value.trim().toLowerCase();
-view=rows.filter(r=>(st==='전체'||ST(r.st)===st)&&(!j||r.job.toLowerCase().includes(j))&&(!it||(r.item||'').toLowerCase().includes(it))&&(!v||r.vendor.toLowerCase().includes(v))&&within(r.rdate,rd1.value,rd2.value)&&within(r.idate,id1.value,id2.value)&&within(r.cdate,cd1.value,cd2.value));
+/* v443: 관리제번 선택 — 고르면 그 관리제번의 공정 제번(A·B·C…)만 목록에 (원재료·구매품 발주와 같은 방식) */
+const baseOf=j=>{const m=/^(.*\d)([A-Z])$/.exec(String(j||'').trim());return m?m[1]:String(j||'').trim()};
+const seqOf=j=>{const m=/^(.*\d)([A-Z])$/.exec(String(j||'').trim());return m?m[2]:''};
+const escB=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let _baseSig='';
+function fillBase(){const sel=document.getElementById('baseQ');if(!sel)return;const G=new Map();
+ rows.forEach(x=>{if(!x.job)return;const b=baseOf(x.job);let g=G.get(b);if(!g){g={m:x.item||'',seq:[]};G.set(b,g)}const q=seqOf(x.job);if(q&&!g.seq.includes(q))g.seq.push(q);if(!g.m)g.m=x.item||''});
+ const bs=[...G.keys()].sort((a,b)=>b.localeCompare(a));
+ const rng=a=>{a.sort();return !a.length?'':a.length>2?` (${a[0]}~${a[a.length-1]})`:` (${a.join('·')})`};
+ const html=`<option value="">전체 (${bs.length})</option>`+bs.map(b=>`<option value="${escB(b)}">${escB(b)}${rng(G.get(b).seq)}${G.get(b).m?' · '+escB(G.get(b).m):''}</option>`).join('');
+ if(html===_baseSig)return;_baseSig=html;const cur=sel.value;sel.innerHTML=html;sel.value=G.has(cur)?cur:''}
+/* 지금 고른 관리제번 (제번 칸에 다른 관리제번의 제번을 넣으면 관리제번은 「전체」로 되돌린다) */
+function baseNow(){fillBase();const sel=document.getElementById('baseQ');if(!sel)return '';const bq=sel.value,j=jobQ.value.trim().toLowerCase();
+ if(bq&&j&&!rows.some(r=>baseOf(r.job)===bq&&String(r.job||'').toLowerCase().includes(j))){sel.value='';return ''}
+ return bq}
+function basePick(){jobQ.value='';_filterNow()}
+function _filterNow(quiet){const bq=baseNow();const st=document.querySelector('input[name=st]:checked').value;const j=jobQ.value.trim().toLowerCase(),it=itemQ.value.trim().toLowerCase(),v=vendorQ.value.trim().toLowerCase();
+view=rows.filter(r=>(!bq||baseOf(r.job)===bq)&&(st==='전체'||ST(r.st)===st)&&(!j||r.job.toLowerCase().includes(j))&&(!it||(r.item||'').toLowerCase().includes(it))&&(!v||r.vendor.toLowerCase().includes(v))&&within(r.rdate,rd1.value,rd2.value)&&within(r.idate,id1.value,id2.value)&&within(r.cdate,cd1.value,cd2.value));
 render();try{syncChkAll();updCount()}catch(e){}if(!quiet)msg(`${st} 기준 ${view.length}건을 조회했습니다.`)}   /* v346: 자동 재조회 때는 필터 유지·메시지 덮어쓰지 않음 */
 function exportCsv(){const out=[['구분','업체명','제번','품명','공정','공정명','품번','부품명','재질','스펙','수량','단가','발주월','입고요구일','입고월','입고확정일','매입가','네고율(%)','확정가'],...view.map(r=>[ST(r.st),r.vendor,r.job,r.item,r.proc,r.procName,r.part,r.partName,r.mat,r.spec,r.qty,r.price,r.odate,r.rdate,r.idate,r.cdate,buyOf(r),r.rate,r.fix])];const csv='\ufeff'+out.map(a=>a.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='purchase_order_status.csv';a.click();URL.revokeObjectURL(a.href);msg('EXCEL(CSV) 파일을 생성했습니다.')}
 /* 발주취소 — 선택한 행의 order_lines 를 삭제한다. 입고된 건은 입고취소가 먼저다. */
