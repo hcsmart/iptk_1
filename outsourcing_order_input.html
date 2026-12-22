@@ -152,7 +152,7 @@ tr.rdone td{color:#8b98a3}
 #routeBody tr[data-ri]>td:nth-child(n+2):nth-child(-n+6){cursor:pointer}#routeBody tr[data-ri]>td:nth-child(n+2):nth-child(-n+6):hover{box-shadow:inset 0 0 0 1px #2f75b5}
 /* v450: 최근 작업한 제번 창 */
 #rcMask{position:fixed;inset:0;z-index:9300;background:rgba(30,40,50,.45);display:none;align-items:center;justify-content:center}#rcMask.on{display:flex}
-#rcMask .rcbox{width:min(820px,96vw);max-height:86vh;display:flex;flex-direction:column;background:#fff;border:1px solid #5f7080;box-shadow:0 10px 30px rgba(0,0,0,.3);font-size:13px}
+#rcMask .rcbox{width:min(560px,96vw);max-height:86vh;display:flex;flex-direction:column;background:#fff;border:1px solid #5f7080;box-shadow:0 10px 30px rgba(0,0,0,.3);font-size:13px}
 #rcMask .rchd{height:34px;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 12px;font-weight:700;color:#fff;background:linear-gradient(#5a7fa3,#3f6288)}
 #rcMask .rchd button{width:26px;height:24px;border:0;background:#c0392b;color:#fff;font-size:15px;cursor:pointer;border-radius:2px}
 #rcMask .rcnt{padding:8px 12px 6px;color:#5b6975;line-height:1.5}
@@ -164,7 +164,7 @@ tr.rdone td{color:#8b98a3}
 #rcMask tbody tr{cursor:pointer}#rcMask tbody tr:hover td{background:#edf6fd}#rcMask tbody tr.cur td{background:#fff8e1}
 #rcMask tbody tr.no td{color:#9aa6b0}#rcMask tbody tr.no td.j{color:#7f95ab;font-weight:400}
 #rcMask .rcft{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:8px 10px}#rcMask .rcft span{flex:1;color:#7c8993;font-size:12px}
-@media (max-width:700px){#rcMask th:nth-child(1),#rcMask td:nth-child(1),#rcMask th:nth-child(2),#rcMask td:nth-child(2),#rcMask th:nth-child(4),#rcMask td:nth-child(4){display:none}#rcMask td{white-space:normal}#rcMask th:nth-child(3){width:104px!important}#rcMask th:nth-child(6){width:84px!important}}
+@media (max-width:700px){#rcMask th,#rcMask td{padding:8px 3px;font-size:12.5px}}
 </style>
 <!-- v411: 모바일 보기 — 세로로 길게 내려 보고, 부품마다 카드 한 장(공정은 누르는 단추)으로 보여 준다. mes_view.js 가 [자동/PC/모바일]에 따라 켜고 끈다 -->
 <style data-mesm="(max-width:700px)" media="(max-width:700px)">
@@ -2008,8 +2008,8 @@ window.MES={search,save,exportCsv,setMessage:msg,reload:refreshAll};
 <div id="ctxMask" onclick="ctxClose()"></div>
 <!-- v450: 최근 작업한 제번 — 화면을 열면 먼저 보여 준다 -->
 <div id="rcMask" onclick="if(event.target===this)rcClose()"><div class="rcbox"><div class="rchd"><span>⏱ 최근 작업한 제번</span><button type="button" onclick="rcClose()" title="닫기 (Esc)">×</button></div>
- <div class="rcnt">발주 · 출고 · 입고 · 가공완료가 <b>최근에 있었던 순서</b>입니다. 제번을 누르면 그 제번의 가공공정이 열리고 이 창은 닫힙니다.</div>
- <div class="rcwrap"><table><thead><tr><th style="width:44px">No</th><th style="width:120px">관리제번</th><th style="width:130px">제번</th><th style="width:130px">품번</th><th>최근 작업</th><th style="width:118px">언제</th></tr></thead><tbody id="rcBody"></tbody></table></div>
+ <div class="rcnt">발주 · 출고 · 입고 · 가공완료가 <b>최근에 있었던 순서</b>입니다. 제번을 누르면 그 제번의 가공공정이 열리고 이 창은 닫힙니다. (사내 가공완료는 날짜만 기록되어 시간 칸이 비어 있습니다)</div>
+ <div class="rcwrap"><table><thead><tr><th>관리제번</th><th>제번</th><th>변경일자</th><th>시간</th></tr></thead><tbody id="rcBody"></tbody></table></div>
  <div class="rcft"><span id="rcMsg"></span><button type="button" class="btn" onclick="rcClose()">닫기</button></div></div></div>
 <div id="ctxPop"><div class="ch" id="ctxHead"><span id="ctxTitle"></span><button class="x" onclick="ctxClose()">✕</button></div><div class="cb" id="ctxBody"></div><div class="cf" id="ctxFoot"></div></div>
 <script src="mes_sample.js?v=169"></script><script src="mes_scene.js?v=92"></script><script src="mes_demo.js?v=92"></script><script src="mes_check.js?v=438"></script><script src="mes_db.js?v=449"></script><script src="mes_dwg.js?v=449"></script>
@@ -2022,19 +2022,16 @@ REQ.length=0;if(typeof renderReq==='function')renderReq();
  *  근거: order_lines(외주가공 발주·입고 — updated_at) · outsourcing_moves(출고·입고 — created_at) · design_results(사내 가공완료 — work_date, 날짜만) */
 let RC_SEQ=0,RC_OFF=false;
 const rcEsc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function rcWhen(t,dateOnly){const d=new Date(t);if(isNaN(d))return '';
- const day=x=>x.toLocaleDateString('sv-SE'),today=day(new Date()),yest=day(new Date(Date.now()-86400000)),hm=d.toLocaleTimeString('sv-SE').slice(0,5);
- if(dateOnly)return day(d)===today?'오늘':day(d)===yest?'어제':day(d).slice(5);
- const m=Math.round((Date.now()-d)/60000);
- if(m>=0&&m<1)return '방금';if(m>=0&&m<60)return m+'분 전';
- return day(d)===today?'오늘 '+hm:day(d)===yest?'어제 '+hm:day(d).slice(5)+' '+hm}
+function rcWhen(t,dateOnly){const d=new Date(t);if(isNaN(d))return ['',''];   /* → [변경일자, 시간] — 그 PC 의 시간대(한국) 기준 */
+ const day=d.toLocaleDateString('sv-SE'),today=new Date().toLocaleDateString('sv-SE');
+ return [day+(day===today?' (오늘)':''),dateOnly?'':d.toLocaleTimeString('sv-SE').slice(0,5)]}
 async function rcLoad(){
  const L=new Map(),put=(job,t,txt,dateOnly)=>{job=String(job||'').trim();const ms=new Date(t).getTime();if(!job||!ms)return;const o=L.get(job);if(!o||ms>o.ms)L.set(job,{ms,t,txt,dateOnly})};
  const T=n=>MESDB.table(n),who=x=>x?' · '+x:'';
  const [ol,mv,dr]=await Promise.all([
   T('order_lines').select('select=job_no,part_no,process_name,vendor_name,status,updated_at,created_at&category=eq.'+encodeURIComponent('외주가공')+'&order=updated_at.desc.nullslast&limit=1000',{fresh:true}).catch(()=>[]),
   T('outsourcing_moves').select('select=job_no,part_no,vendor_name,io,worker,created_at&order=created_at.desc&limit=1000',{fresh:true}).catch(()=>[]),
-  T('design_results').select('select=job_no,part_no,machining_process_name,worker_name,work_date&machining_process_code=not.is.null&order=work_date.desc&limit=500',{fresh:true}).catch(()=>[])]);
+  T('design_results').select('select=job_no,part_no,machining_process_name,worker_name,work_date&work_type=eq.'+encodeURIComponent('가공')+'&order=work_date.desc&limit=500',{fresh:true}).catch(()=>[])]);
  (ol||[]).forEach(r=>put(r.job_no,r.updated_at||r.created_at,`외주 ${r.status||'발주'} · ${r.part_no||''} ${r.process_name||''}${who(r.vendor_name)}`));
  (mv||[]).forEach(r=>put(r.job_no,r.created_at,`${r.io||'입출고'} · ${r.part_no||''}${who(r.vendor_name)}${who(r.worker)}`));
  (dr||[]).forEach(r=>{if(r.work_date)put(r.job_no,r.work_date+'T00:00:00',`사내 가공완료 · ${r.part_no||''} ${r.machining_process_name||''}${who(r.worker_name)}`,true)});
@@ -2043,15 +2040,16 @@ async function rcOpen(auto){
  if(auto&&RC_OFF)return;
  const mask=document.getElementById('rcMask'),body=document.getElementById('rcBody'),say=t=>{document.getElementById('rcMsg').textContent=t||''};
  const seq=++RC_SEQ;
- if(!auto){body.innerHTML='<tr class="no"><td colspan="6" class="c">불러오는 중…</td></tr>';mask.classList.add('on')}
+ if(!auto){body.innerHTML='<tr class="no"><td colspan="4" class="c">불러오는 중…</td></tr>';mask.classList.add('on')}
  let L;try{L=await rcLoad()}catch(e){L=new Map()}
  if(seq!==RC_SEQ||(auto&&RC_OFF))return;
  const cur=(jobView[jobIdx]||{}).job||'';
  const rows=JOBS.map(j=>({j,a:L.get(j.job)})).sort((x,y)=>((y.a?y.a.ms:0)-(x.a?x.a.ms:0))||String(y.j.job).localeCompare(String(x.j.job)));
  const nAct=rows.filter(x=>x.a).length;
  if(auto&&(!nAct||rows.length<2))return;                      /* 제번이 하나뿐이거나 작업 기록이 없으면 처음에 띄우지 않는다 */
- body.innerHTML=rows.length?rows.map((x,i)=>`<tr class="${x.a?'':'no'}${x.j.job===cur?' cur':''}" data-job="${rcEsc(x.j.job)}"><td class="c">${i+1}</td><td class="c">${rcEsc(baseOf(x.j.job))}</td><td class="j">${rcEsc(x.j.job)}</td><td>${rcEsc(x.j.model||'')}</td><td title="${rcEsc(x.a?x.a.txt:'')}">${x.a?rcEsc(x.a.txt.replace(/\s+/g,' ')):'작업 기록 없음'}</td><td class="c">${x.a?rcEsc(rcWhen(x.a.t,x.a.dateOnly)):'-'}</td></tr>`).join('')
-  :'<tr class="no"><td colspan="6" class="c">등록된 제번이 없습니다.</td></tr>';
+ body.innerHTML=rows.length?rows.map(x=>{const w=x.a?rcWhen(x.a.t,x.a.dateOnly):['-',''];
+  return `<tr class="${x.a?'':'no'}${x.j.job===cur?' cur':''}" data-job="${rcEsc(x.j.job)}" title="${rcEsc(x.a?x.a.txt.replace(/\s+/g,' '):'작업 기록 없음')}"><td class="c">${rcEsc(baseOf(x.j.job))}</td><td class="c j">${rcEsc(x.j.job)}</td><td class="c">${rcEsc(w[0])}</td><td class="c">${rcEsc(w[1])}</td></tr>`}).join('')
+  :'<tr class="no"><td colspan="4" class="c">등록된 제번이 없습니다.</td></tr>';
  say(`제번 ${rows.length}건 · 최근 작업 기록 있음 ${nAct}건`);
  mask.classList.add('on');
  const w=mask.querySelector('.rcwrap');if(w)w.scrollTop=0}
