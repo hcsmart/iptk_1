@@ -150,6 +150,21 @@ tr.rdone td{color:#8b98a3}
 .vftag:hover{background:#ffe9b3}
 /* v317: 부품 행 앞 5칸(조·그림·부품코드·부품명·소요수)은 클릭하면 그림보드 */
 #routeBody tr[data-ri]>td:nth-child(n+2):nth-child(-n+6){cursor:pointer}#routeBody tr[data-ri]>td:nth-child(n+2):nth-child(-n+6):hover{box-shadow:inset 0 0 0 1px #2f75b5}
+/* v450: 최근 작업한 제번 창 */
+#rcMask{position:fixed;inset:0;z-index:9300;background:rgba(30,40,50,.45);display:none;align-items:center;justify-content:center}#rcMask.on{display:flex}
+#rcMask .rcbox{width:min(820px,96vw);max-height:86vh;display:flex;flex-direction:column;background:#fff;border:1px solid #5f7080;box-shadow:0 10px 30px rgba(0,0,0,.3);font-size:13px}
+#rcMask .rchd{height:34px;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 12px;font-weight:700;color:#fff;background:linear-gradient(#5a7fa3,#3f6288)}
+#rcMask .rchd button{width:26px;height:24px;border:0;background:#c0392b;color:#fff;font-size:15px;cursor:pointer;border-radius:2px}
+#rcMask .rcnt{padding:8px 12px 6px;color:#5b6975;line-height:1.5}
+#rcMask .rcwrap{flex:1;min-height:0;overflow:auto;margin:0 10px;border:1px solid #c9d3db}
+#rcMask table{width:100%;border-collapse:collapse;table-layout:fixed}
+#rcMask th{position:sticky;top:0;background:#e8eef3;border-bottom:1px solid #c9d3db;padding:6px 6px;font-weight:700;text-align:center}
+#rcMask td{padding:7px 6px;border-bottom:1px solid #e6ebef;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rcMask td.c{text-align:center}#rcMask td.j{font-weight:700;color:#1d5da3}
+#rcMask tbody tr{cursor:pointer}#rcMask tbody tr:hover td{background:#edf6fd}#rcMask tbody tr.cur td{background:#fff8e1}
+#rcMask tbody tr.no td{color:#9aa6b0}#rcMask tbody tr.no td.j{color:#7f95ab;font-weight:400}
+#rcMask .rcft{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:8px 10px}#rcMask .rcft span{flex:1;color:#7c8993;font-size:12px}
+@media (max-width:700px){#rcMask th:nth-child(1),#rcMask td:nth-child(1),#rcMask th:nth-child(2),#rcMask td:nth-child(2),#rcMask th:nth-child(4),#rcMask td:nth-child(4){display:none}#rcMask td{white-space:normal}#rcMask th:nth-child(3){width:104px!important}#rcMask th:nth-child(6){width:84px!important}}
 </style>
 <!-- v411: 모바일 보기 — 세로로 길게 내려 보고, 부품마다 카드 한 장(공정은 누르는 단추)으로 보여 준다. mes_view.js 가 [자동/PC/모바일]에 따라 켜고 끈다 -->
 <style data-mesm="(max-width:700px)" media="(max-width:700px)">
@@ -215,7 +230,7 @@ html,body{height:auto;min-height:100%}body{overflow:auto;font-size:13px}
     <span class="label">업체</span><input id="venF" class="field" style="width:130px" placeholder="업체 입력/선택" list="venDL" autocomplete="off"><datalist id="venDL"></datalist>
     <span class="label">최종완료</span><select id="doneF" class="field" onchange="renderRoutes()" title="전 공정이 입고된 줄(이전 차수 포함)을 숨기거나 보입니다"><option value="x">제외</option><option value="i">포함</option></select>
     <button class="btn" onclick="doQuery()" title="제번·품번·관리제번을 비우고 누르면 전체 부품, 업체를 넣으면 그 업체에 발주된 부품만">⌕ 조회</button><span id="vfTag" class="vftag" style="display:none" onclick="vfClear()" title="눌러서 업체 필터 해제"></span>
-    <button class="btn" id="btnRefresh" onclick="refreshAll()" title="DB에서 제번·부품별 가공공정을 다시 불러옵니다 (다른 화면의 발주·입고 반영)">⟳ 새로고침</button><button class="btn" id="btnXlOut" onclick="MESXLR.export()" title="보이는 부품별 가공공정을 부품×공정 한 줄씩 엑셀로 내려받습니다 — 기존 발주·입고·사내실적이 채워져 있고, ▶ 칸을 고치거나 채워 [엑셀 실적등록]으로 올리면 한 번에 반영됩니다">▦ 엑셀내보내기</button><button class="btn" onclick="xlrFile.click()" title="[엑셀내보내기]로 받아 ▶ 칸을 고친 파일을 올립니다 — 미리보기에서 확인 후 등록">⇪ 엑셀 실적등록</button><input type="file" id="xlrFile" accept=".xlsx,.xls,.csv" style="display:none" onchange="MESXLR.load(this.files[0]);this.value=''"><button class="btn" onclick="cycOpen()" title="이미 가공 진행 중인 부품을 공정1부터 다시 — 기존 발주·입고 이력은 이전 차수로 남고 새 차수(빈 공정 칸)로 시작합니다. 부품 행을 체크하면 그 부품만 고릅니다" style="color:#7a4a12;font-weight:700">↻ 신규진행</button><button class="btn" onclick="cycManage()" title="차수 되돌리기(잘못 누른 신규진행 취소) · 차수 종료(미입고 발주를 지우고 닫기)">⚙ 차수 관리</button><button class="btn" onclick="purgeOpen()" title="잘못 등록된 품번·연습용 진행의 외주가공 발주를 통째로 취소(삭제)합니다 — 발주·입고·입고확정·차수 기록을 지우고 미발주 상태로 되돌립니다. 부품 행을 체크해 두면 그 부품이 미리 골라집니다" style="color:#a03235;font-weight:700">✕ 진행삭제</button><button class="btn" onclick="dwgDelPicked()" title="체크한 부품의 도면 PDF 연결을 지웁니다 — 지울 도면을 고르는 창이 뜹니다. 한 장만 지우려면 그림 칸의 빨간 PDF 를 우클릭">🗑 도면PDF삭제</button><span class="ctxhint" title="공정 칸에서 마우스 오른쪽 버튼을 누르면 상태에 맞는 처리 창이 열립니다 (더블클릭도 같은 창).&#10;입고·완료 칸에서는 회차별 입고취소 · 입고 전체취소 · 확정취소, 같은 업체 발주건 함께 입고(다중입고)가 됩니다.&#10;연속 공정을 한 업체에 맡길 때는 마지막 공정 칸을 우클릭하면 그 사이 공정이 한꺼번에 발주됩니다.&#10;부품 그림 칸을 누르면 그림보드가 열려 공정 순서 끌어 바꾸기, 기준공정 불러오기, 가공계획 적용을 할 수 있습니다.">※ <b style="color:#7a4a12">외주 칸</b> 우클릭 → 발주 · 입고 · 확정 · 묶음 · <b>취소</b> <b>|</b> <b style="color:#8a6d3b">사내 칸</b> 우클릭 → <b>가공완료 등록</b> <b>|</b> 부품 행(조·그림·부품코드·부품명·소요수) 클릭 → <b>그림보드(공정 순서·기준공정·QR)</b></span>
+    <button class="btn" id="btnRecent" onclick="rcOpen()" title="최근에 발주·출고·입고·가공완료가 있었던 제번을 최근 순서로 보여 줍니다 — 제번을 누르면 그 제번이 열립니다">⏱ 최근 작업</button><button class="btn" id="btnRefresh" onclick="refreshAll()" title="DB에서 제번·부품별 가공공정을 다시 불러옵니다 (다른 화면의 발주·입고 반영)">⟳ 새로고침</button><button class="btn" id="btnXlOut" onclick="MESXLR.export()" title="보이는 부품별 가공공정을 부품×공정 한 줄씩 엑셀로 내려받습니다 — 기존 발주·입고·사내실적이 채워져 있고, ▶ 칸을 고치거나 채워 [엑셀 실적등록]으로 올리면 한 번에 반영됩니다">▦ 엑셀내보내기</button><button class="btn" onclick="xlrFile.click()" title="[엑셀내보내기]로 받아 ▶ 칸을 고친 파일을 올립니다 — 미리보기에서 확인 후 등록">⇪ 엑셀 실적등록</button><input type="file" id="xlrFile" accept=".xlsx,.xls,.csv" style="display:none" onchange="MESXLR.load(this.files[0]);this.value=''"><button class="btn" onclick="cycOpen()" title="이미 가공 진행 중인 부품을 공정1부터 다시 — 기존 발주·입고 이력은 이전 차수로 남고 새 차수(빈 공정 칸)로 시작합니다. 부품 행을 체크하면 그 부품만 고릅니다" style="color:#7a4a12;font-weight:700">↻ 신규진행</button><button class="btn" onclick="cycManage()" title="차수 되돌리기(잘못 누른 신규진행 취소) · 차수 종료(미입고 발주를 지우고 닫기)">⚙ 차수 관리</button><button class="btn" onclick="purgeOpen()" title="잘못 등록된 품번·연습용 진행의 외주가공 발주를 통째로 취소(삭제)합니다 — 발주·입고·입고확정·차수 기록을 지우고 미발주 상태로 되돌립니다. 부품 행을 체크해 두면 그 부품이 미리 골라집니다" style="color:#a03235;font-weight:700">✕ 진행삭제</button><button class="btn" onclick="dwgDelPicked()" title="체크한 부품의 도면 PDF 연결을 지웁니다 — 지울 도면을 고르는 창이 뜹니다. 한 장만 지우려면 그림 칸의 빨간 PDF 를 우클릭">🗑 도면PDF삭제</button><span class="ctxhint" title="공정 칸에서 마우스 오른쪽 버튼을 누르면 상태에 맞는 처리 창이 열립니다 (더블클릭도 같은 창).&#10;입고·완료 칸에서는 회차별 입고취소 · 입고 전체취소 · 확정취소, 같은 업체 발주건 함께 입고(다중입고)가 됩니다.&#10;연속 공정을 한 업체에 맡길 때는 마지막 공정 칸을 우클릭하면 그 사이 공정이 한꺼번에 발주됩니다.&#10;부품 그림 칸을 누르면 그림보드가 열려 공정 순서 끌어 바꾸기, 기준공정 불러오기, 가공계획 적용을 할 수 있습니다.">※ <b style="color:#7a4a12">외주 칸</b> 우클릭 → 발주 · 입고 · 확정 · 묶음 · <b>취소</b> <b>|</b> <b style="color:#8a6d3b">사내 칸</b> 우클릭 → <b>가공완료 등록</b> <b>|</b> 부품 행(조·그림·부품코드·부품명·소요수) 클릭 → <b>그림보드(공정 순서·기준공정·QR)</b></span>
   </section>
   <section class="panes">
     <div class="box"><div class="box-title">제번리스트</div><div class="tablewrap"><table id="jobListTable">
@@ -1991,13 +2006,66 @@ window.MES={search,save,exportCsv,setMessage:msg,reload:refreshAll};
  if(!bind()){let n=0;const iv=setInterval(()=>{if(bind()||++n>40)clearInterval(iv)},100)}})();
 </script>
 <div id="ctxMask" onclick="ctxClose()"></div>
+<!-- v450: 최근 작업한 제번 — 화면을 열면 먼저 보여 준다 -->
+<div id="rcMask" onclick="if(event.target===this)rcClose()"><div class="rcbox"><div class="rchd"><span>⏱ 최근 작업한 제번</span><button type="button" onclick="rcClose()" title="닫기 (Esc)">×</button></div>
+ <div class="rcnt">발주 · 출고 · 입고 · 가공완료가 <b>최근에 있었던 순서</b>입니다. 제번을 누르면 그 제번의 가공공정이 열리고 이 창은 닫힙니다.</div>
+ <div class="rcwrap"><table><thead><tr><th style="width:44px">No</th><th style="width:120px">관리제번</th><th style="width:130px">제번</th><th style="width:130px">품번</th><th>최근 작업</th><th style="width:118px">언제</th></tr></thead><tbody id="rcBody"></tbody></table></div>
+ <div class="rcft"><span id="rcMsg"></span><button type="button" class="btn" onclick="rcClose()">닫기</button></div></div></div>
 <div id="ctxPop"><div class="ch" id="ctxHead"><span id="ctxTitle"></span><button class="x" onclick="ctxClose()">✕</button></div><div class="cb" id="ctxBody"></div><div class="cf" id="ctxFoot"></div></div>
 <script src="mes_sample.js?v=169"></script><script src="mes_scene.js?v=92"></script><script src="mes_demo.js?v=92"></script><script src="mes_check.js?v=438"></script><script src="mes_db.js?v=449"></script><script src="mes_dwg.js?v=449"></script>
 <script>
 /* v39: JOBS/ROUTES 는 page_state 스냅샷이 아니라 실데이터에서 매번 로드한다.
    (스냅샷에 갇혀 신규 수주가 안 뜨던 문제) */
 REQ.length=0;if(typeof renderReq==='function')renderReq();
-loadJobs();
+/* ════ v450: 최근 작업한 제번 — 발주·출고·입고·가공완료가 최근에 있었던 순서로 제번을 보여 준다 ════
+ *  화면을 열면 먼저 뜨고, [⏱ 최근 작업] 으로 다시 열 수 있다. 제번을 누르면 그 제번을 열고 창을 닫는다.
+ *  근거: order_lines(외주가공 발주·입고 — updated_at) · outsourcing_moves(출고·입고 — created_at) · design_results(사내 가공완료 — work_date, 날짜만) */
+let RC_SEQ=0,RC_OFF=false;
+const rcEsc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function rcWhen(t,dateOnly){const d=new Date(t);if(isNaN(d))return '';
+ const day=x=>x.toLocaleDateString('sv-SE'),today=day(new Date()),yest=day(new Date(Date.now()-86400000)),hm=d.toLocaleTimeString('sv-SE').slice(0,5);
+ if(dateOnly)return day(d)===today?'오늘':day(d)===yest?'어제':day(d).slice(5);
+ const m=Math.round((Date.now()-d)/60000);
+ if(m>=0&&m<1)return '방금';if(m>=0&&m<60)return m+'분 전';
+ return day(d)===today?'오늘 '+hm:day(d)===yest?'어제 '+hm:day(d).slice(5)+' '+hm}
+async function rcLoad(){
+ const L=new Map(),put=(job,t,txt,dateOnly)=>{job=String(job||'').trim();const ms=new Date(t).getTime();if(!job||!ms)return;const o=L.get(job);if(!o||ms>o.ms)L.set(job,{ms,t,txt,dateOnly})};
+ const T=n=>MESDB.table(n),who=x=>x?' · '+x:'';
+ const [ol,mv,dr]=await Promise.all([
+  T('order_lines').select('select=job_no,part_no,process_name,vendor_name,status,updated_at,created_at&category=eq.'+encodeURIComponent('외주가공')+'&order=updated_at.desc.nullslast&limit=1000',{fresh:true}).catch(()=>[]),
+  T('outsourcing_moves').select('select=job_no,part_no,vendor_name,io,worker,created_at&order=created_at.desc&limit=1000',{fresh:true}).catch(()=>[]),
+  T('design_results').select('select=job_no,part_no,machining_process_name,worker_name,work_date&machining_process_code=not.is.null&order=work_date.desc&limit=500',{fresh:true}).catch(()=>[])]);
+ (ol||[]).forEach(r=>put(r.job_no,r.updated_at||r.created_at,`외주 ${r.status||'발주'} · ${r.part_no||''} ${r.process_name||''}${who(r.vendor_name)}`));
+ (mv||[]).forEach(r=>put(r.job_no,r.created_at,`${r.io||'입출고'} · ${r.part_no||''}${who(r.vendor_name)}${who(r.worker)}`));
+ (dr||[]).forEach(r=>{if(r.work_date)put(r.job_no,r.work_date+'T00:00:00',`사내 가공완료 · ${r.part_no||''} ${r.machining_process_name||''}${who(r.worker_name)}`,true)});
+ return L}
+async function rcOpen(auto){
+ if(auto&&RC_OFF)return;
+ const mask=document.getElementById('rcMask'),body=document.getElementById('rcBody'),say=t=>{document.getElementById('rcMsg').textContent=t||''};
+ const seq=++RC_SEQ;
+ if(!auto){body.innerHTML='<tr class="no"><td colspan="6" class="c">불러오는 중…</td></tr>';mask.classList.add('on')}
+ let L;try{L=await rcLoad()}catch(e){L=new Map()}
+ if(seq!==RC_SEQ||(auto&&RC_OFF))return;
+ const cur=(jobView[jobIdx]||{}).job||'';
+ const rows=JOBS.map(j=>({j,a:L.get(j.job)})).sort((x,y)=>((y.a?y.a.ms:0)-(x.a?x.a.ms:0))||String(y.j.job).localeCompare(String(x.j.job)));
+ const nAct=rows.filter(x=>x.a).length;
+ if(auto&&(!nAct||rows.length<2))return;                      /* 제번이 하나뿐이거나 작업 기록이 없으면 처음에 띄우지 않는다 */
+ body.innerHTML=rows.length?rows.map((x,i)=>`<tr class="${x.a?'':'no'}${x.j.job===cur?' cur':''}" data-job="${rcEsc(x.j.job)}"><td class="c">${i+1}</td><td class="c">${rcEsc(baseOf(x.j.job))}</td><td class="j">${rcEsc(x.j.job)}</td><td>${rcEsc(x.j.model||'')}</td><td title="${rcEsc(x.a?x.a.txt:'')}">${x.a?rcEsc(x.a.txt.replace(/\s+/g,' ')):'작업 기록 없음'}</td><td class="c">${x.a?rcEsc(rcWhen(x.a.t,x.a.dateOnly)):'-'}</td></tr>`).join('')
+  :'<tr class="no"><td colspan="6" class="c">등록된 제번이 없습니다.</td></tr>';
+ say(`제번 ${rows.length}건 · 최근 작업 기록 있음 ${nAct}건`);
+ mask.classList.add('on');
+ const w=mask.querySelector('.rcwrap');if(w)w.scrollTop=0}
+function rcClose(){RC_SEQ++;document.getElementById('rcMask').classList.remove('on')}
+function rcPick(job){
+ rcClose();
+ const b=document.getElementById('baseQ');if(b)b.value='';
+ jobQ.value='';pnQ.value='';search();
+ const i=jobView.findIndex(x=>x.job===job);if(i<0)return msg(job+' 제번이 목록에 없습니다.');
+ pickJob(i);
+ try{const tr=jobBody.children[i];if(tr)tr.scrollIntoView({block:'nearest'})}catch(e){}}
+document.getElementById('rcBody').addEventListener('click',e=>{const tr=e.target.closest('tr[data-job]');if(tr)rcPick(tr.dataset.job)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('rcMask').classList.contains('on'))rcClose()});
+loadJobs().then(()=>rcOpen(true));
 </script>
 <script src="mes_ctx.js?v=306"></script>
 <script src="mes_lookup.js?v=299"></script>
@@ -2071,6 +2139,7 @@ try{pnQ.addEventListener("change",()=>{try{pnPick()}catch(e){}});
 <script src="mes_xlresult.js?v=438"></script>
 <script>/* v196: 금형원가내역 더블클릭으로 들어왔을 때 — 제번 고르고 부품 행(과 공정 칸)을 표시 */
 MES.go=async function(p){p=p||{};const job=String(p.job||'');if(!job)return;
+ try{RC_OFF=true;rcClose()}catch(e){}   /* v450: 제번을 넘겨받았으면 「최근 작업한 제번」 창은 띄우지 않는다 */
  if(!await MESGO.wait(()=>JOBS.length))return msg('제번 목록을 불러오지 못했습니다.');
  const b=document.getElementById('baseQ');if(b)b.value='';
  jobQ.value='';pnQ.value='';search();
