@@ -2086,6 +2086,7 @@ async function defDel(nc){
 /* v472: 입체보기 — 지금 조회한 부품을 공정 번호 칸(1,2,3…) 위에 진행 상태대로 3D 로 놓아 보여 준다.
    규격이 있으면 그 치수 비율의 블록·원기둥(환봉), 그림이 있으면 윗면에 그림, 둘 다 없으면 품번·부품명 블록. 부품을 누르면 이 화면의 그 부품 줄로 온다. */
 let STAGE_META={},STAGE_PREV='',STAGE_SHAPE={};
+var STAGE_VIEW=/[?&]view=3d/.test(location.search);   /* 메뉴 「입체보기」로 열린 화면 — 입체보기만 보여 주고, 부품을 고르면 「사내외가공 발주」 화면으로 넘긴다 */
 function stage3dData(){
  const rows=ROUTES.filter(r=>!r.old&&(r.steps||[]).some(s=>stepCode(s)));
  const maxN=Math.max(0,...rows.map(r=>(r.steps||[]).filter(s=>stepCode(s)).length));
@@ -2123,11 +2124,11 @@ async function stage3dOpen(){
  if(!ALL){STAGE_PREV=curJobNo();const b=document.getElementById('baseQ');if(b)b.value='';jobQ.value='';pnQ.value='';search();
   if(jobView.length>1){msg('진행 중인 금형을 모두 읽는 중…');ALL=true;jobIdx=0;renderJobs();ROUTES.length=0;PICK.clear();JS.clear();CURJ='';await loadAll()}
   else if(jobView.length===1&&!ROUTES.length){pickJob(0);await MESGO.wait(()=>ROUTES.length,6000)}}
- if(!ROUTES.length)return msg('보여 줄 부품이 없습니다.');
+ if(!ROUTES.length&&!STAGE_VIEW)return msg('보여 줄 부품이 없습니다.');
  await stage3dMeta([...new Set(ROUTES.map(r=>r.job||curJobNo()).filter(Boolean))].slice(0,40));
  let m=document.getElementById('stage3dMask');
  if(!m){m=document.createElement('div');m.id='stage3dMask';m.style.cssText='position:fixed;inset:0;z-index:9800;background:#eef2f5';document.body.appendChild(m)}
- m.innerHTML='<iframe src="stage3d.html?v=476" style="position:absolute;inset:0;width:100%;height:100%;border:0" title="입체보기"></iframe>';m.style.display='block';
+ m.innerHTML='<iframe src="stage3d.html?v=477" style="position:absolute;inset:0;width:100%;height:100%;border:0" title="입체보기"></iframe>';m.style.display='block';
 }
 /* [형상 만들기·갱신] — 화면에 나온 금형마다 예전에 [도면변환]에 올린 도면을 다시 변환 요청하고, 끝나면 형상 자료를 다시 읽는다.
    say(글) = 진행 표시 · ask(글) = 확인(참이면 진행). 돌려주는 값 {ok, text, go} — go 가 참이면 [도면변환] 화면으로 가 보라는 뜻 */
@@ -2161,10 +2162,12 @@ async function stage3dRefresh(say,ask){
   return {ok:true,text:`형상 갱신 완료 — 변환 ${fin}건`+(err?` · 실패 ${err}건`:'')+(none.length?` · 올린 도면 없는 금형 ${none.length}개`:'')}
  }catch(e){return {ok:false,text:'형상 갱신 실패: '+String(e&&e.message||e).slice(0,120)}}
  finally{STAGE_BUSY=false}}
-function stage3dGoConvert(){stage3dClose(true);try{(window.top.MES_GO||window.parent.MES_GO)('도면변환',{})}catch(e){msg('위쪽 메뉴의 [도면변환]으로 가세요.')}}
-function stage3dClose(keep){const m=document.getElementById('stage3dMask');if(m){m.style.display='none';m.innerHTML=''}
+function stage3dGoConvert(){stage3dClose(true);if(STAGE_VIEW){try{(window.parent.MES_GO||window.MES_GO)('도면변환',{})}catch(e){}return}try{(window.top.MES_GO||window.parent.MES_GO)('도면변환',{})}catch(e){msg('위쪽 메뉴의 [도면변환]으로 가세요.')}}
+function stage3dClose(keep){if(STAGE_VIEW)return;const m=document.getElementById('stage3dMask');if(m){m.style.display='none';m.innerHTML=''}
  if(!keep&&STAGE_PREV){const i=jobView.findIndex(x=>x.job===STAGE_PREV);if(i>=0){jobQ.value=STAGE_PREV;pickJob(i)}}STAGE_PREV=''}
-function stage3dPick(job,part,proc){stage3dClose(true);try{MES.go({job,part,proc,from:'입체보기'})}catch(e){}}
+function stage3dPick(job,part,proc){
+ if(STAGE_VIEW){try{(window.parent.MES_GO||window.MES_GO)('사내외가공 발주',{job,part,proc,from:'입체보기'})}catch(e){}return}
+ stage3dClose(true);try{MES.go({job,part,proc,from:'입체보기'})}catch(e){}}
 
 async function partDel(ri){const r=ROUTES[Number(ri)];if(!r)return;
  if(ALL&&r.job)useJob(r.job,true);   /* 전체 부품 보기: 그 행의 제번 상태로 맞춘다 */
@@ -2518,6 +2521,8 @@ if(document.documentElement.classList.contains('embed')){(function(){
    return {opened:on,note:on?'':(document.getElementById('message').textContent||'지금은 발주 창을 열 수 없는 공정입니다.')};
   }};
 })()}
+/* 메뉴 「입체보기」: 제번 목록을 읽은 뒤 바로 입체보기를 연다 (「최근 작업한 제번」 창은 띄우지 않음) */
+if(STAGE_VIEW){try{RC_OFF=true}catch(e){}(async()=>{try{await MESGO.wait(()=>JOBS.length,20000);try{rcClose()}catch(e){}await stage3dOpen()}catch(e){msg('입체보기를 열지 못했습니다: '+String(e&&e.message||e).slice(0,80))}})()}
 </script>
 </body>
 </html>

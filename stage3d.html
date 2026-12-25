@@ -10,6 +10,11 @@ html,body{height:100%;margin:0;overflow:hidden;background:#eef2f5;font-family:"M
 .btn{height:28px;padding:0 10px;border:1px solid #9ba8b4;background:linear-gradient(#fff,#dfe6eb);cursor:pointer;border-radius:4px;font:inherit}
 #x{margin-left:auto;font-weight:700}
 #help{position:absolute;left:10px;bottom:8px;background:rgba(255,255,255,.9);border:1px solid #c5d0d8;border-radius:6px;padding:4px 9px;color:#56646f}
+#zoom{position:fixed;left:50%;top:52%;transform:translate(-50%,-50%);z-index:30;display:none;background:#fff;border:1px solid #9bb3c9;border-radius:10px;box-shadow:0 12px 40px rgba(20,40,60,.35);padding:10px 12px;max-width:90vw;max-height:84vh;cursor:pointer;user-select:none}
+#zoom .zh{font-weight:700;color:#1f4e79;margin-bottom:6px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+#zoom .zh small{font-weight:400;color:#6b7985}
+#zoom img,#zoom svg{display:block;max-width:86vw;max-height:72vh;width:auto;height:auto;margin:0 auto;background:#fff}
+#zoom .zn{color:#6b7985;padding:28px 40px}
 #tip img{display:block;max-width:340px;max-height:250px;margin-top:6px;border:1px solid #c5d0d8;background:#fff}
 #tip{position:fixed;z-index:9;pointer-events:none;display:none;background:#fff;border:1px solid #b9c4cd;border-radius:5px;box-shadow:0 3px 10px rgba(0,0,0,.16);padding:6px 9px;white-space:pre-line;line-height:1.5;max-width:360px}
 #err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;color:#8a4f08;font-size:14px;padding:20px}
@@ -21,7 +26,8 @@ html,body{height:100%;margin:0;overflow:hidden;background:#eef2f5;font-family:"M
  <button class="btn" id="bLab" title="품번 이름표를 켜고 끕니다">이름표 끄기</button><button class="btn" id="bTop" title="위에서 내려다봅니다">위에서</button><button class="btn" id="bHome" title="처음 보던 방향으로">처음 방향</button>
  <button class="btn" id="bGeo" title="화면에 나온 금형의 도면(도면변환에 올린 DXF)을 다시 변환해 실제 형상을 만들고 새로 그립니다">🔄 형상 만들기·갱신</button><span id="geoSt" style="display:none;background:rgba(255,255,255,.92);border:1px solid #c5d0d8;border-radius:6px;padding:5px 10px;color:#56646f"></span>
  <button class="btn" id="x" title="입체보기를 닫고 발주 화면으로">✕ 닫기</button></div>
-<div id="help">가로 = 공정 번호(가장 긴 부품의 공정 수 기준) · 세로 = 금형 · 부품은 자기 공정 수 대비 진행한 만큼 이동 · 마지막 공정까지 끝나면 사라짐 · 도면변환(DXF)한 부품은 실제 형상 · PDF 도면은 부품 그림을 윗면에<br>마우스 왼쪽 끌기 = 돌리기 · 휠 = 확대 · 오른쪽 끌기 = 이동 · <b>부품을 누르면 발주 화면의 그 부품 줄로 갑니다</b></div>
+<div id="zoom"></div>
+<div id="help">가로 = 공정 번호(가장 긴 부품의 공정 수 기준) · 세로 = 금형 · 부품은 자기 공정 수 대비 진행한 만큼 이동 · 마지막 공정까지 끝나면 사라짐 · 도면변환(DXF)한 부품은 실제 형상 · PDF 도면은 부품 그림을 윗면에<br>마우스 왼쪽 끌기 = 돌리기 · 휠 = 확대 · 오른쪽 끌기 = 이동 · <b>부품을 한 번 누르면 도면·형상 확대(다시 누르면 닫힘) · 두 번 누르면 발주 화면의 그 부품 줄</b></div>
 <div id="tip"></div><div id="err"></div>
 <script type="module">
 import * as THREE from 'three';
@@ -114,11 +120,32 @@ function start(){
  const glow=(m,on)=>{(Array.isArray(m.material)?m.material:[m.material]).forEach(x=>{if(x.emissive)x.emissive.set(on?'#33414d':'#000000')})};
  cv.addEventListener('pointermove',e=>{const m=hit(e);if(m!==hot){if(hot)glow(hot,false);hot=m;if(m)glow(m,true)}
   cv.style.cursor=m?'pointer':'grab';if(!m){tip.style.display='none';tip._p=null;return}const p=m.userData;
-  const tx=`[${p.job}] ${p.part}  ${p.name||''}\n${p.where}\n상태: ${p.stateText}${p.vendor?'\n업체: '+p.vendor:''}${p.spec?'\n규격: '+p.spec+(p.shape?' ('+p.shape+')':''):''}\n소요수 ${p.qty}${p.defect?' · 불량 '+p.defect:''}${p._real?'\n형상: 도면 윗면 '+p.geo.w+'×'+p.geo.h+(p.geo.t?' 두께 '+p.geo.t:'')+' · 구멍 '+((p.geo.c||[]).length+(p.geo.p||[]).length)+'개':''}\n— 누르면 발주 화면의 이 부품으로`;
+  const tx=`[${p.job}] ${p.part}  ${p.name||''}\n${p.where}\n상태: ${p.stateText}${p.vendor?'\n업체: '+p.vendor:''}${p.spec?'\n규격: '+p.spec+(p.shape?' ('+p.shape+')':''):''}\n소요수 ${p.qty}${p.defect?' · 불량 '+p.defect:''}${p._real?'\n형상: 도면 윗면 '+p.geo.w+'×'+p.geo.h+(p.geo.t?' 두께 '+p.geo.t:'')+' · 구멍 '+((p.geo.c||[]).length+(p.geo.p||[]).length)+'개':''}\n— 한 번 누르면 도면·형상 확대 · 두 번 누르면 발주 화면`;
   if(tip._p!==p){tip._p=p;tip.textContent=tx;if(p._png){const im=new Image();im.src=p._png;tip.appendChild(im)}else if(p.pdf){const w=document.createElement('div');w.style.color='#7c8993';w.textContent=p._pdfErr?'(도면을 불러오지 못했습니다)':'(도면 불러오는 중…)';tip.appendChild(w)}}
   tip.style.display='block';tip.style.left=Math.min(window.innerWidth-tip.offsetWidth-8,e.clientX+14)+'px';tip.style.top=Math.min(window.innerHeight-tip.offsetHeight-8,e.clientY+14)+'px'});
  cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
- cv.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const m=hit(e);if(m){try{host.stage3dPick(m.userData.job,m.userData.part,m.userData.proc)}catch(err){}}});
+ /* 한 번 누름 = 도면·형상 확대(같은 부품을 다시 누르거나 확대 창을 누르면 닫힘) · 두 번 누름 = 발주 화면의 그 부품으로 */
+ const zoom=document.getElementById('zoom');let zp=null,ct=0,cp=null;
+ const E=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ function shapeSvg(g){const W=g.w||1,H=g.h||1,sw=Math.max(W,H)/380,Y=y=>(H-y).toFixed(2);let d='';
+  if(g.oc)d+=`M${g.oc[0]-g.oc[2]},${Y(g.oc[1])}a${g.oc[2]},${g.oc[2]} 0 1,0 ${2*g.oc[2]},0a${g.oc[2]},${g.oc[2]} 0 1,0 ${-2*g.oc[2]},0Z`;
+  else d+='M'+g.o.map(q=>q[0]+','+Y(q[1])).join('L')+'Z';
+  (g.p||[]).forEach(r=>{d+='M'+r.map(q=>q[0]+','+Y(q[1])).join('L')+'Z'});
+  (g.c||[]).forEach(c=>{d+=`M${c[0]-c[2]},${Y(c[1])}a${c[2]},${c[2]} 0 1,0 ${2*c[2]},0a${c[2]},${c[2]} 0 1,0 ${-2*c[2]},0Z`});
+  const m=Math.max(W,H)*.03;return `<svg viewBox="${-m} ${-m} ${W+2*m} ${H+2*m}" width="${Math.round(760*Math.min(1,W/H))}" height="${Math.round(760*Math.min(1,H/W))}"><path d="${d}" fill="#c9d6e2" fill-rule="evenodd" stroke="#1f4e79" stroke-width="${sw}" stroke-linejoin="round"/></svg>`}
+ function zoomShow(p){zp=p;const g=p._real?p.geo:null;
+  zoom.innerHTML=`<div class="zh">[${E(p.job)}] ${E(p.part)} ${E(p.name||'')}<small>${E(p.where)}${p.spec?' · '+E(p.spec):''}${g?' · 도면 형상 '+g.w+'×'+g.h+(g.t?'×'+g.t:'')+' 구멍 '+((g.c||[]).length+(g.p||[]).length)+'개':''}</small><small>다시 누르면 닫힘 · 두 번 누르면 발주 화면</small></div>`+
+   (g?shapeSvg(g):'')+(p._png?`<img src="${p._png}" alt="도면"${g?' style="margin-top:8px;max-height:40vh"':''}>`:'')+
+   (!g&&!p._png?`<div class="zn">${p.pdf?(p._pdfErr?'도면을 불러오지 못했습니다.':'도면을 불러오는 중입니다 — 잠시 뒤 다시 눌러 보세요.'):'등록된 도면·형상이 없습니다.'}</div>`:'');
+  zoom.style.display='block';tip.style.display='none'}
+ function zoomHide(){zp=null;zoom.style.display='none'}
+ function go(p){clearTimeout(ct);cp=null;zoomHide();try{host.stage3dPick(p.job,p.part,p.proc)}catch(err){}}
+ function tap(p){if(cp===p){go(p);return}   /* 0.3초 안에 같은 부품을 또 누름 = 두 번 누름 */
+  cp=p;clearTimeout(ct);ct=setTimeout(()=>{cp=null;if(zp===p)zoomHide();else zoomShow(p)},300)}
+ cv.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const m=hit(e);if(m)tap(m.userData);else if(zp)zoomHide()});
+ zoom.addEventListener('click',()=>{if(zp)tap(zp)});
+ window.addEventListener('keydown',e=>{if(e.key==='Escape')zoomHide()});
+ if(host.STAGE_VIEW)document.getElementById('x').style.display='none';
  /* 도면 PDF 가 있는 부품 — 첫 장을 그림으로 바꿔 블록 윗면에 붙이고, 마우스를 올리면 크게 보여 준다 (차례로 하나씩) */
  (async()=>{const list=D.parts.filter(p=>p.pdf);if(!list.length||!host.MESDB||!host.MESDB.signedUrl)return;
   const st=document.createElement('span');st.id='pdfSt';st.style.cssText='background:rgba(255,255,255,.92);border:1px solid #c5d0d8;border-radius:6px;padding:5px 10px;color:#56646f';document.getElementById('bar').insertBefore(st,document.getElementById('x'));
@@ -155,7 +182,7 @@ function start(){
       p._top.map=t;p._top.color.set('#ffffff');p._top.metalness=0;p._top.roughness=.9;p._top.needsUpdate=true;p._crop=true})}
    }catch(e){p._pdfErr=true;ng++}}
   st.textContent=`도면 그림 ${ok}개`+(ng?` · 못 불러옴 ${ng}개`:'');window.STAGE.pdf={ok,ng,crop:[...cropCache.values()].filter(x=>!x.whole).length,samples:[...cropCache.values()].slice(0,12).map(x=>x.url)}})();
- window.STAGE={real:D.parts.filter(p=>p._real).length,parts:pick.length,lanes:n,jobs:jobs.length,pickAt:i=>{const p=pick[i].userData;host.stage3dPick(p.job,p.part,p.proc)}};
+ window.STAGE={real:D.parts.filter(p=>p._real).length,parts:pick.length,lanes:n,jobs:jobs.length,pickAt:i=>{const p=pick[i].userData;host.stage3dPick(p.job,p.part,p.proc)},tapAt:i=>tap(pick[i].userData),zoomOf:()=>zp&&zp.part};
  R.setAnimationLoop(()=>{ctl.update();R.render(scene,cam)});
 }
 </script></body></html>
