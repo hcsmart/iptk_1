@@ -175,17 +175,17 @@ h1{font-size:13px;margin:0 0 2px;letter-spacing:2px}
 @media screen{
  .top .strip .qr:has(.qrwarn) svg{width:94px;height:94px}
  .wrap{gap:8px;padding:8px}
- .side{flex:0 0 330px;width:330px;min-width:0;padding:7px 8px;box-sizing:border-box;max-height:calc(100vh - 16px);overflow:auto;top:8px}
- body[data-cols="1"] .side{flex-basis:230px;width:230px}
- body[data-cols="3"] .side{flex-basis:450px;width:450px}
+ .side{flex:0 0 268px;width:268px;min-width:0;padding:6px 6px;box-sizing:border-box;max-height:calc(100vh - 16px);overflow:auto;top:8px}
+ body[data-cols="1"] .side{flex-basis:188px;width:188px}
+ body[data-cols="3"] .side{flex-basis:384px;width:384px}
  .side h3{font-size:12px;margin:0 0 4px;gap:5px}
  .side details.hint{margin-bottom:5px}.side details.hint summary{cursor:pointer;color:#5d6b77;font-size:10.5px}
  #btns{gap:3px;grid-template-columns:repeat(2,minmax(0,1fr))}
- .pbtn{padding:2px 5px;font-size:11.5px;gap:4px;min-height:23px}
- .pbtn .n{min-width:15px;height:15px;line-height:15px;font-size:10px;border-radius:8px}
- .pbtn .v{font-size:10px}.pbtn .p,.pbtn .h{font-size:9.5px;padding:0 3px}
- .pbtn .h input{width:11px;height:11px;margin-right:2px}
- .tools{gap:3px;margin-top:6px}.tools button{height:23px;padding:0 6px;font-size:11px}
+ .pbtn{padding:2px 3px;font-size:11px;gap:3px;min-height:22px}   /* v461: 칸을 더 좁게 */
+ .pbtn .n{min-width:14px;height:14px;line-height:14px;font-size:9.5px;border-radius:7px}
+ .pbtn .v{font-size:10px}.pbtn .p,.pbtn .h{font-size:9px;padding:0 2px;letter-spacing:-.5px}
+ .pbtn .h input{width:10px;height:10px;margin-right:1px}
+ .tools{gap:3px;margin-top:6px}.tools button{height:22px;padding:0 5px;font-size:10.5px}
 }
 @media screen and (max-width:1100px){.side{flex:1 1 100%!important;width:auto!important;max-height:none}#btns{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media print{.top .strip .qr svg{width:104px;height:104px}}
@@ -212,7 +212,7 @@ h1{font-size:13px;margin:0 0 2px;letter-spacing:2px}
    function fit(){const w=sh.offsetWidth||1047,h=sh.offsetHeight||718;   /* 종이의 원래 크기(px) — offsetWidth 는 zoom 과 무관한 원래 값 */
     /* v460: 오른쪽 칸을 뺀 나머지 폭을 도면이 다 쓰되, 한 화면에 다 보이게 높이에도 맞춘다 (예전 크기(창 폭의 절반)보다 작아지지는 않음) */
     const sd=document.querySelector('.side'),W=window.innerWidth,old=Math.min(1,(W*.5-20)/w);
-    const zw=W<=1100?(W-20)/w:(W-(sd?sd.offsetWidth:330)-28)/w,zh=(window.innerHeight-18)/h;
+    const zw=W<=1100?(W-20)/w:(W-(sd?sd.offsetWidth:268)-28)/w,zh=(window.innerHeight-18)/h;
     const z=Math.max(.3,Math.min(1.8,Math.max(old,Math.min(zw,zh))));document.documentElement.style.setProperty('--sheet-zoom',z.toFixed(3))}
    try{new ResizeObserver(fit).observe(document.querySelector('.side'));new ResizeObserver(fit).observe(sh)}catch(e){}
    fit();window.addEventListener('resize',fit);window.addEventListener('load',fit)})();</script>
