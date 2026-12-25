@@ -561,6 +561,8 @@ try{MESORDCTX.init({category:'원재료',useWeight:false,bySize:true,priceKey:b=
 <script>/* v196: 금형원가내역 더블클릭으로 들어왔을 때 — 제번 고르고 자재표에서 부품 행 표시 */
 MES.go=async function(p){p=p||{};const job=String(p.job||'');if(!job)return;
  if(!await MESGO.wait(()=>JOBS.length))return msg('제번 목록을 불러오지 못했습니다.');
+ /* v458: 이 화면을 연 뒤에 등록된 제번이면 목록을 다시 불러온다 */
+ if(!JOBS.some(r=>r.job===job)){try{MESDB.dropCache&&MESDB.dropCache('job_pool');await loadJobs()}catch(e){}}
  {const b=document.getElementById('baseQ');if(b)b.value=''}
  jobQ.value=job;modelQ.value='';applyFilter();
  const i=jobView.findIndex(x=>x.job===job);if(i<0)return msg(job+' 제번이 목록에 없습니다.');

@@ -461,7 +461,7 @@ function fillDetail(r){
   +`<span class="dchip mut num">진척 ${n0(r.progress_pct)}%</span>`;
  document.getElementById('dNext').innerHTML=r.next_owner?
   `<span class="own ${esc(r.next_owner)}">${esc(r.next_owner)}</span><span class="tx">${esc(r.next_step||'')}</span>`
-  +(r.next_screen?`<button class="go" onclick="goScreen('${esc(r.next_screen)}')">↗ ${esc(r.next_screen)}</button>`:'')
+  +(r.next_screen?`<button class="go" onclick="goScreen('${esc(r.next_screen)}','${esc(r.job_no)}')">↗ ${esc(r.next_screen)}</button>`:'')
   :'<span class="own" style="background:#2f7d4f">완료</span><span class="tx">전 공정이 완료되었습니다.</span>';
  document.getElementById('dCost').innerHTML=
   `<div class="cbox"><small>수주가</small><b class="num">${won(r.order_price)}</b></div>
@@ -494,7 +494,10 @@ function tlSub(r,k){
  if(k==='delivery')return seg([`예정 ${d10(r.delivery_planned_date)}`,`완료 ${d10(r.delivery_completed_date)}`]);
  return '';
 }
-function goScreen(name){
+function goScreen(name,job){
+ /* v458: 제번을 함께 넘겨 그 화면이 바로 그 제번을 찾아가게 한다 (제번을 받는 화면만) */
+ const GOJOB=['설계실적등록','조립실적등록','검사실적등록','원재료 발주','구매품 발주','사내외가공 발주','PartList 등록(원재료)','PartList 등록(구매품)'];
+ try{if(job&&GOJOB.includes(name)&&window.parent&&window.parent.MES_GO){window.parent.MES_GO(name,{job:String(job)});return}}catch(e){}
  try{if(window.parent&&window.parent.openByName){window.parent.openByName(name);return}}catch(e){}
  alert(name+' 화면을 좌측 메뉴에서 열어주세요.');
 }

@@ -297,7 +297,7 @@ function nextHtml(r,small){
 function btnHtml(r){
  /* v234: 카드는 관리제번 단위 — 삭제도 관리제번(A~F 공정 전체) 단위로. 종전엔 대표 공정 제번 하나만 지워 나머지 공정이 남았다 */
  const base=jsplit(r.job_no).base;
- return `${r.next_screen?`<button class="btn go" onclick="event.stopPropagation();goScreen('${esc(r.next_screen)}')">↗ ${esc(r.next_screen)}</button>`:''}
+ return `${r.next_screen?`<button class="btn go" onclick="event.stopPropagation();goScreen('${esc(r.next_screen)}','${esc(r.job_no)}')">↗ ${esc(r.next_screen)}</button>`:''}
     ${canReset()?`<button class="btn del" onclick="event.stopPropagation();resetJob('${esc(base)}')" title="관리제번 ${esc(base)} 의 모든 공정 제번과 이력을 지웁니다">✕ 진행삭제</button>`:''}`;
 }
 function render(){
@@ -441,7 +441,10 @@ async function resetJob(base){
   }
  }catch(e){msg('진행삭제 실패: '+String(e.message||e).slice(0,140))}
 }
-function goScreen(name){
+function goScreen(name,job){
+ /* v458: 제번을 함께 넘겨 그 화면이 바로 그 제번을 찾아가게 한다 (제번을 받는 화면만) */
+ const GOJOB=['설계실적등록','조립실적등록','검사실적등록','원재료 발주','구매품 발주','사내외가공 발주','PartList 등록(원재료)','PartList 등록(구매품)'];
+ try{if(job&&GOJOB.includes(name)&&window.parent&&window.parent.MES_GO){window.parent.MES_GO(name,{job:String(job)});return}}catch(e){}
  try{if(window.parent&&window.parent.openByName){window.parent.openByName(name);return}}catch(e){}
  msg(`${name} 화면을 좌측 메뉴에서 열어주세요.`);
 }
