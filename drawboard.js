@@ -306,7 +306,7 @@
   const x=document.createElement('button');x.id='odX';x.type='button';x.textContent='✕ 발주 창 닫기';x.setAttribute('data-noprint','1');
   x.style.cssText='position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:9001;display:none;height:26px;padding:0 10px;border:1px solid #a8231b;background:#d93025;color:#fff;font:inherit;font-weight:700;border-radius:3px;cursor:pointer';
   x.onclick=()=>{try{ODF.contentWindow.ctxClose()}catch(e){}window.MES_BOARD_ORDER_CLOSED()};document.body.appendChild(x);
-  ODF.src='outsourcing_order_input.html?embed=board&v=463';document.body.appendChild(ODF);return ODF}
+  ODF.src='outsourcing_order_input.html?embed=board&v=468';document.body.appendChild(ODF);return ODF}
  const odSig=x=>JSON.stringify((x||[]).map(y=>[y.code,y.vendor||'',y.state||'',!!y.inhouse]));
  const odKey=()=>({job:o.job||'',part:o.part||'',jo:o.jo==null?null:o.jo,cyc:Number(o.cyc)||1});
  const odShow=on=>{if(ODF)ODF.style.display=on?'block':'none';const x=$('odX');if(x)x.style.display=on?'':'none'};
