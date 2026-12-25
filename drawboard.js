@@ -111,9 +111,9 @@
  function qrBox(){const box=el('div','qr');
   try{if(window.qrcode){const q=qrcode(0,'M');q.addData(qrUrl());q.make();box.innerHTML=q.createSvgTag({cellSize:2,margin:0,scalable:true})}}catch(e){}
   if(!box.firstChild)box.appendChild(el('div','none','QR'));
-  const cap=el('div','cap');cap.appendChild(el('b',null,'QR 스캔 → 작업완료'));cap.appendChild(el('span',null,qrKey()));box.appendChild(cap);
+  box.title='QR 스캔 → 작업완료 · '+qrKey();   /* v460: QR 밑 설명 글자를 없애고 QR 을 크게 (설명은 마우스를 올리면 보임) */
   /* v260: 가공계획 미저장 부품은 QR 화면에 발주된 공정만 나온다 → 알림 (인쇄에는 안 나옴) */
-  if(!o.saved){const w=el('div','qrwarn','⚠ 가공계획 미저장 — [가공계획 적용] 후 QR 이 전체 공정을 보여줍니다');w.style.cssText='font-size:9px;color:#b45309;line-height:1.3;margin-top:2px';w.setAttribute('data-noprint','1');box.appendChild(w)}
+  if(!o.saved){const w=el('div','qrwarn','⚠ 가공계획 미저장');w.title='가공계획 미저장 — [가공계획 적용] 후 QR 이 전체 공정을 보여줍니다';w.style.cssText='font-size:9px;color:#b45309;line-height:1.2;white-space:nowrap';w.setAttribute('data-noprint','1');box.appendChild(w)}
   box.title='협력업체·사내 작업자가 휴대폰으로 읽으면(로그인 없음) 이 부품의 공정 목록이 열려 작업완료를 할 수 있습니다 — 외주: 입고 처리 · 사내: 가공 실적\n'+qrUrl();return box}
  /* v397: 예비단가 — 공정코드별 단가(o.pre). 저장은 이 창을 연 사내외가공 발주 화면이 DB(part_pre_prices)에 한다 */
  const won=v=>(Number(v)||0).toLocaleString('ko-KR');
