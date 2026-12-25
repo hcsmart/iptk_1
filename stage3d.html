@@ -10,7 +10,8 @@ html,body{height:100%;margin:0;overflow:hidden;background:#eef2f5;font-family:"M
 .btn{height:28px;padding:0 10px;border:1px solid #9ba8b4;background:linear-gradient(#fff,#dfe6eb);cursor:pointer;border-radius:4px;font:inherit}
 #x{margin-left:auto;font-weight:700}
 #help{position:absolute;left:10px;bottom:8px;background:rgba(255,255,255,.9);border:1px solid #c5d0d8;border-radius:6px;padding:4px 9px;color:#56646f}
-#tip{position:fixed;z-index:9;pointer-events:none;display:none;background:#fff;border:1px solid #b9c4cd;border-radius:5px;box-shadow:0 3px 10px rgba(0,0,0,.16);padding:6px 9px;white-space:pre-line;line-height:1.5;max-width:300px}
+#tip img{display:block;max-width:340px;max-height:250px;margin-top:6px;border:1px solid #c5d0d8;background:#fff}
+#tip{position:fixed;z-index:9;pointer-events:none;display:none;background:#fff;border:1px solid #b9c4cd;border-radius:5px;box-shadow:0 3px 10px rgba(0,0,0,.16);padding:6px 9px;white-space:pre-line;line-height:1.5;max-width:360px}
 #err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;color:#8a4f08;font-size:14px;padding:20px}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three/three.module.min.js"}}</script>
@@ -72,7 +73,7 @@ function start(){
     if(!p.round){const top=new THREE.MeshStandardMaterial({color:p.img?'#ffffff':color,roughness:.6,metalness:p.img?0:.25});
      if(p.img)loader.load(p.img,t=>{t.colorSpace=THREE.SRGBColorSpace;top.map=t;top.needsUpdate=true},undefined,()=>{top.color.set(color)});
      else if(!p.dim){top.map=textTex([{t:p.part,s:34,y:36,b:1,c:'#fff'},{t:p.name||'',s:22,y:88,c:'#fff'}],{w:256,h:128,bg:color});top.color.set('#ffffff')}
-     mats=[side,side,top,side,side,side]}
+     mats=[side,side,top,side,side,side];p._top=top}
     const m=new THREE.Mesh(geo,mats);m.position.set(px,h/2+.005,pz);m.userData=p;scene.add(m);pick.push(m);
     if(p.defect){const e=new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:'#dc3c3d'}));e.scale.setScalar(1.04);m.add(e)}
     const lb=new THREE.Sprite(new THREE.SpriteMaterial({map:textTex([{t:p.part,s:30,y:32,b:1}],{w:200,h:64,bg:'rgba(255,255,255,.92)',line:p.defect?'#dc3c3d':'#9ba8b4',r:10}),transparent:true,depthTest:false}));
@@ -90,11 +91,29 @@ function start(){
  const hit=e=>{mv.set(e.clientX/window.innerWidth*2-1,-(e.clientY/window.innerHeight)*2+1);ray.setFromCamera(mv,cam);const a=ray.intersectObjects(pick,false);return a.length?a[0].object:null};
  const glow=(m,on)=>{(Array.isArray(m.material)?m.material:[m.material]).forEach(x=>{if(x.emissive)x.emissive.set(on?'#33414d':'#000000')})};
  cv.addEventListener('pointermove',e=>{const m=hit(e);if(m!==hot){if(hot)glow(hot,false);hot=m;if(m)glow(m,true)}
-  cv.style.cursor=m?'pointer':'grab';if(!m){tip.style.display='none';return}const p=m.userData;
-  tip.textContent=`[${p.job}] ${p.part}  ${p.name||''}\n${p.where}\n상태: ${p.stateText}${p.vendor?'\n업체: '+p.vendor:''}${p.spec?'\n규격: '+p.spec+(p.shape?' ('+p.shape+')':''):''}\n소요수 ${p.qty}${p.defect?' · 불량 '+p.defect:''}\n— 누르면 발주 화면의 이 부품으로`;
+  cv.style.cursor=m?'pointer':'grab';if(!m){tip.style.display='none';tip._p=null;return}const p=m.userData;
+  const tx=`[${p.job}] ${p.part}  ${p.name||''}\n${p.where}\n상태: ${p.stateText}${p.vendor?'\n업체: '+p.vendor:''}${p.spec?'\n규격: '+p.spec+(p.shape?' ('+p.shape+')':''):''}\n소요수 ${p.qty}${p.defect?' · 불량 '+p.defect:''}\n— 누르면 발주 화면의 이 부품으로`;
+  if(tip._p!==p){tip._p=p;tip.textContent=tx;if(p._png){const im=new Image();im.src=p._png;tip.appendChild(im)}else if(p.pdf){const w=document.createElement('div');w.style.color='#7c8993';w.textContent=p._pdfErr?'(도면을 불러오지 못했습니다)':'(도면 불러오는 중…)';tip.appendChild(w)}}
   tip.style.display='block';tip.style.left=Math.min(window.innerWidth-tip.offsetWidth-8,e.clientX+14)+'px';tip.style.top=Math.min(window.innerHeight-tip.offsetHeight-8,e.clientY+14)+'px'});
  cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
  cv.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const m=hit(e);if(m){try{host.stage3dPick(m.userData.job,m.userData.part,m.userData.proc)}catch(err){}}});
+ /* 도면 PDF 가 있는 부품 — 첫 장을 그림으로 바꿔 블록 윗면에 붙이고, 마우스를 올리면 크게 보여 준다 (차례로 하나씩) */
+ (async()=>{const list=D.parts.filter(p=>p.pdf);if(!list.length||!host.MESDB||!host.MESDB.signedUrl)return;
+  const st=document.createElement('span');st.id='pdfSt';st.style.cssText='background:rgba(255,255,255,.92);border:1px solid #c5d0d8;border-radius:6px;padding:5px 10px;color:#56646f';document.getElementById('bar').insertBefore(st,document.getElementById('x'));
+  try{await new Promise((ok,ng)=>{const t=document.createElement('script');t.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';t.onload=ok;t.onerror=ng;document.head.appendChild(t)});window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}
+  catch(e){st.textContent='도면 모듈을 불러오지 못했습니다';return}
+  const cache=new Map();let ok=0,ng=0;
+  for(const p of list){st.textContent=`도면 그림 ${ok+ng+1}/${list.length}`;
+   try{let png=cache.get(p.pdf);
+    if(!png){const url=await host.MESDB.signedUrl(p.pdf,600),doc=await window.pdfjsLib.getDocument({url}).promise,pg=await doc.getPage(1);
+     const v1=pg.getViewport({scale:1}),vp=pg.getViewport({scale:Math.min(3,900/Math.max(v1.width,v1.height))});
+     const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+     await pg.render({canvasContext:x,viewport:vp}).promise;try{doc.destroy()}catch(e){}
+     png=c.toDataURL('image/png');cache.set(p.pdf,png)}
+    p._png=png;ok++;
+    if(p._top&&!p.img){loader.load(png,t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;p._top.map=t;p._top.color.set('#ffffff');p._top.metalness=0;p._top.needsUpdate=true})}
+   }catch(e){p._pdfErr=true;ng++}}
+  st.textContent=`도면 그림 ${ok}개`+(ng?` · 못 불러옴 ${ng}개`:'');window.STAGE.pdf={ok,ng}})();
  window.STAGE={parts:pick.length,lanes:n,jobs:jobs.length,pickAt:i=>{const p=pick[i].userData;host.stage3dPick(p.job,p.part,p.proc)}};
  R.setAnimationLoop(()=>{ctl.update();R.render(scene,cam)});
 }
