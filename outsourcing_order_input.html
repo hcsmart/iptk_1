@@ -1310,6 +1310,8 @@ function ctxAddReq(){
  msg(`${add[0].part} 공정${add.map(x=>x.sn).join('·')} → ${add[0].vendor} 요청 리스트에 추가 (${_won(tot)}원).`+
   (dup.length?` (이미 있는 ${dup.length}건 제외)`:'')+' [저장]으로 발주하세요.');
 }
+/* v467: 발주 한 줄(order_lines) — 공정 발주 창과 일괄발주가 같이 쓴다 */
+const ordLine=row=>({category:'외주가공',status:'발주',vendor_name:row.vendor,job_no:row.job,item_name:row.item||null,process_code:row.proc,process_name:row.procName,part_no:row.part,part_name:row.partName,machining_process_code:row.mp,machining_process_name:row.mpName||null,step_no:Number(row.sn)||null,order_qty:row.qty,unit_price:row.price||null,quote_price:row.amount||null,order_date:row.odate||null,required_date:row.rdate||null,owner_name:row.writer||null,remark:withCycleRemark(row.remark,''),cycle_no:Number(row.cyc)||cycNo(row.part),cycle_reason:(Number(row.cyc)||cycNo(row.part))===cycNo(row.part)?cycReason(row.part):null});
 async function ctxOrderNow(){
  const rows=ctxRows();
  if(!rows.length)return msg('발주할 공정이 없습니다.');
@@ -1324,7 +1326,7 @@ async function ctxOrderNow(){
   /* 묶음 발주는 rows 를 통째로 넘긴다 — dupCheck 가 이번 묶음 안의 직전 공정을 인정한다 */
   const bad=await dupCheck('외주가공',rows[0].job,rows);
   if(bad.length){msg('발주할 수 없습니다: '+[...new Set(bad)].join(', '));if(b){b.disabled=false;b.textContent=b0}return}
-  await MESDB.newLines(rows.map(row=>({category:'외주가공',status:'발주',vendor_name:row.vendor,job_no:row.job,item_name:row.item||null,process_code:row.proc,process_name:row.procName,part_no:row.part,part_name:row.partName,machining_process_code:row.mp,machining_process_name:row.mpName||null,step_no:Number(row.sn)||null,order_qty:row.qty,unit_price:row.price||null,quote_price:row.amount||null,order_date:row.odate||null,required_date:row.rdate||null,owner_name:row.writer||null,remark:withCycleRemark(row.remark,''),cycle_no:Number(row.cyc)||cycNo(row.part),cycle_reason:(Number(row.cyc)||cycNo(row.part))===cycNo(row.part)?cycReason(row.part):null})));
+  await MESDB.newLines(rows.map(ordLine));
   const tot=rows.reduce((a,x)=>a+(Number(x.amount)||0),0),f=rows[0],l=rows[rows.length-1];
   await ctxAfter(f.job, f.newCycle
    ? `${f.part} 신규발주 시작 — 기존 가공 이력은 이전 차수로 유지하고, 공정${f.sn} ${f.mpName}부터 새 차수로 발주했습니다. (${f.vendor}, ${_won(tot)}원)`
@@ -1338,6 +1340,61 @@ async function ctxOrderNow(){
    setTimeout(()=>MESMAIL.order({category:'외주가공',vendor:f.vendor,job:f.job,item:f.item||'',by:OWNER,
     lines:rows.map(x=>({part:x.part,name:x.partName,proc:`공정${x.sn} ${x.mpName||x.mp||''}`,qty:x.qty,price:x.price,amt:x.amount,rdate:x.rdate||'',image_url:im[x.part]||''}))}),350)}catch(e){}}
  }catch(e){msg('발주 실패: '+String(e.message||e).slice(0,120));if(b){b.disabled=false;b.textContent=b0}}
+}
+
+/* ── v467: 일괄발주 — 한 부품의 아직 발주 안 한 외주 공정을 공정마다 발주처를 정해 한 번에 발주한다 (그림보드 [일괄발주]) ── */
+function batchOpen(ri,ev){
+ const r=ROUTES[ri];if(!r)return false;const j=jobView[jobIdx]||{};
+ if(r.old){msg(`${r.part} ${rowCyc(r)}차는 이전 차수입니다 — 새 발주는 현재 차수 줄에서 하세요.`);return false}
+ if(window.MESCYCLE&&MESCYCLE.isEnded(r.part,rowCyc(r))){msg(`${r.part} ${rowCyc(r)}차는 종료된 차수입니다 — 다시 하려면 [신규진행]으로 새 차수를 시작하세요.`);return false}
+ const ks=[];(r.steps||[]).forEach((s,k)=>{if(stepCode(s)&&!isHouse(r,k)&&stepState(r,k)==='')ks.push(k)});
+ if(!ks.length){msg(`${r.part} — 발주할 외주 공정이 없습니다 (모두 발주됐거나 사내가공입니다).`);return false}
+ CTX={ri,i:ks[0],r,c:stepCode(r.steps[ks[0]]),o:{},st:'',job:j,batch:ks};
+ const pre=preMap(j.job||'',r.part),qty=Number(r.qty)||1;
+ const today=T0(),rd=reqDate.value||new Date(Date.now()+12*864e5).toLocaleDateString('sv-SE');
+ const head=`<div class="sub"><b>${_esc(j.job||'')}</b> · ${_esc(r.part)} ${_esc(r.name||'')} · 발주 안 한 외주 공정 <b>${ks.length}</b>개</div>`;
+ const rows=ks.map(k=>{const c=stepCode(r.steps[k]),dv=planV(r,k),p=Number(pre[String(c).trim().toUpperCase()])||0;
+  const vo=(dv&&!VENDORS.includes(dv)?[dv,...VENDORS]:VENDORS).map(v=>`<option value="${_esc(v)}"${v===dv?' selected':''}>${_esc(v)}</option>`).join('');
+  return `<tr><td class="c"><input type="checkbox" id="bxC${k}" checked onchange="batchAmt()"></td><td>공정${k+1} ${_esc(procName(c))}</td>
+   <td><select id="bxV${k}" style="width:100%;height:24px" onchange="batchAmt()"><option value="">(발주처 선택)</option>${vo}</select></td>
+   <td><input id="bxQ${k}" class="r" style="width:100%;height:24px;text-align:right;box-sizing:border-box" value="${qty}" inputmode="numeric" onchange="batchAmt()"></td>
+   <td><input id="bxP${k}" style="width:100%;height:24px;text-align:right;box-sizing:border-box" value="${p?_won(p):''}" placeholder="단가" inputmode="numeric" onchange="batchAmt()"></td>
+   <td class="r" id="bxA${k}">0</td></tr>`}).join('');
+ ctxOpen(ev,`${r.part} — 일괄발주 (${ks.length}개 공정)`,'',head+`
+  <div class="info" style="grid-template-columns:76px 150px 76px 150px;align-items:center;margin-top:6px">
+   <b>발주일</b><input id="bxOdate" type="date" value="${today}"><b>입고요구일</b><input id="bxRdate" type="date" value="${rd}">
+   <b>비고</b><input id="bxRemark" style="grid-column:2/5" placeholder="(선택) 모든 공정에 같이 적힙니다"></div>
+  <table class="hist" style="margin-top:8px"><thead><tr><th style="width:34px">발주</th><th>공정</th><th style="width:190px">발주처</th><th style="width:56px">수량</th><th style="width:92px">단가</th><th style="width:92px">금액</th></tr></thead>
+   <tbody>${rows}</tbody><tfoot><tr><th colspan="5" style="text-align:right">발주 합계</th><th style="text-align:right" id="bxTot">0</th></tr></tfoot></table>
+  <div class="note" style="margin-top:6px">공정마다 <b>발주처</b>를 고르고 <b>[일괄발주 처리]</b>를 누르면 체크한 공정이 한 번에 발주됩니다. 발주처는 가공계획에 정해 둔 업체, 단가는 예비단가가 미리 들어갑니다. 앞 공정을 빼고 뒤 공정만 발주할 수는 없습니다(순서대로). 발주서·메일은 발주 뒤 각 공정 칸에서 여세요.</div>`,
+  `<button class="btn go k-order" id="bxGo" onclick="batchNow()">▶ 일괄발주 처리</button><button class="btn" onclick="ctxClose()">닫기</button>`);
+ batchAmt();return true;
+}
+function batchAmt(){if(!CTX||!CTX.batch)return;let tot=0;CTX.batch.forEach(k=>{const on=(document.getElementById('bxC'+k)||{}).checked;
+  const a=Math.max(1,Math.round(_n(_v('bxQ'+k))))*_n(_v('bxP'+k));const el=document.getElementById('bxA'+k);if(el)el.textContent=on?_won(a):'-';if(on)tot+=a});
+ const t=document.getElementById('bxTot');if(t)t.textContent=_won(tot)}
+function batchRows(){
+ const {r,job,batch}=CTX;const n=(r.steps||[]).map(stepCode).filter(Boolean).length;
+ const od=_v('bxOdate')||T0(),rd=_v('bxRdate')||'',rm=_v('bxRemark')||'';
+ return batch.filter(k=>(document.getElementById('bxC'+k)||{}).checked).map((k,q)=>{const c=stepCode(r.steps[k]);
+  const qty=Math.max(1,Math.round(_n(_v('bxQ'+k)))),price=_n(_v('bxP'+k));
+  return {no:q+1,vendor:_v('bxV'+k),job:job.job,item:job.item,proc:(r.jo||job.proc||'1'),procName:joName(r.jo||job.proc||'1',job.setQty||1),
+   part:r.part,partName:r.name,sn:k+1,snOf:n,mp:c,mpName:procName(c),qty,odate:od,rdate:rd,remark:rm,writer:OWNER,price,amount:price*qty,cycleId:'',cyc:rowCyc(r),newCycle:false}});
+}
+async function batchNow(){
+ if(!CTX||!CTX.batch)return;const rows=batchRows();
+ if(!rows.length)return msg('발주할 공정을 체크하세요.');
+ const nov=rows.filter(x=>!x.vendor);if(nov.length)return msg('발주처를 고르지 않은 공정이 있습니다: '+nov.map(x=>'공정'+x.sn+' '+x.mpName).join(', '));
+ if(!_online())return msg('DB 미연결 상태에서는 발주할 수 없습니다.');
+ const tot=rows.reduce((a,x)=>a+(Number(x.amount)||0),0);
+ if(!confirm(`${rows[0].part} — ${rows.length}개 공정을 일괄 발주합니다.\n\n${rows.map(x=>'공정'+x.sn+' '+x.mpName+' → '+x.vendor+' ('+x.qty+'개 · '+_won(x.amount)+'원)').join('\n')}\n\n합계 ${_won(tot)}원 · 발주일 ${rows[0].odate} · 입고요구 ${rows[0].rdate||'-'}\n\n[확인] 발주 등록   [취소] 그만두기`))return;
+ const b=document.getElementById('bxGo'),b0=b?b.textContent:'';if(b){b.disabled=true;b.textContent='등록 중…'}
+ try{
+  const bad=await dupCheck('외주가공',rows[0].job,rows);
+  if(bad.length){msg('발주할 수 없습니다: '+[...new Set(bad)].join(', '));if(b){b.disabled=false;b.textContent=b0}return}
+  await MESDB.newLines(rows.map(ordLine));
+  await ctxAfter(rows[0].job,`${rows[0].part} 일괄발주 ${rows.length}건 — ${rows.map(x=>'공정'+x.sn+' '+x.mpName+' → '+x.vendor).join(', ')} (합계 ${_won(tot)}원, 입고요구 ${rows[0].rdate||'-'}). 공정 리스트에 출고 표시.`);
+ }catch(e){msg('일괄발주 실패: '+String(e.message||e).slice(0,120));if(b){b.disabled=false;b.textContent=b0}}
 }
 
 /* ── 요청 리스트에 있는 공정 ── */
@@ -2152,7 +2209,7 @@ window.MESLOOK_RELOAD_VENDORS=async()=>{MESLOOK.invalidate('vendor_outsourcing')
  if(typeof renderRoutes==='function')renderRoutes();};
 </script>
 <script src="mes_price.js?v=162"></script>
-<script src="mes_mail.js?v=175"></script><script src="mes_drawboard.js?v=466"></script><script src="mes_cycle.js?v=427"></script>
+<script src="mes_mail.js?v=175"></script><script src="mes_drawboard.js?v=467"></script><script src="mes_cycle.js?v=427"></script>
 <script>
 /* v227: 차수 관리 — 체크한 부품(없으면 전체)의 차수 취소·종료 */
 async function cycManage(){if(ALL){const ck=[...document.querySelectorAll('#routeBody input[data-i]:checked')].map(c=>ROUTES[Number(c.dataset.i)]).filter(Boolean);
@@ -2234,6 +2291,17 @@ if(document.documentElement.classList.contains('embed')){(function(){
   if(ok)await new Promise(r=>setTimeout(r,300));return !!ok}
  window.BOARD_EMBED={
   data(d){if((jobView[jobIdx]||{}).job!==d.job)return null;const ri=find(d);return ri<0?null:boardData(ri)},
+  /* v467: 그림보드 [일괄발주] */
+  async batch(d){
+   if(!await ready(d))return {opened:false,note:'이 부품의 가공공정을 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.'};
+   const ri=find(d),r=ROUTES[ri];
+   if(!(r.steps||[]).map(stepCode).filter(Boolean).length)return {opened:false,note:'가공계획이 없습니다 — [▣ 가공계획 적용]을 먼저 누른 뒤 다시 눌러 주세요.'};
+   try{ctxClose()}catch(e){}WAS=false;msg('');
+   batchOpen(ri,{preventDefault(){},stopPropagation(){},clientX:Number(d.x)||200,clientY:Number(d.y)||100,target:document.body});
+   await new Promise(r=>setTimeout(r,350));
+   const on=pop.classList.contains('on');
+   return {opened:on,note:on?'':(document.getElementById('message').textContent||'일괄발주 창을 열 수 없습니다.')};
+  },
   async open(d){
    if(!await ready(d))return {opened:false,note:'이 부품의 가공공정을 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.'};
    const ri=find(d),r=ROUTES[ri],code=String(d.code||'').trim().toUpperCase(),qs=[];

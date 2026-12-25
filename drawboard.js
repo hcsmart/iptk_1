@@ -267,6 +267,7 @@
  $('bClr').addEventListener('click',()=>{SEQ=SEQ.slice(0,lockN());draw()});   /* 완료 공정까지는 남긴다 */
  $('bPrint').addEventListener('click',()=>window.print());
  /* v207: 고른 순서를 사내외가공 발주 화면(연 창)으로 보내 가공계획에 적용 */
+ try{$('bBatch').addEventListener('click',()=>orderOpen(null,null))}catch(e){}   /* v467: 일괄발주 */
  $('bApply').addEventListener('click',()=>{
   if(!SEQ.length)return alert('먼저 오른쪽에서 공정을 순서대로 눌러 주세요.');
   const op=window.opener;if(!op||op.closed)return alert('사내외가공 발주 화면이 닫혀 있어 적용할 수 없습니다.');
@@ -303,7 +304,7 @@
   ODF.style.cssText='position:fixed;left:0;top:0;width:100vw;height:100vh;border:0;z-index:9000;background:transparent;display:none';
   /* 혹시 창이 보이지 않게 남더라도 빠져나올 수 있게 — 오른쪽 위 [✕ 발주 창 닫기] */
   const x=document.createElement('button');x.id='odX';x.type='button';x.textContent='✕ 발주 창 닫기';x.setAttribute('data-noprint','1');
-  x.style.cssText='position:fixed;right:10px;top:8px;z-index:9001;display:none;height:26px;padding:0 10px;border:1px solid #a8231b;background:#d93025;color:#fff;font:inherit;font-weight:700;border-radius:3px;cursor:pointer';
+  x.style.cssText='position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:9001;display:none;height:26px;padding:0 10px;border:1px solid #a8231b;background:#d93025;color:#fff;font:inherit;font-weight:700;border-radius:3px;cursor:pointer';
   x.onclick=()=>{try{ODF.contentWindow.ctxClose()}catch(e){}window.MES_BOARD_ORDER_CLOSED()};document.body.appendChild(x);
   ODF.src='outsourcing_order_input.html?embed=board&v=463';document.body.appendChild(ODF);return ODF}
  const odSig=x=>JSON.stringify((x||[]).map(y=>[y.code,y.vendor||'',y.state||'',!!y.inhouse]));
@@ -315,14 +316,16 @@
     if(d&&d.part===o.part&&odSig(d.steps)!==odSig(o.steps)){clearInterval(t);d.ri=o.ri;applyPart(d);odTip(`${o.part} — 발주 상태를 새로 읽었습니다.`);
      try{const p=window.opener;if(p&&!p.closed&&p.MES&&p.MES.reload)p.MES.reload()}catch(e){}}}catch(e){}
    if(n>=8)clearInterval(t)},500)};
- async function orderOpen(s,ev){
-  if(OD_BUSY)return;const nm=s.name||s.code||'';
+ async function orderOpen(s,ev){   /* s 가 없으면 일괄발주 (v467) */
+  if(OD_BUSY)return;const BT=!s;if(BT)s={name:'일괄발주',code:''};const nm=s.name||s.code||'';
   if(!window.MES_AUTH||!window.MES_AUTH.token){odTip('MES 화면이 닫혀 있어 발주 창을 열 수 없습니다 — 사내외가공 발주 화면에서 그림보드를 다시 여세요.');return alert('MES 화면이 닫혀 있어 발주 창을 열 수 없습니다.\n사내외가공 발주 화면에서 그림보드를 다시 여세요.')}
   OD_BUSY=true;odTip(`「${nm}」 발주 창 여는 중…`);
   try{const fr=odFrame();const t0=Date.now();
    while(!(fr.contentWindow&&fr.contentWindow.BOARD_EMBED)){if(Date.now()-t0>40000)throw new Error('발주 창을 준비하지 못했습니다. 잠시 뒤 다시 눌러 주세요.');await new Promise(r=>setTimeout(r,150))}
    odShow(true);
-   const r=await fr.contentWindow.BOARD_EMBED.open(Object.assign(odKey(),{code:s.code,x:ev?ev.clientX:300,y:ev?ev.clientY:120}));
+   if(BT&&!fr.contentWindow.BOARD_EMBED.batch)throw new Error('발주 화면이 예전 것입니다 — 새로고침(Ctrl+F5) 후 다시 눌러 주세요.');
+   const r=BT?await fr.contentWindow.BOARD_EMBED.batch(Object.assign(odKey(),{x:Math.max(20,Math.round(window.innerWidth/2-360)),y:70}))
+     :await fr.contentWindow.BOARD_EMBED.open(Object.assign(odKey(),{code:s.code,x:ev?ev.clientX:300,y:ev?ev.clientY:120}));
    if(r&&r.opened)odTip(`「${nm}」 발주 창을 열었습니다.`);
    else{odShow(false);odTip(`「${nm}」 — ${(r&&r.note)||'발주 창을 열 수 없는 공정입니다.'}`)}
   }catch(e){odShow(false);odTip(`「${nm}」 — ${String(e.message||e)}`)}
