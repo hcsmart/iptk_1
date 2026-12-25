@@ -189,6 +189,7 @@ h1{font-size:13px;margin:0 0 2px;letter-spacing:2px}
  .tools{gap:3px;margin-top:6px}.tools button{height:22px;padding:0 5px;font-size:10.5px}
 }
 @media screen{.cell .sign.go{cursor:pointer}.cell .sign.go:hover{background:#eaf3fc;box-shadow:inset 0 0 0 1px #6a9ad0}}   /* v462: 확인란 → 발주 창 */
+@media screen{.side{margin-left:auto}}   /* v466: 가공공정 선택 칸을 창 오른쪽 끝에 붙인다 */
 @media screen and (max-width:1100px){.side{flex:1 1 100%!important;width:auto!important;max-height:none}#btns{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media print{.top .strip .qr svg{width:104px;height:104px}}
 </style></head><body>
@@ -215,7 +216,11 @@ h1{font-size:13px;margin:0 0 2px;letter-spacing:2px}
     /* v460: 오른쪽 칸을 뺀 나머지 폭을 도면이 다 쓰되, 한 화면에 다 보이게 높이에도 맞춘다 (예전 크기(창 폭의 절반)보다 작아지지는 않음) */
     const sd=document.querySelector('.side'),W=window.innerWidth,old=Math.min(1,(W*.5-20)/w);
     const zw=W<=1100?(W-20)/w:(W-(sd?sd.offsetWidth:268)-28)/w,zh=(window.innerHeight-18)/h;
-    const z=Math.max(.3,Math.min(1.8,Math.max(old,Math.min(zw,zh))));document.documentElement.style.setProperty('--sheet-zoom',z.toFixed(3))}
+    /* v466: 기본은 「폭 맞춤」 — 오른쪽 칸을 뺀 폭을 도면이 다 쓴다(화면보다 길면 아래로 스크롤). [도면: 한 화면]을 고르면 높이에도 맞춘다 */
+    let one=false;try{one=localStorage.getItem('mes_drawboard_fit')==='one'}catch(e){}
+    const z=Math.max(.3,Math.min(2.2,one?Math.max(old,Math.min(zw,zh)):zw));document.documentElement.style.setProperty('--sheet-zoom',z.toFixed(3));
+    const bf=document.getElementById('bFit');if(bf)bf.textContent='도면: '+(one?'한 화면':'폭 맞춤')}
+   window.MES_BOARD_FIT=fit;
    try{new ResizeObserver(fit).observe(document.querySelector('.side'));new ResizeObserver(fit).observe(sh)}catch(e){}
    fit();window.addEventListener('resize',fit);window.addEventListener('load',fit)})();</script>
   <details class="hint"><summary>ⓘ 사용법</summary>공정 마스터 전체입니다. 누르는 순서대로 도면 위 띠에 번호가 붙고, 다시 누르면 빠집니다. 띠나 이 목록 위 칸의 공정을 끌어 놓으면 순서가 바뀌고, 구분선 아래로 끌어 놓으면 빠집니다. 아래 칸 버튼을 띠·위 칸으로 끌어 오면 원하는 자리에 들어갑니다. 파란 「계획」 표시는 이 부품의 가공계획에 있는 공정입니다.</details>
@@ -230,6 +235,7 @@ h1{font-size:13px;margin:0 0 2px;letter-spacing:2px}
    <button id="bNext" title="사내외가공 발주 목록에서 다음 부품을 불러옵니다 (가공계획이 등록된 부품은 등록된 순서, 아니면 띠의 순서 그대로)">다음 품번 ▶</button>
    <div id="moveTip" class="movetip"></div>
    <button id="bApply" class="go" style="background:linear-gradient(#5aa05a,#3d7f3d);border-color:#2f6a2f" title="띠에 표시된 순서를 이 부품의 부품별 가공공정 리스트(가공계획)에 저장합니다">▣ 가공계획 적용</button>
+   <button id="bFit" title="폭 맞춤 = 도면을 창 폭에 꽉 차게 크게 (길면 아래로 스크롤) · 한 화면 = 도면 전체가 한 화면에 보이게. 선택은 이 브라우저에 기억됩니다." onclick="try{localStorage.setItem('mes_drawboard_fit',localStorage.getItem('mes_drawboard_fit')==='one'?'wide':'one')}catch(e){}MES_BOARD_FIT()">도면: 폭 맞춤</button>
    <button id="bOri" title="도면 방향에 맞춰 자동으로 정해집니다. 눌러서 바꿀 수 있습니다">용지: 가로</button>
    <button id="bPP" title="인쇄·PDF 에 예비단가 줄을 넣을지 고릅니다. 화면에는 항상 보입니다. 선택은 이 브라우저에 기억됩니다.">단가 인쇄: 숨김</button>
    <button class="go" id="bPrint" title="인쇄창에서 대상을 「PDF로 저장」으로 고르면 PDF 파일로 저장됩니다">🖨 인쇄 / PDF 저장</button>
