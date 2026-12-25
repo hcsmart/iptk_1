@@ -2102,7 +2102,7 @@ function stage3dData(){
    if(!any&&!s){lane=0;state='wait';stateText='아직 시작 전 (첫 공정 미발주)';where='대기 → '+where}
    else{lane=Math.max(1,Math.min(maxN,Math.ceil((pos+1)/own*maxN)));if(isHouse(r,cur)){state='house';stateText='사내작업 차례'}else if(!s){state='wait';stateText='미발주 (앞 공정까지 끝남)'}else{state='order';stateText=s}}}
   return {job,part:r.part,name:r.name||'',qty:Number(r.qty)||1,lane,state,stateText,where,proc,vendor,defect:(typeof defSum==='function')?defSum(r):0,
-   spec:m.spec||'',shape:m.shape||'',round:/환봉|원형|봉/.test(String(m.shape||'')),dim:nums.length>=2?nums.slice(0,3):null,img:PIMG[r.part]||m.img||''}}).filter(Boolean);
+   spec:m.spec||'',shape:m.shape||'',round:/환봉|원형|봉/.test(String(m.shape||'')),dim:nums.length>=2?nums.slice(0,3):null,img:PIMG[r.part]||m.img||'',pdf:((PDWG[r.part]||[])[0]||{}).file_url||''}}).filter(Boolean);
  const j=jobView[jobIdx]||{};
  const jm=new Map();parts.forEach(p=>{const o=jm.get(p.job)||{job:p.job,model:'',n:0};o.n++;jm.set(p.job,o)});
  rows.forEach(r=>{const o=jm.get(r.job||curJobNo());if(o&&!o.model)o.model=r.jobModel||(jobView.find(x=>x.job===o.job)||{}).model||''});
@@ -2122,7 +2122,7 @@ async function stage3dOpen(){
    STAGE_META={};(rs||[]).forEach(x=>{STAGE_META[x.job_no+'|'+x.part_no]={spec:x.spec||'',shape:x.shape||'',img:x.image_url||''}})}}catch(e){}
  let m=document.getElementById('stage3dMask');
  if(!m){m=document.createElement('div');m.id='stage3dMask';m.style.cssText='position:fixed;inset:0;z-index:9800;background:#eef2f5';document.body.appendChild(m)}
- m.innerHTML='<iframe src="stage3d.html?v=472" style="position:absolute;inset:0;width:100%;height:100%;border:0" title="입체보기"></iframe>';m.style.display='block';
+ m.innerHTML='<iframe src="stage3d.html?v=473" style="position:absolute;inset:0;width:100%;height:100%;border:0" title="입체보기"></iframe>';m.style.display='block';
 }
 function stage3dClose(keep){const m=document.getElementById('stage3dMask');if(m){m.style.display='none';m.innerHTML=''}
  if(!keep&&STAGE_PREV){const i=jobView.findIndex(x=>x.job===STAGE_PREV);if(i>=0){jobQ.value=STAGE_PREV;pickJob(i)}}STAGE_PREV=''}
