@@ -178,7 +178,8 @@ h1{font-size:13px;margin:0 0 2px;letter-spacing:2px}
  .side{flex:0 0 268px;width:268px;min-width:0;padding:6px 6px;box-sizing:border-box;max-height:calc(100vh - 16px);overflow:auto;top:8px}
  body[data-cols="1"] .side{flex-basis:188px;width:188px}
  body[data-cols="3"] .side{flex-basis:384px;width:384px}
- .side h3{font-size:12px;margin:0 0 4px;gap:5px}
+ .side h3{font-size:11.5px;margin:0 0 4px;gap:4px}.side h3 #sideTitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+ .colsel{flex:0 0 auto;white-space:nowrap}.colsel button{min-width:20px;padding:0 4px;white-space:nowrap}
  .side details.hint{margin-bottom:5px}.side details.hint summary{cursor:pointer;color:#5d6b77;font-size:10.5px}
  #btns{gap:3px;grid-template-columns:repeat(2,minmax(0,1fr))}
  .pbtn{padding:2px 3px;font-size:11px;gap:3px;min-height:22px}   /* v461: 칸을 더 좁게 */
@@ -239,5 +240,5 @@ h1{font-size:13px;margin:0 0 2px;letter-spacing:2px}
 <div class="ov" id="ov"><div class="bar"><b id="ovT">원본 이미지</b><span id="ovS"></span><span class="sp"></span><button id="ovFit">화면 맞춤</button><button id="ovReal">실제 크기</button><button id="ovClose">닫기 (Esc)</button></div><div class="body" id="ovB"></div></div>
 <script src="mes_qr.js?v=92"></script>
 <script src="mes_imgedit.js?v=196"></script>
-<script src="drawboard.js?v=462"></script>
+<script src="drawboard.js?v=463"></script>
 </body></html>
