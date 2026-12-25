@@ -1366,7 +1366,7 @@ function batchOpen(ri,ev){
    <b>비고</b><input id="bxRemark" style="grid-column:2/5" placeholder="(선택) 모든 공정에 같이 적힙니다"></div>
   <table class="hist" style="margin-top:8px"><thead><tr><th style="width:34px">발주</th><th>공정</th><th style="width:190px">발주처</th><th style="width:56px">수량</th><th style="width:92px">단가</th><th style="width:92px">금액</th></tr></thead>
    <tbody>${rows}</tbody><tfoot><tr><th colspan="5" style="text-align:right">발주 합계</th><th style="text-align:right" id="bxTot">0</th></tr></tfoot></table>
-  <div class="note" style="margin-top:6px">공정마다 <b>발주처</b>를 고르고 <b>[일괄발주 처리]</b>를 누르면 체크한 공정이 한 번에 발주됩니다. 발주처는 가공계획에 정해 둔 업체, 단가는 예비단가가 미리 들어갑니다. 앞 공정을 빼고 뒤 공정만 발주할 수는 없습니다(순서대로). 발주서·메일은 발주 뒤 각 공정 칸에서 여세요.</div>`,
+  <div class="note" style="margin-top:6px">공정마다 <b>발주처</b>를 고르고 <b>[일괄발주 처리]</b>를 누르면 체크한 공정이 한 번에 발주됩니다. 발주처는 가공계획에 정해 둔 업체, 단가는 예비단가가 미리 들어갑니다. 앞 공정을 빼고 뒤 공정만 발주할 수는 없습니다(순서대로). 발주가 끝나면 <b>업체별 발주서 메일 창</b>이 차례로 뜹니다.</div>`,
   `<button class="btn go k-order" id="bxGo" onclick="batchNow()">▶ 일괄발주 처리</button><button class="btn" onclick="ctxClose()">닫기</button>`);
  batchAmt();return true;
 }
@@ -1393,8 +1393,21 @@ async function batchNow(){
   const bad=await dupCheck('외주가공',rows[0].job,rows);
   if(bad.length){msg('발주할 수 없습니다: '+[...new Set(bad)].join(', '));if(b){b.disabled=false;b.textContent=b0}return}
   await MESDB.newLines(rows.map(ordLine));
+  window.MAILQ_BUSY=true;
   await ctxAfter(rows[0].job,`${rows[0].part} 일괄발주 ${rows.length}건 — ${rows.map(x=>'공정'+x.sn+' '+x.mpName+' → '+x.vendor).join(', ')} (합계 ${_won(tot)}원, 입고요구 ${rows[0].rdate||'-'}). 공정 리스트에 출고 표시.`);
+  /* v468: 업체별 발주서 메일 창 — 업체가 여러 곳이면 한 창을 닫을 때마다 다음 업체 창이 이어서 뜬다 */
+  if(window.MESMAIL){try{const f=rows[0],im=MESDB.partImages?await MESDB.partImages(f.job):{};
+   const vs=[...new Set(rows.map(x=>x.vendor))];
+   for(let q=0;q<vs.length;q++){const mine=rows.filter(x=>x.vendor===vs[q]);
+    await MESMAIL.order({category:'외주가공',vendor:vs[q],job:f.job,item:f.item||'',by:OWNER,
+     lines:mine.map(x=>({part:x.part,name:x.partName,proc:`공정${x.sn} ${x.mpName||x.mp||''}`,qty:x.qty,price:x.price,amt:x.amount,rdate:x.rdate||'',image_url:im[x.part]||''}))});
+    await new Promise(r=>setTimeout(r,200));
+    try{const t=document.getElementById('mlTitle');if(t&&vs.length>1)t.textContent=`발주서 메일 (${q+1}/${vs.length}) — ${vs[q]}`}catch(e){}
+    const pp=document.getElementById('mlPop');if(!pp||!pp.classList.contains('on'))continue;
+    await new Promise(res=>{const t=setInterval(()=>{if(!pp.classList.contains('on')){clearInterval(t);res()}},150)});
+   }}catch(e){}}
  }catch(e){msg('일괄발주 실패: '+String(e.message||e).slice(0,120));if(b){b.disabled=false;b.textContent=b0}}
+ finally{window.MAILQ_BUSY=false}
 }
 
 /* ── 요청 리스트에 있는 공정 ── */
@@ -2154,10 +2167,11 @@ async function rcOpen(auto){
 function rcClose(){RC_SEQ++;document.getElementById('rcMask').classList.remove('on')}
 function rcPick(job){
  rcClose();
- const b=document.getElementById('baseQ');if(b)b.value='';
+ /* v468: 위쪽 관리제번·제번 선택칸에도 고른 제번이 선택된 것으로 표시한다 */
+ const b=document.getElementById('baseQ');if(b){const bb=baseOf(job);b.value=[...b.options].some(o=>o.value===bb)?bb:''}
  jobQ.value='';pnQ.value='';search();
  const i=jobView.findIndex(x=>x.job===job);if(i<0)return msg(job+' 제번이 목록에 없습니다.');
- pickJob(i);
+ jobQ.value=job;pickJob(i);
  try{const tr=jobBody.children[i];if(tr)tr.scrollIntoView({block:'nearest'})}catch(e){}}
 /* v451: 간략히 보기 (휴대폰) — 켜면 부품 맨 윗줄만. 켠 상태는 이 기기에 기억한다 */
 let BRIEF_OPEN='';
@@ -2209,7 +2223,7 @@ window.MESLOOK_RELOAD_VENDORS=async()=>{MESLOOK.invalidate('vendor_outsourcing')
  if(typeof renderRoutes==='function')renderRoutes();};
 </script>
 <script src="mes_price.js?v=162"></script>
-<script src="mes_mail.js?v=175"></script><script src="mes_drawboard.js?v=467"></script><script src="mes_cycle.js?v=427"></script>
+<script src="mes_mail.js?v=175"></script><script src="mes_drawboard.js?v=468"></script><script src="mes_cycle.js?v=427"></script>
 <script>
 /* v227: 차수 관리 — 체크한 부품(없으면 전체)의 차수 취소·종료 */
 async function cycManage(){if(ALL){const ck=[...document.querySelectorAll('#routeBody input[data-i]:checked')].map(c=>ROUTES[Number(c.dataset.i)]).filter(Boolean);
@@ -2280,7 +2294,9 @@ if(document.documentElement.classList.contains('embed')){(function(){
   let ri=ROUTES.findIndex(x=>same(x)&&Number(rowCyc(x))===Number(d.cyc));if(ri<0)ri=ROUTES.findIndex(x=>same(x)&&!x.old);if(ri<0)ri=ROUTES.findIndex(same);return ri};
  /* 창이 닫혔는지 — 발주 창과, 거기서 이어 뜨는 다른 창(공정편집·발주서 등 body 바로 아래에 붙는 것)이 모두 닫혀야 닫힌 것으로 본다 */
  const SKIP=new Set(['ctxMask','ctxPop','rcMask']);
- const other=()=>[...document.body.children].some(e=>!SKIP.has(e.id)&&!e.classList.contains('screen')&&!/^(SCRIPT|STYLE|LINK)$/.test(e.tagName)&&e.offsetWidth>40&&e.offsetHeight>40&&getComputedStyle(e).visibility!=='hidden');
+ /* v468: 발주 직후(메일 창이 곧 뜸)와 업체별 메일 창이 이어지는 동안에는 닫힌 것으로 보지 않는다 */
+ try{const _a=ctxAfter;ctxAfter=async function(){window.MAIL_HOLD=Date.now()+4000;return _a.apply(this,arguments)}}catch(e){}
+ const other=()=>window.MAILQ_BUSY||Date.now()<(window.MAIL_HOLD||0)||[...document.body.children].some(e=>!SKIP.has(e.id)&&!e.classList.contains('screen')&&!/^(SCRIPT|STYLE|LINK)$/.test(e.tagName)&&e.offsetWidth>40&&e.offsetHeight>40&&getComputedStyle(e).visibility!=='hidden');
  let WAS=false,WT=0;
  const watch=()=>{clearInterval(WT);WT=setInterval(()=>{if(!WAS)return clearInterval(WT);if(pop.classList.contains('on')||other())return;
    clearInterval(WT);WAS=false;try{window.parent.MES_BOARD_ORDER_CLOSED&&window.parent.MES_BOARD_ORDER_CLOSED()}catch(e){}},400)};
