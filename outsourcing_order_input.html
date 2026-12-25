@@ -2223,7 +2223,7 @@ window.MESLOOK_RELOAD_VENDORS=async()=>{MESLOOK.invalidate('vendor_outsourcing')
  if(typeof renderRoutes==='function')renderRoutes();};
 </script>
 <script src="mes_price.js?v=162"></script>
-<script src="mes_mail.js?v=175"></script><script src="mes_drawboard.js?v=468"></script><script src="mes_cycle.js?v=427"></script>
+<script src="mes_mail.js?v=175"></script><script src="mes_drawboard.js?v=468"></script><script src="mes_cycle.js?v=469"></script>
 <script>
 /* v227: 차수 관리 — 체크한 부품(없으면 전체)의 차수 취소·종료 */
 async function cycManage(){if(ALL){const ck=[...document.querySelectorAll('#routeBody input[data-i]:checked')].map(c=>ROUTES[Number(c.dataset.i)]).filter(Boolean);
@@ -2248,7 +2248,7 @@ async function cycOpen(only){const one=(typeof only==='number'&&ROUTES[only])?on
   return {part:r.part,name:r.name||'',info,can:any>0||hd>0,why:'현재 차수에 외주 발주·사내 완료가 없어 신규진행할 것이 없습니다 (공정 칸 우클릭으로 그냥 발주하세요)',_i:ri}});
  const list=(chk.size?parts.filter(p=>p&&chk.has(p._i)):parts).filter(Boolean);
  if(one!=null&&list.length===1&&!list[0].can)return msg(`${list[0].part} 은(는) 현재 차수에 외주 발주·사내 완료가 없어 신규발주할 것이 없습니다 — 공정 칸을 우클릭해 그냥 발주하세요.`);
- MESCYCLE.start({job:j.job,category:'외주가공',parts:list,by:OWNER,onDone:async(ps,why)=>{PICK.clear();await loadRoutes();msg(`${ps.join(', ')} 신규진행 시작 (사유: ${why}) — 이전 차수 줄 아래에 새 차수 줄(빈 공정 칸)이 생겼습니다. 새 줄에서 공정1부터 다시 발주하세요.`)}})}
+ MESCYCLE.start({job:j.job,category:'외주가공',parts:list,checked:chk.size>0,by:OWNER,onDone:async(ps,why)=>{PICK.clear();await loadRoutes();msg(`${ps.join(', ')} 신규진행 시작 (사유: ${why}) — 이전 차수 줄 아래에 새 차수 줄(빈 공정 칸)이 생겼습니다. 새 줄에서 공정1부터 다시 발주하세요.`)}})}
 </script>
 <script src="mes_route_edit.js?v=404"></script>
 <script src="mes_vendorcheck.js?v=196"></script>

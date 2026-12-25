@@ -85,6 +85,8 @@ function start(o){
  o=o||{};css();close();
  const parts=(o.parts||[]).map(p=>Object.assign({can:true},p,{cur:cur(p.part)}));
  if(!parts.length){alert('신규진행할 품번이 없습니다.');return}
+ /* v469: 화면에서 부품을 골라 들어왔거나(o.checked) 고를 수 있는 품번이 하나뿐이면 미리 체크해 둔다 — 체크를 빠뜨려 새 차수가 안 생기는 일을 막는다 */
+ const pre=!!o.checked||parts.filter(p=>p.can).length===1;
  const m=document.createElement('div');m.id='cycMask';
  m.innerHTML=`<div id="cycPop" role="dialog">
   <div class="hd">↻ 신규진행 (새 차수 시작) — ${esc(o.category||'')} · ${esc(o.job||'')}<button class="x" type="button" title="닫기">×</button></div>
@@ -92,7 +94,7 @@ function start(o){
    <div class="note"><b>신규진행</b>은 이미 진행 중인 부품을 <b>처음부터 다시</b> 구매/가공할 때 씁니다. 지금까지의 발주·입고 이력은 <b>이전 차수</b>로 그대로 남고, 이 화면은 새 차수(빈 상태)부터 다시 진행합니다.
    같은 차수 안에서 수량만 더 사는 것은 [재발주]/[추가발주]를 쓰세요. 차수는 원재료·구매품·사내외가공이 각각 따로 셉니다.</div>
    <div style="max-height:42vh;overflow:auto"><table><thead><tr><th style="width:30px"><input type="checkbox" id="cycAll" title="전체"></th><th>품번</th><th>부품명</th><th>현재</th><th>현재 차수 진행</th><th>다음</th></tr></thead><tbody>
-   ${parts.map((p,i)=>`<tr class="${p.can?'':'off'}"${p.can?'':` title="${esc(p.why||'')}"`}><td class="c"><input type="checkbox" data-i="${i}"${p.can?'':' disabled'}></td><td>${esc(p.part)}</td><td>${esc(p.name||'')}</td><td class="c">${p.cur}차</td><td>${esc(p.info||'')}</td><td class="c"><b>${p.cur+1}차</b></td></tr>`).join('')}
+   ${parts.map((p,i)=>`<tr class="${p.can?'':'off'}"${p.can?'':` title="${esc(p.why||'')}"`}><td class="c"><input type="checkbox" data-i="${i}"${p.can?(pre?' checked':''):' disabled'}></td><td>${esc(p.part)}</td><td>${esc(p.name||'')}</td><td class="c">${p.cur}차</td><td>${esc(p.info||'')}</td><td class="c"><b>${p.cur+1}차</b></td></tr>`).join('')}
    </tbody></table></div>
    <div class="rs">${REASONS.map((r,i)=>`<label><input type="radio" name="cycReason" value="${esc(r)}"${i===0?' checked':''}>${esc(r)}</label>`).join('')}</div>
    <input class="memo" id="cycMemo" placeholder="메모 (선택) — 예: 도면 Rev.B 반영, 열처리 후 크랙">

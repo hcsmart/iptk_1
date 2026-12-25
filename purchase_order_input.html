@@ -501,7 +501,7 @@ try{MESJOB.attach("jobQ",{onPick:()=>{try{onJobPick()}catch(e){}}})}catch(e){}
 });
 </script>
 <script src="mes_mail.js?v=174"></script>
-<script src="mes_cycle.js?v=427"></script><script src="mes_ordctx.js?v=438"></script>
+<script src="mes_cycle.js?v=469"></script><script src="mes_ordctx.js?v=438"></script>
 <script>
 /* v227: 차수 관리 — 체크한 품번(없으면 전체)의 차수 취소·종료 */
 async function cycManage(){const j=jobView[jobIdx];if(!j||!(j.bom0||[]).length)return msg('제번을 선택해 자재표를 먼저 조회하세요.');
@@ -517,7 +517,7 @@ async function cycOpen(){const j=jobView[jobIdx];if(!j||!(j.bom||[]).length)retu
  const parts=j.bom.map((b,i)=>{if(b.old)return null;const oq=(OQ_JOB===j.job?OQ[oqKey(b.part,b.cyc)]:0)||0,rq=(OQ_JOB===j.job?RQ[oqKey(b.part,b.cyc)]:0)||0;let st='';try{st=(MESORDCTX.partState(b)||{}).label||''}catch(e){}
   const has=oq>0||rq>0;return {part:b.part,name:b.name||'',info:has?`${st} · 발주 ${oq}${rq?' +재'+rq:''} / 수량 ${b.qty??''}`:'미발주',can:has,why:'현재 차수에 발주가 없어 신규진행할 것이 없습니다 (그냥 [요청추가]로 발주하세요)',_i:i}});
  const list=(chk.size?parts.filter(p=>p&&chk.has(p._i)):parts).filter(Boolean);
- MESCYCLE.start({job:j.job,category:OQ_구매품,parts:list,by:OWNER,onDone:async(ps,why)=>{try{await MESORDCTX.loadLines(j.job)}catch(e){}await loadOrdQ(j.job);window.renderBom();try{MESORDCTX.refresh()}catch(e){}msg(`${ps.join(', ')} 신규진행 시작 (사유: ${why}) — 이전 차수 줄 아래에 새 차수 줄이 생겼습니다. 새 줄을 체크해 [요청추가]로 다시 발주하세요.`)}})}
+ MESCYCLE.start({job:j.job,category:OQ_구매품,parts:list,checked:chk.size>0,by:OWNER,onDone:async(ps,why)=>{try{await MESORDCTX.loadLines(j.job)}catch(e){}await loadOrdQ(j.job);window.renderBom();try{MESORDCTX.refresh()}catch(e){}msg(`${ps.join(', ')} 신규진행 시작 (사유: ${why}) — 이전 차수 줄 아래에 새 차수 줄이 생겼습니다. 새 줄을 체크해 [요청추가]로 다시 발주하세요.`)}})}
 </script>
 <script>/* v142: 자재표 리스트 우클릭 → 발주 · 입고 · 입고확정 · 취소 (외주가공 발주와 같은 방식) */
 try{MESORDCTX.init({category:'구매품',useWeight:false,bySize:false,priceKey:b=>b.mat||b.part})}catch(e){}
