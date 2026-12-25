@@ -19,6 +19,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#eef2f5;font-family:"M
 <canvas id="cv"></canvas>
 <div id="bar"><span id="ttl">입체보기</span><span id="lg"></span>
  <button class="btn" id="bLab" title="품번 이름표를 켜고 끕니다">이름표 끄기</button><button class="btn" id="bTop" title="위에서 내려다봅니다">위에서</button><button class="btn" id="bHome" title="처음 보던 방향으로">처음 방향</button>
+ <button class="btn" id="bGeo" title="화면에 나온 금형의 도면(도면변환에 올린 DXF)을 다시 변환해 실제 형상을 만들고 새로 그립니다">🔄 형상 만들기·갱신</button><span id="geoSt" style="display:none;background:rgba(255,255,255,.92);border:1px solid #c5d0d8;border-radius:6px;padding:5px 10px;color:#56646f"></span>
  <button class="btn" id="x" title="입체보기를 닫고 발주 화면으로">✕ 닫기</button></div>
 <div id="help">가로 = 공정 번호(가장 긴 부품의 공정 수 기준) · 세로 = 금형 · 부품은 자기 공정 수 대비 진행한 만큼 이동 · 마지막 공정까지 끝나면 사라짐 · 도면변환(DXF)한 부품은 실제 형상 · PDF 도면은 부품 그림을 윗면에<br>마우스 왼쪽 끌기 = 돌리기 · 휠 = 확대 · 오른쪽 끌기 = 이동 · <b>부품을 누르면 발주 화면의 그 부품 줄로 갑니다</b></div>
 <div id="tip"></div><div id="err"></div>
@@ -99,6 +100,12 @@ function start(){
  document.getElementById('bHome').onclick=home;
  document.getElementById('bTop').onclick=()=>{cam.position.set(0,far()*1.02,.01);ctl.target.set(0,0,.6);ctl.update()};
  const bl=document.getElementById('bLab');bl.onclick=()=>{const on=!labels[0]||!labels[0].visible;labels.forEach(l=>l.visible=on);bl.textContent=on?'이름표 끄기':'이름표 켜기'};
+ document.getElementById('bGeo').onclick=async()=>{const b=document.getElementById('bGeo'),st=document.getElementById('geoSt');if(!host.stage3dRefresh)return;
+  b.disabled=true;st.style.display='';st.textContent='확인 중…';
+  const r=await host.stage3dRefresh(t=>{st.textContent=t},t=>confirm(t));window.STAGE_GEO=r;
+  st.textContent=r.text;b.disabled=false;
+  if(r.ok)setTimeout(()=>location.reload(),1200);
+  else if(r.go&&confirm(r.text+'\n\n지금 [도면변환] 화면으로 갈까요?'))host.stage3dGoConvert()};
  document.getElementById('x').onclick=()=>{try{host.stage3dClose()}catch(e){window.close()}};
  const fit=()=>{const w=window.innerWidth,h=window.innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};fit();window.addEventListener('resize',fit);
  /* 올리기·누르기 */
