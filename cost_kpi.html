@@ -1,0 +1,192 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>원가 KPI</title><style>
+:root{--line:#98a6b2;--line2:#c5d0d8;--ink:#191919;--ink2:#666;--head1:#e8f1f8;--head2:#c8dbe9;--grid:#e6eaee;
+ --s1:#257de0;--s2:#f47230;--s3:#00b894;--s7:#6a4ce2;--bad:#dc3c3d}
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{font-family:"Malgun Gothic","맑은 고딕",Arial,sans-serif;font-size:12px;color:#344757;background:#fff;overflow:hidden}
+button,input,select{font:inherit;color:inherit}.screen{height:100%;display:flex;flex-direction:column}
+.title{height:48px;padding:8px 14px 5px;border-bottom:2px solid #3978ae;display:flex;align-items:center}.title h1{margin:0;font-size:22px;font-weight:500;color:#4b5c6a}.title h1:before{content:'◯';margin-right:6px;color:#8796a1}.title small{font-size:11px;color:#9ca7af;margin-left:12px}
+.field{height:27px;border:1px solid #b5c0c9;background:#fff;padding:0 6px}
+.filt{padding:7px 14px;background:#fafbfc;border-bottom:1px solid var(--line2);display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap}
+.fgrp{display:flex;align-items:center;gap:5px}.lb{font-weight:700;white-space:nowrap}
+.btn{height:29px;min-width:62px;padding:0 10px;border:1px solid #9ba8b4;background:linear-gradient(#fff,#dfe6eb);cursor:pointer}.btn:hover{background:#fff}
+main{flex:1;min-height:0;overflow:auto;padding:10px 14px 16px;background:#f9f9f9}
+.tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.tile{background:#fff;border:1px solid var(--line2);border-radius:6px;padding:9px 12px}.tile .k{color:var(--ink2);font-size:11.5px}.tile .v{font-size:21px;font-weight:700;color:var(--ink);margin-top:3px;white-space:nowrap}.tile .s{color:var(--ink2);font-size:11px;margin-top:2px}
+.tile .v small{font-size:12px;font-weight:400;color:var(--ink2)}.tile.neg .v{color:var(--bad)}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.card{background:#fff;border:1px solid var(--line2);border-radius:6px;padding:10px 12px 8px;min-width:0}
+.card h2{margin:0;font-size:13.5px;color:var(--ink)}.card .sub{color:var(--ink2);font-size:11px;margin:2px 0 6px}
+.card.wide{grid-column:1/-1}
+.lg{display:flex;gap:12px;flex-wrap:wrap;color:var(--ink2);font-size:11.5px;margin-bottom:2px}.lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+svg{display:block;width:100%;height:auto;overflow:visible}svg text{font-family:inherit;fill:var(--ink2);font-size:11px}svg text.val{fill:var(--ink);font-size:11px}svg text.nm{fill:var(--ink);font-size:11.5px}
+svg .hit{fill:transparent;cursor:default}svg .go{cursor:pointer}svg g.row:hover rect.bg{fill:#f1f6fb}
+.empty{color:#8a97a2;text-align:center;padding:38px 0}
+#tip{position:fixed;z-index:50;pointer-events:none;background:#fff;border:1px solid #b9c4cd;border-radius:5px;box-shadow:0 3px 10px rgba(0,0,0,.14);padding:6px 9px;font-size:11.5px;color:var(--ink);display:none;max-width:320px;white-space:pre-line;line-height:1.5}
+table{border-collapse:collapse;width:100%}th,td{height:26px;border-right:1px solid var(--line2);border-bottom:1px solid var(--line2);padding:0 7px;white-space:nowrap}
+th{text-align:center;background:linear-gradient(var(--head1),var(--head2));color:#405266}tbody tr:hover td{background:#edf6fd}tbody tr{cursor:pointer}
+.c{text-align:center}.num{text-align:right}.negt{color:var(--bad);font-weight:700}.tw{overflow:auto;border:1px solid var(--line2);max-height:340px}
+.foot{height:42px;display:flex;align-items:center;padding:5px 14px;border-top:1px solid var(--line);background:#eef2f5;gap:5px}.msg{margin-left:8px;color:#687784}.right{margin-left:auto;color:#7c8993}
+@media(max-width:1100px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.cards{grid-template-columns:1fr}}
+@media(max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style><script src="mes_view.js?v=453" data-base></script>
+</head><body><div class="screen">
+<div class="title"><h1>원가 KPI</h1><small>원가관리 · 제조원가 &nbsp;|&nbsp; 수주금액 · 제조원가 · 이익률 · 불량 손실을 그래프로</small></div>
+<section class="filt">
+ <span class="fgrp"><span class="lb" title="월별 그래프와 기간을 무엇의 날짜로 볼지">기준일</span><select id="basis" class="field" style="width:110px" onchange="draw()"><option value="order">수주일</option><option value="done">납기일</option></select></span>
+ <span class="fgrp"><span class="lb">기간</span><input type="month" id="m1" class="field" style="width:130px" onchange="draw()"><span>~</span><input type="month" id="m2" class="field" style="width:130px" onchange="draw()"></span>
+ <span class="fgrp"><button class="btn" onclick="setRange('year')">올해</button><button class="btn" onclick="setRange('12')">최근 12개월</button><button class="btn" onclick="setRange('')">전체</button></span>
+ <span class="fgrp"><label title="수주일·납기일이 비어 있는 제번도 합계와 제번별 그래프에 넣습니다 (월별 그래프에는 들어가지 않습니다)"><input type="checkbox" id="nodate" checked onchange="draw()"> 날짜 없는 제번 포함</label></span>
+ <span class="fgrp"><label title="수주금액도 원가도 0 인 제번은 뺍니다"><input type="checkbox" id="hideZero" checked onchange="draw()"> 금액 없는 제번 숨김</label></span>
+</section>
+<main>
+ <div class="tiles" id="tiles"></div>
+ <div class="cards">
+  <div class="card"><h2>월별 수주금액 · 제조원가</h2><div class="sub" id="c1sub"></div><div class="lg"><span><i style="background:var(--s1)"></i>수주금액</span><span><i style="background:var(--s2)"></i>제조원가</span></div><div id="c1"></div></div>
+  <div class="card"><h2>월별 이익률</h2><div class="sub">이익률 = (수주금액 − 제조원가) ÷ 수주금액 · 수주금액이 있는 제번만</div><div id="c2"></div></div>
+  <div class="card"><h2>원가 구성</h2><div class="sub">고른 기간 제번들의 제조원가를 항목별로</div><div id="c3"></div></div>
+  <div class="card"><h2>제번별 이익률</h2><div class="sub">빨강 = 적자 · 막대를 누르면 그 제번의 금형원가내역으로</div><div id="c4"></div></div>
+  <div class="card"><h2>목표가 대비 제조원가</h2><div class="sub">제작계획의 목표가가 있는 제번 · 누르면 금형원가내역으로</div><div class="lg"><span><i style="background:var(--s3)"></i>목표가</span><span><i style="background:var(--s2)"></i>제조원가</span></div><div id="c5"></div></div>
+  <div class="card"><h2>불량 손실</h2><div class="sub">사내외가공 발주에서 [불량]으로 등록한 금액 (제조원가에 이미 들어 있는 돈 가운데 버린 금액)</div><div id="c6"></div><div class="sub" id="c6t" style="margin-top:10px;display:none"><b style="color:#191919">월별 불량 손실</b> (등록일 기준)</div><div id="c6m"></div></div>
+  <div class="card wide"><h2>제번별 표</h2><div class="sub">그래프에 쓰인 숫자 — 줄을 누르면 금형원가내역으로</div><div class="tw"><table><thead><tr><th>제번</th><th>모델</th><th>품명</th><th>수주일</th><th>납기일</th><th>수주금액</th><th>목표가</th><th>제조원가</th><th>이익금</th><th>이익률</th><th>재료비</th><th>가공비</th><th>설계비</th><th>조립·검사</th><th>경비·SET외주</th><th>불량 손실</th></tr></thead><tbody id="tb"></tbody></table></div></div>
+ </div>
+</main>
+<footer class="foot"><button class="btn" onclick="load()">⌕ 조회</button><button class="btn" onclick="csv()">▤ EXCEL</button><button class="btn" onclick="window.parent?.closeActive?.()">⊠ 닫기</button><span class="msg" id="message">불러오는 중…</span><span class="right" id="countText"></span></footer>
+</div><div id="tip"></div>
+<script>
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const msg=t=>message.textContent=t;const online=()=>!!(window.MESDB&&MESDB.online);
+const N=v=>Number(v)||0,F=v=>Math.round(N(v)).toLocaleString('ko-KR');
+/* 큰 금액은 억·만 단위로 줄여 쓴다 */
+const S=v=>{v=N(v);const a=Math.abs(v);if(a>=1e8)return (v/1e8).toFixed(a>=1e9?0:1).replace(/\.0$/,'')+'억';if(a>=1e4)return Math.round(v/1e4).toLocaleString('ko-KR')+'만';return F(v)};
+const P=v=>(v==null||isNaN(v))?'-':(Math.round(v*10)/10)+'%';
+const T0=()=>new Date().toLocaleDateString('sv-SE');
+let JOBS=[],DEF=[],VIEW=[];
+async function load(){
+ for(let i=0;i<80&&!window.MESDB;i++)await new Promise(r=>setTimeout(r,50));
+ if(window.MESDB&&MESDB.ready){try{await Promise.race([MESDB.ready,new Promise(r=>setTimeout(r,3000))])}catch(e){}}
+ if(!online()){msg('DB 미연결 상태입니다.');return}
+ msg('조회 중…');
+ try{
+  const [cv,jp,nc]=await Promise.all([
+   MESDB.table('manufacturing_cost_view').select('select=*',{fresh:true}),
+   MESDB.table('job_pool').select('select=job_no,order_date',{fresh:true}).catch(()=>[]),
+   MESDB.table('nonconformances').select('select=nc_date,job_no,part_no,defect_type,defect_qty,loss_material,loss_machining,loss_labor&step_no=not.is.null',{fresh:true}).catch(()=>[])]);
+  const od=new Map((jp||[]).map(x=>[x.job_no,x.order_date||'']));
+  DEF=(nc||[]).map(d=>({date:String(d.nc_date||''),job:d.job_no,why:d.defect_type||'기타',qty:N(d.defect_qty),amt:N(d.loss_material)+N(d.loss_machining)+N(d.loss_labor)}));
+  const dj=new Map();DEF.forEach(d=>dj.set(d.job,(dj.get(d.job)||0)+d.amt));
+  JOBS=(cv||[]).map(r=>({job:r.job_no,model:r.model||'',item:r.item_name||'',order:String(od.get(r.job_no)||''),done:String(r.completion_date||''),
+   price:N(r.order_price),target:N(r.target_price),cost:N(r.manufacturing_cost),
+   mat:N(r.raw_material_cost)+N(r.purchase_item_cost),raw:N(r.raw_material_cost),buy:N(r.purchase_item_cost),
+   mex:N(r.machining_cost_external),min:N(r.machining_cost_internal),des:N(r.design_cost_external)+N(r.design_cost_internal),
+   asm:N(r.assembly_cost_internal)+N(r.inspection_cost_internal),etc:N(r.expense_cost)+N(r.set_outsourcing_cost),exp:N(r.expense_cost),setx:N(r.set_outsourcing_cost),loss:dj.get(r.job_no)||0}));
+  draw();msg(`제번 ${JOBS.length}건 · 불량 기록 ${DEF.length}건을 읽었습니다.`);
+ }catch(e){msg('조회 실패: '+String(e.message||e).slice(0,120))}
+}
+function setRange(k){const d=new Date(),ym=x=>x.toLocaleDateString('sv-SE').slice(0,7);
+ if(k==='year'){m1.value=d.getFullYear()+'-01';m2.value=d.getFullYear()+'-12'}
+ else if(k==='12'){const a=new Date(d.getFullYear(),d.getMonth()-11,1);m1.value=ym(a);m2.value=ym(d)}
+ else{m1.value='';m2.value=''}
+ draw()}
+const inRange=ym=>(!m1.value||ym>=m1.value)&&(!m2.value||ym<=m2.value);
+const dateOf=j=>basis.value==='done'?j.done:j.order;
+function months(list){const s=[...new Set(list)].filter(Boolean).sort();if(!s.length)return [];
+ const out=[];let [y,m]=s[0].split('-').map(Number);const [ey,em]=s[s.length-1].split('-').map(Number);
+ for(let i=0;i<60;i++){out.push(y+'-'+String(m).padStart(2,'0'));if(y===ey&&m===em)break;m++;if(m>12){m=1;y++}}return out}
+const mLabel=ym=>Number(ym.slice(5))+'월'+(ym.slice(5)==='01'?`\n${ym.slice(0,4)}`:'');
+/* ── 그리기 도구 (SVG) ── */
+const tipAttr=t=>` data-tip="${esc(t)}"`;
+function axisMax(v){if(v<=0)return 1;const p=Math.pow(10,Math.floor(Math.log10(v))),n=v/p;return (n<=1?1:n<=2?2:n<=5?5:10)*p}
+function vbars(el,cats,series,note){
+ if(!cats.length){el.innerHTML='<div class="empty">'+(note||'자료가 없습니다.')+'</div>';return}
+ const W=560,H=250,L=46,R=8,Tp=10,B=34,pw=W-L-R,ph=H-Tp-B,max=axisMax(Math.max(1,...series.flatMap(s=>s.vals)));
+ const gw=pw/cats.length,bw=Math.max(3,Math.min(22,(gw-10)/series.length-2));
+ let h=`<svg viewBox="0 0 ${W} ${H}" role="img">`;
+ for(let i=0;i<=4;i++){const y=Tp+ph-ph*i/4;h+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="${i?'#e6eaee':'#aab4bd'}"/><text x="${L-6}" y="${y+4}" text-anchor="end">${S(max*i/4)}</text>`}
+ cats.forEach((c,ci)=>{const x0=L+gw*ci,gx=x0+(gw-(bw+2)*series.length+2)/2;
+  series.forEach((s,si)=>{const v=s.vals[ci],bh=v>0?Math.max(1,ph*v/max):0,x=gx+(bw+2)*si,y=Tp+ph-bh;
+   if(bh)h+=`<path d="M${x},${Tp+ph}V${y+Math.min(3,bh)}Q${x},${y} ${x+Math.min(3,bw/2)},${y}H${x+bw-Math.min(3,bw/2)}Q${x+bw},${y} ${x+bw},${y+Math.min(3,bh)}V${Tp+ph}Z" fill="${s.color}"/>`});
+  const lab=mLabel(c).split('\n');h+=`<text x="${x0+gw/2}" y="${H-B+14}" text-anchor="middle">${lab[0]}</text>`+(lab[1]?`<text x="${x0+gw/2}" y="${H-B+27}" text-anchor="middle">${lab[1]}</text>`:'');
+  h+=`<rect class="hit" x="${x0}" y="${Tp}" width="${gw}" height="${ph}"${tipAttr(c+'\n'+series.map(s=>s.name+' '+F(s.vals[ci])+'원').join('\n')+(s=>s?'\n'+s:'')(series.extra?series.extra(ci):''))}/>`});
+ el.innerHTML=h+'</svg>'}
+function lineChart(el,cats,vals,note){
+ const pts=vals.map((v,i)=>({v,i})).filter(p=>p.v!=null);
+ if(!pts.length){el.innerHTML='<div class="empty">'+(note||'자료가 없습니다.')+'</div>';return}
+ const W=560,H=250,L=46,R=14,Tp=16,B=34,pw=W-L-R,ph=H-Tp-B;
+ let lo=Math.min(0,...pts.map(p=>p.v)),hi=Math.max(10,...pts.map(p=>p.v));const st=axisMax((hi-lo)/4);lo=Math.floor(lo/st)*st;hi=Math.ceil(hi/st)*st;
+ const gw=pw/cats.length,X=i=>L+gw*i+gw/2,Y=v=>Tp+ph-ph*(v-lo)/(hi-lo);
+ let h=`<svg viewBox="0 0 ${W} ${H}" role="img">`;
+ for(let v=lo;v<=hi+1e-9;v+=st){const y=Y(v);h+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="${Math.abs(v)<1e-9?'#aab4bd':'#e6eaee'}"/><text x="${L-6}" y="${y+4}" text-anchor="end">${Math.round(v)}%</text>`}
+ h+=`<polyline fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" points="${pts.map(p=>X(p.i)+','+Y(p.v)).join(' ')}"/>`;
+ pts.forEach((p,k)=>{h+=`<circle cx="${X(p.i)}" cy="${Y(p.v)}" r="4" fill="#257de0" stroke="#fff" stroke-width="2"/>`;
+  if(pts.length<=8||k===pts.length-1||k===0)h+=`<text class="val" x="${X(p.i)}" y="${Y(p.v)-9}" text-anchor="middle">${P(p.v)}</text>`});
+ cats.forEach((c,ci)=>{const lab=mLabel(c).split('\n');h+=`<text x="${X(ci)}" y="${H-B+14}" text-anchor="middle">${lab[0]}</text>`+(lab[1]?`<text x="${X(ci)}" y="${H-B+27}" text-anchor="middle">${lab[1]}</text>`:'');
+  h+=`<rect class="hit" x="${L+gw*ci}" y="${Tp}" width="${gw}" height="${ph}"${tipAttr(c+'\n이익률 '+(vals[ci]==null?'자료 없음':P(vals[ci])))}/>`});
+ el.innerHTML=h+'</svg>'}
+/* 가로 막대 — rows:[{label,vals:[{v,color,name}],text,tip,job}]  signed=음수 가능(0 기준선) */
+function hbars(el,rows,opt){opt=opt||{};
+ if(!rows.length){el.innerHTML='<div class="empty">'+(opt.note||'자료가 없습니다.')+'</div>';return}
+ const n=rows[0].vals.length,bh=n>1?9:14,rh=n>1?bh*n+2*(n-1)+12:26,W=560,L=opt.labelW||118,R=opt.valW||92,pw=W-L-R,H=rows.length*rh+6;
+ const all=rows.flatMap(r=>r.vals.map(x=>x.v)),hi=Math.max(1e-9,...all,0),lo=opt.signed?Math.min(0,...all):0,span=hi-lo,X=v=>L+pw*(v-lo)/span,x0=X(0);
+ let h=`<svg viewBox="0 0 ${W} ${H}" role="img">`;
+ rows.forEach((r,i)=>{const y=3+i*rh,cls=r.job?'row go':'row';
+  h+=`<g class="${cls}"${r.job?` data-job="${esc(r.job)}"`:''}${tipAttr(r.tip||r.label)}><rect class="bg" x="0" y="${y}" width="${W}" height="${rh}" fill="transparent"/>`;
+  h+=`<text class="nm" x="${L-8}" y="${y+rh/2+4}" text-anchor="end">${esc(r.label)}</text>`;
+  r.vals.forEach((b,k)=>{const by=y+(rh-(bh*n+2*(n-1)))/2+k*(bh+2),x1=Math.min(x0,X(b.v)),w=Math.max(b.v?1.5:0,Math.abs(X(b.v)-x0));
+   if(w)h+=`<rect x="${x1}" y="${by}" width="${w}" height="${bh}" rx="${Math.min(3,w/2)}" fill="${b.color}"/>`});
+  h+=`<text class="val" x="${W-R+8}" y="${y+rh/2+4}">${esc(r.text||'')}</text></g>`});
+ if(opt.signed)h+=`<line x1="${x0}" x2="${x0}" y1="0" y2="${H}" stroke="#aab4bd"/>`;
+ el.innerHTML=h+'</svg>'}
+function draw(){
+ const zero=hideZero.checked;
+ VIEW=JOBS.filter(j=>{if(zero&&!j.price&&!j.cost)return false;const d=dateOf(j);if(!d)return nodate.checked;return inRange(d.slice(0,7))});
+ const defs=DEF.filter(d=>!d.date||inRange(d.date.slice(0,7)));
+ const sum=k=>VIEW.reduce((a,j)=>a+j[k],0),price=sum('price'),cost=sum('cost'),profit=price-cost,loss=defs.reduce((a,d)=>a+d.amt,0);
+ const pc=VIEW.filter(j=>j.price>0),pp=pc.reduce((a,j)=>a+j.price,0),pcst=pc.reduce((a,j)=>a+j.cost,0);
+ const rate=pp?(pp-pcst)/pp*100:null,noPrice=VIEW.filter(j=>!j.price&&j.cost).length;
+ tiles.innerHTML=[['제번',`${VIEW.length}<small> 건</small>`,noPrice?`수주금액 없는 제번 ${noPrice}건`:'',''],
+  ['수주금액',`${S(price)}<small> 원</small>`,F(price)+'원',''],['제조원가',`${S(cost)}<small> 원</small>`,F(cost)+'원',''],
+  ['이익금',`${S(profit)}<small> 원</small>`,'수주금액 − 제조원가',profit<0?'neg':''],
+  ['이익률',rate==null?'-':P(rate),'수주금액 있는 제번 기준',rate!=null&&rate<0?'neg':''],
+  ['불량 손실',`${S(loss)}<small> 원</small>`,`${defs.length}건 · ${defs.reduce((a,d)=>a+d.qty,0)}개`+(cost?` · 원가의 ${P(loss/cost*100)}`:''),'']]
+  .map(([k,v,s,c])=>`<div class="tile ${c}"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${esc(s)}</div></div>`).join('');
+ /* 월별 */
+ const dated=VIEW.filter(j=>dateOf(j)),ms=months(dated.map(j=>dateOf(j).slice(0,7))),by=k=>ms.map(m=>dated.filter(j=>dateOf(j).slice(0,7)===m).reduce((a,j)=>a+j[k],0));
+ c1sub.textContent=`${basis.value==='done'?'납기일':'수주일'}이 든 달에 그 제번의 금액을 모읍니다`+(VIEW.length-dated.length?` · 날짜 없는 제번 ${VIEW.length-dated.length}건은 빠짐`:'');
+ const sr=[{name:'수주금액',color:'#257de0',vals:by('price')},{name:'제조원가',color:'#f47230',vals:by('cost')}];
+ sr.extra=i=>'제번 '+dated.filter(j=>dateOf(j).slice(0,7)===ms[i]).length+'건';
+ vbars(c1,ms,sr,'날짜가 있는 제번이 없습니다 — 기준일을 바꾸거나 「전체」를 눌러 보세요.');
+ lineChart(c2,ms,ms.map(m=>{const a=dated.filter(j=>dateOf(j).slice(0,7)===m&&j.price>0),p=a.reduce((s,j)=>s+j.price,0),c=a.reduce((s,j)=>s+j.cost,0);return p?(p-c)/p*100:null}),'수주금액이 있는 제번이 없습니다.');
+ /* 원가 구성 */
+ const comp=[['원재료',sum('raw')],['구매품',sum('buy')],['외주가공',sum('mex')],['사내가공',sum('min')],['설계 (사내+외주)',sum('des')],['조립·검사',sum('asm')],['SET외주',sum('setx')],['경비',sum('exp')]].filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+ hbars(c3,comp.map(([k,v])=>({label:k,vals:[{v,color:'#257de0'}],text:`${S(v)} · ${P(cost?v/cost*100:0)}`,tip:`${k}\n${F(v)}원 · 제조원가의 ${P(cost?v/cost*100:0)}`})),{note:'제조원가가 아직 없습니다.',valW:104});
+ /* 제번별 이익률 */
+ const jr=pc.map(j=>({j,r:(j.price-j.cost)/j.price*100})).sort((a,b)=>a.r-b.r).slice(0,25);
+ hbars(c4,jr.map(({j,r})=>({label:j.job,job:j.job,vals:[{v:r,color:r<0?'#dc3c3d':'#257de0'}],text:(r<0?'▼ ':'')+P(r),tip:`${j.job} ${j.model||j.item}\n수주금액 ${F(j.price)}원\n제조원가 ${F(j.cost)}원\n이익금 ${F(j.price-j.cost)}원 · 이익률 ${P(r)}${r<0?' (적자)':''}`})),{signed:true,note:'수주금액이 있는 제번이 없습니다.',valW:70});
+ /* 목표 대비 */
+ const tg=VIEW.filter(j=>j.target>0).sort((a,b)=>(b.cost/b.target)-(a.cost/a.target)).slice(0,20);
+ hbars(c5,tg.map(j=>{const r=j.cost/j.target*100;return {label:j.job,job:j.job,vals:[{v:j.target,color:'#00b894'},{v:j.cost,color:'#f47230'}],text:(r>100?'▲ ':'')+'목표의 '+P(r),tip:`${j.job} ${j.model||j.item}\n목표가 ${F(j.target)}원\n제조원가 ${F(j.cost)}원 (목표의 ${P(r)}${r>100?' — 초과':''})`}}),{note:'목표가가 있는 제번이 없습니다 — 영업관리의 제작계획에서 목표가를 넣으면 나옵니다.',valW:104});
+ /* 불량 손실 — 사유별 */
+ const why=new Map();defs.forEach(d=>{const w=why.get(d.why)||{amt:0,qty:0,n:0};w.amt+=d.amt;w.qty+=d.qty;w.n++;why.set(d.why,w)});
+ hbars(c6,[...why.entries()].sort((a,b)=>b[1].amt-a[1].amt||b[1].qty-a[1].qty).map(([k,w])=>({label:k,vals:[{v:w.amt,color:'#6a4ce2'}],text:`${S(w.amt)} · ${w.qty}개`,tip:`${k}\n손실 ${F(w.amt)}원 · ${w.n}건 · ${w.qty}개`})),{note:'등록된 불량이 없습니다 — 사내외가공 발주의 부품 줄 [불량]에서 등록하면 여기에 모입니다.',valW:104});
+ const dm=months(defs.map(d=>d.date.slice(0,7)));c6t.style.display=dm.length?'':'none';
+ if(dm.length){const ds=[{name:'불량 손실',color:'#6a4ce2',vals:dm.map(m=>defs.filter(d=>d.date.slice(0,7)===m).reduce((a,d)=>a+d.amt,0))}];ds.extra=i=>defs.filter(d=>d.date.slice(0,7)===dm[i]).length+'건';vbars(c6m,dm,ds)}else c6m.innerHTML='';
+ /* 표 */
+ tb.innerHTML=VIEW.slice().sort((a,b)=>String(b.job).localeCompare(String(a.job))).map(j=>{const pr=j.price-j.cost,r=j.price?pr/j.price*100:null;
+  return `<tr data-job="${esc(j.job)}"><td>${esc(j.job)}</td><td>${esc(j.model)}</td><td>${esc(j.item)}</td><td class="c">${esc(j.order)}</td><td class="c">${esc(j.done)}</td><td class="num">${F(j.price)}</td><td class="num">${j.target?F(j.target):''}</td><td class="num">${F(j.cost)}</td><td class="num${pr<0?' negt':''}">${j.price?F(pr):''}</td><td class="num${r!=null&&r<0?' negt':''}">${r==null?'':P(r)}</td><td class="num">${F(j.mat)}</td><td class="num">${F(j.mex+j.min)}</td><td class="num">${F(j.des)}</td><td class="num">${F(j.asm)}</td><td class="num">${F(j.etc)}</td><td class="num">${j.loss?F(j.loss):''}</td></tr>`}).join('')||'<tr><td colspan="16" class="c" style="height:60px;color:#8a97a2">조건에 맞는 제번이 없습니다.</td></tr>';
+ countText.textContent=`제번 ${VIEW.length} / ${JOBS.length}건`;
+}
+function goJob(job){try{(window.parent.MES_GO||window.MES_GO)('금형원가 내역(부품별)',{job})}catch(e){msg(job+' — 금형원가내역을 열지 못했습니다.')}}
+document.addEventListener('click',e=>{const g=e.target.closest('[data-job]');if(g)goJob(g.dataset.job)});
+const tipEl=document.getElementById('tip');
+document.addEventListener('mousemove',e=>{const g=e.target.closest&&e.target.closest('[data-tip]');if(!g){tipEl.style.display='none';return}
+ tipEl.textContent=g.dataset.tip;tipEl.style.display='block';const w=tipEl.offsetWidth,h=tipEl.offsetHeight;
+ tipEl.style.left=Math.min(window.innerWidth-w-8,e.clientX+14)+'px';tipEl.style.top=Math.min(window.innerHeight-h-8,e.clientY+14)+'px'});
+function csv(){const h=['제번','모델','품명','수주일','납기일','수주금액','목표가','제조원가','이익금','이익률(%)','재료비','가공비','설계비','조립·검사','경비·SET외주','불량 손실'];
+ const rows=VIEW.map(j=>[j.job,j.model,j.item,j.order,j.done,j.price,j.target,j.cost,j.price?j.price-j.cost:'',j.price?((j.price-j.cost)/j.price*100).toFixed(1):'',j.mat,j.mex+j.min,j.des,j.asm,j.etc,j.loss]);
+ const t='\ufeff'+[h,...rows].map(a=>a.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv;charset=utf-8'}));a.download=`cost_kpi_${T0()}.csv`;a.click();URL.revokeObjectURL(a.href);msg(`${rows.length}행을 엑셀로 내보냈습니다.`)}
+window.MES={search:load,csv,setMessage:msg,reload:load};
+load();
+</script>
+<script src="mes_db.js?v=230"></script>
+<script>try{MESDB.onChange&&MESDB.onChange(['order_lines','design_results','nonconformances','expenses'],()=>{clearTimeout(window.__kt);window.__kt=setTimeout(load,800)})}catch(e){}</script>
+</body></html>

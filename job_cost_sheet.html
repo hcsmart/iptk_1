@@ -425,5 +425,7 @@ render();
 <script>/* v196: 관리제번 ▼ | 제번 ▼ 두 칸 선택 (금형원가(내역)과 같은 방식) */
 try{MESJOB.attachSplit("jobQ",{onPick:()=>load()}).then(()=>{document.querySelectorAll('span.lb').forEach(e=>{if(e.textContent==='공정')e.textContent='제번'});const ss=document.getElementById('jobQ_seq');if(ss)ss.style.width='150px'})}catch(e){}
 jobQ.addEventListener('keydown',e=>{if(e.key==='Enter')load()});
+/* v471: 다른 화면(원가 KPI 등)에서 제번을 넘겨받아 바로 조회한다 */
+try{window.MES=window.MES||{};MES.go=async function(p){const job=String((p||{}).job||'');if(!job)return;await waitDB();try{grpQ.checked=false}catch(e){}jobQ.value=job;try{jobQ.dispatchEvent(new Event('mesjob:set'))}catch(e){}await load()}}catch(e){}
 try{MESDB.onChange&&MESDB.onChange(['order_lines','design_results','machining_plan_parts'],()=>{clearTimeout(window.__jt);window.__jt=setTimeout(()=>{if(CURJOB)load()},500)})}catch(e){}</script>
 </body></html>
