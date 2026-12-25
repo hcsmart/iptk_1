@@ -170,6 +170,25 @@ h1{font-size:13px;margin:0 0 2px;letter-spacing:2px}
  .fig{height:auto}
  .note{margin-top:3px}.foot{margin-top:2px;font-size:9px}
 }
+/* v460: 도면을 크게 — 오른쪽 가공공정 선택 칸을 좁고 작게 (버튼·글자 축소, 설명은 접어 둠), QR 밑 글자를 없애고 QR 을 크게 */
+.top .strip .qr svg{width:108px;height:108px}
+@media screen{
+ .top .strip .qr:has(.qrwarn) svg{width:94px;height:94px}
+ .wrap{gap:8px;padding:8px}
+ .side{flex:0 0 330px;width:330px;min-width:0;padding:7px 8px;box-sizing:border-box;max-height:calc(100vh - 16px);overflow:auto;top:8px}
+ body[data-cols="1"] .side{flex-basis:230px;width:230px}
+ body[data-cols="3"] .side{flex-basis:450px;width:450px}
+ .side h3{font-size:12px;margin:0 0 4px;gap:5px}
+ .side details.hint{margin-bottom:5px}.side details.hint summary{cursor:pointer;color:#5d6b77;font-size:10.5px}
+ #btns{gap:3px;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pbtn{padding:2px 5px;font-size:11.5px;gap:4px;min-height:23px}
+ .pbtn .n{min-width:15px;height:15px;line-height:15px;font-size:10px;border-radius:8px}
+ .pbtn .v{font-size:10px}.pbtn .p,.pbtn .h{font-size:9.5px;padding:0 3px}
+ .pbtn .h input{width:11px;height:11px;margin-right:2px}
+ .tools{gap:3px;margin-top:6px}.tools button{height:23px;padding:0 6px;font-size:11px}
+}
+@media screen and (max-width:1100px){.side{flex:1 1 100%!important;width:auto!important;max-height:none}#btns{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media print{.top .strip .qr svg{width:104px;height:104px}}
 </style></head><body>
 <div class="wrap">
  <div class="sheet" id="sheet">
@@ -190,10 +209,14 @@ h1{font-size:13px;margin:0 0 2px;letter-spacing:2px}
    apply(v)})();
   /* v338: 도면 배율 — 도면 종이가 창 폭의 절반이 되게 (창 크기가 바뀌면 다시 계산) */
   (function(){const sh=document.getElementById('sheet');if(!sh)return;
-   function fit(){const w=sh.offsetWidth||1047;   /* 종이의 원래 폭(px) — offsetWidth 는 zoom 과 무관한 원래 값 */
-    const z=Math.max(.3,Math.min(1,(window.innerWidth*.5-20)/w));document.documentElement.style.setProperty('--sheet-zoom',z.toFixed(3))}
+   function fit(){const w=sh.offsetWidth||1047,h=sh.offsetHeight||718;   /* 종이의 원래 크기(px) — offsetWidth 는 zoom 과 무관한 원래 값 */
+    /* v460: 오른쪽 칸을 뺀 나머지 폭을 도면이 다 쓰되, 한 화면에 다 보이게 높이에도 맞춘다 (예전 크기(창 폭의 절반)보다 작아지지는 않음) */
+    const sd=document.querySelector('.side'),W=window.innerWidth,old=Math.min(1,(W*.5-20)/w);
+    const zw=W<=1100?(W-20)/w:(W-(sd?sd.offsetWidth:330)-28)/w,zh=(window.innerHeight-18)/h;
+    const z=Math.max(.3,Math.min(1.8,Math.max(old,Math.min(zw,zh))));document.documentElement.style.setProperty('--sheet-zoom',z.toFixed(3))}
+   try{new ResizeObserver(fit).observe(document.querySelector('.side'));new ResizeObserver(fit).observe(sh)}catch(e){}
    fit();window.addEventListener('resize',fit);window.addEventListener('load',fit)})();</script>
-  <div class="hint">공정 마스터 전체입니다. 누르는 순서대로 도면 위 띠에 번호가 붙고, 다시 누르면 빠집니다. 띠나 이 목록 위 칸의 공정을 끌어 놓으면 순서가 바뀌고, 구분선 아래로 끌어 놓으면 빠집니다. 아래 칸 버튼을 띠·위 칸으로 끌어 오면 원하는 자리에 들어갑니다. 파란 「계획」 표시는 이 부품의 가공계획에 있는 공정입니다.</div>
+  <details class="hint"><summary>ⓘ 사용법</summary>공정 마스터 전체입니다. 누르는 순서대로 도면 위 띠에 번호가 붙고, 다시 누르면 빠집니다. 띠나 이 목록 위 칸의 공정을 끌어 놓으면 순서가 바뀌고, 구분선 아래로 끌어 놓으면 빠집니다. 아래 칸 버튼을 띠·위 칸으로 끌어 오면 원하는 자리에 들어갑니다. 파란 「계획」 표시는 이 부품의 가공계획에 있는 공정입니다.</details>
   <div id="btns"></div>
   <div class="tools">
    <button id="bAll" title="이 부품의 가공계획 순서 그대로 넣습니다">▶ 계획 순서대로</button>
@@ -215,5 +238,5 @@ h1{font-size:13px;margin:0 0 2px;letter-spacing:2px}
 <div class="ov" id="ov"><div class="bar"><b id="ovT">원본 이미지</b><span id="ovS"></span><span class="sp"></span><button id="ovFit">화면 맞춤</button><button id="ovReal">실제 크기</button><button id="ovClose">닫기 (Esc)</button></div><div class="body" id="ovB"></div></div>
 <script src="mes_qr.js?v=92"></script>
 <script src="mes_imgedit.js?v=196"></script>
-<script src="drawboard.js?v=398"></script>
+<script src="drawboard.js?v=460"></script>
 </body></html>
