@@ -140,6 +140,23 @@
   if(!r.job)r.job=jobOfName(file.name);
   return {...r,nameBase:baseOfName(file.name)};
  }
+ /* v459: 파일의 모든 시트를 종류(mat=원자재 · pur=표준품 · ''=모름)와 함께 돌려준다 — 화면에서 시트를 골라 넣을 수 있게 */
+ /* 시트 종류 어림 — 제목이 「형식(TYPE)」「수량(Q'TY)」처럼 괄호가 붙어 std() 가 못 알아본 표, 또는 시트 이름(원자재·표준품)으로 */
+ function guess(grid,name){
+  for(let i=0;i<Math.min((grid||[]).length,25);i++){const t=(grid[i]||[]).map(T).filter(Boolean);
+   if(!t.some(c=>/금\s*형\s*번\s*호|품\s*번|부품\s*번호|part\s*(no|number|code)|p\/?no|item\s*no/i.test(c)))continue;
+   if(t.some(c=>/재\s*질|소\s*재|material/i.test(c)))return 'mat';
+   if(t.some(c=>/형\s*식|type|maker|제\s*조\s*사|메이커/i.test(c)))return 'pur';}
+  const n=String(name||'');
+  if(/원\s*자\s*재|원\s*재\s*료|소\s*재|raw/i.test(n))return 'mat';
+  if(/표\s*준\s*품|구\s*매\s*품|std|standard|purchase/i.test(n))return 'pur';
+  return '';
+ }
+ async function all(file){
+  const ss=(await sheets(file)).filter(s=>s.grid.length);
+  return ss.map(s=>{const r=norm(s.grid)||std(s.grid);const o=r?{...r}:{kind:'',job:job(s.grid),rows:s.grid.length,grid:s.grid};
+   return {...o,kind:o.kind||guess(s.grid,s.name),sheet:s.name,struck:s.struck,job:o.job||jobOfName(file.name),nameBase:baseOfName(file.name)}});
+ }
  const tsv=g=>g.map(r=>r.map(c=>T(c)).join('\t')).join('\n');
- window.MESPLXL={norm,std,kindOf,read,job,tsv,jobOfName,baseOfName};
+ window.MESPLXL={norm,std,kindOf,read,all,guess,job,tsv,jobOfName,baseOfName};
 })();

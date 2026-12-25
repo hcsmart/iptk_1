@@ -49,7 +49,7 @@ tbody tr.new td{color:#1d4f86}
 .xfile select{height:26px;border:1px solid #aeb9c3}
 #xStrike{font-size:11px;color:#8a3a3a;margin:4px 0 0}
 body.drag-on .screen{outline:3px dashed #2f75b5;outline-offset:-6px}
-</style><script src="mes_view.js?v=453" data-base data-tap="tbody tr"></script><script src="mes_plxl.js?v=428"></script><!-- v415: 모바일 보기 -->
+</style><script src="mes_view.js?v=453" data-base data-tap="tbody tr"></script><script src="mes_plxl.js?v=459"></script><!-- v415: 모바일 보기 -->
 </head><body><div class="screen">
 <div class="title"><h1>PartList 등록(구매품)</h1><small>설계관리 · PARTLIST</small></div>
 
@@ -101,7 +101,7 @@ body.drag-on .screen{outline:3px dashed #2f75b5;outline-offset:-6px}
   <div class="xfile" id="xDrop">
    <button class="btn pri" onclick="xFile.click()" title=".xlsx · .xls · .csv">📂 엑셀파일 선택</button>
    <input type="file" id="xFile" accept=".xlsx,.xlsm,.xls,.csv" style="display:none" onchange="xlsFile(this.files[0]);this.value=''">
-   <select id="xSheet" style="display:none" onchange="xlsSheet(this.value)" title="시트 선택"></select>
+   <select id="xSheet" style="display:none" onchange="xlsSheet(this.value)" title="파일에 시트가 여러 개면 여기서 고릅니다 — [원자재]·[표준품] 표시는 시트 제목행을 보고 자동으로 붙입니다"></select>
    <span class="fi" id="xFileInfo">PART LIST(표준품) 엑셀파일을 고르거나 여기로 끌어놓으세요. 관리제번은 파일에서 읽고, <s>취소선</s> 행은 제외합니다.</span>
   </div>
   <div style="padding:7px 9px;background:#e9f1f8;border:1px solid #bfd2e2;margin-bottom:6px;line-height:1.7">
@@ -503,13 +503,18 @@ async function xlsFile(file){
    const ks=sheets.map(sh=>{const n=MESPLXL.norm(sh.grid);
     if(n&&n.kind==='pur'){sh.dgJob=n.job||MESPLXL.jobOfName(nm);sh.grid=n.grid;sh.skip=n.skip||0;return 'pur'}
     return n?n.kind:MESPLXL.kindOf(sh.grid)||(xHasHead(sh.grid)?'?':'')});
+   sheets.forEach((sh,i)=>{sh.kind=(ks[i]==='?'?'':ks[i])||(MESPLXL.guess?MESPLXL.guess(sh.grid,sh.name):'')});   /* v459: 시트 종류 (mat=원자재 · pur=표준품) */
    if(ks.includes('mat')&&!ks.some(k=>k&&k!=='mat'))throw new Error('원재료 PART LIST 파일입니다 — 「PartList 등록(원재료)」 화면에 끌어다 놓으세요.')}
   sheets.forEach(sh=>{sh.job=sh.dgJob||xFindJob(sh.grid);sh.ok=xHasHead(sh.grid)});
   XF={name:nm,kind:ext,sheets,cur:0};
   const cj=curJobNo();
-  let pick=sheets.findIndex(sh=>sh.ok&&cj&&sh.job&&(sh.job===cj||sh.job.startsWith(cj)));
+  /* v459: 표준품 시트를 먼저 고른다 (원자재 시트는 뒤로) */
+  const nm_=sh=>sh.kind!=='mat';
+  let pick=sheets.findIndex(sh=>sh.ok&&nm_(sh)&&cj&&sh.job&&(sh.job===cj||sh.job.startsWith(cj)));
+  if(pick<0)pick=sheets.findIndex(sh=>sh.kind==='pur');
+  if(pick<0)pick=sheets.findIndex(sh=>sh.ok&&nm_(sh));
   if(pick<0)pick=sheets.findIndex(sh=>sh.ok);if(pick<0)pick=0;
-  xSheet.innerHTML=sheets.map((sh,i)=>`<option value="${i}">${esc(sh.name)}${sh.job?' · '+esc(sh.job):''}${sh.ok?'':' (머리행 없음)'}</option>`).join('');
+  xSheet.innerHTML=sheets.map((sh,i)=>`<option value="${i}">${esc(sh.name)} · [${sh.kind==='mat'?'원자재':sh.kind==='pur'?'표준품':'구분 모름'}]${sh.job?' · '+esc(sh.job):''}${sh.ok?'':' (머리행 없음)'}</option>`).join('');
   xSheet.style.display=sheets.length>1?'':'none';xSheet.value=String(pick);
   xlsSheet(pick);
  }catch(e){XF=null;xFileInfo.innerHTML=`<span style="color:#b04a4a">불러오기 실패: ${esc(String(e.message||e).slice(0,140))}</span>`}
@@ -523,6 +528,7 @@ function xlsSheet(i){
  xFileInfo.innerHTML=`📄 <b>${esc(XF.name)}</b>`+(XF.sheets.length>1?` · 시트 <b>${esc(sh.name)}</b>`:'')
   +(sh.job?` · 관리제번 <b style="color:${cj&&cj!==sh.job?'#b45309':'#1d6b3a'}">${esc(sh.job)}</b>`+(cj&&cj!==sh.job?` <span style="color:#b45309">(화면 제번 ${esc(cj)} 과 다름 — 추가할 때 선택)</span>`:(!cj?' <span style="color:#1d6b3a">(추가할 때 이 제번으로 선택)</span>':'')):' · <span style="color:#8a5a00">관리제번 칸 없음 — 화면 제번으로 추가</span>')
   +(XF.kind==='xls'||XF.kind==='csv'?' · <span style="color:#8a5a00">.xls·.csv 는 취소선을 읽지 못합니다 — 취소 행은 미리보기에서 확인하세요</span>':'');
+ if(sh.kind==='mat')xFileInfo.innerHTML+=' — <b style="color:#b3261e">원자재 시트로 보입니다. 표준품 시트를 고르거나, 원자재는 「PartList 등록(원재료)」 화면에서 넣으세요.</b>';
  xStrike.textContent=[sh.struck.length?`취소선 ${sh.struck.length}행 제외: ${sh.struck.slice(0,8).join(' · ')}${sh.struck.length>8?' …':''}`:'',sh.skip?`제목·빈 품번 ${sh.skip}줄 제외`:''].filter(Boolean).join(' · ');
  if(!curJobNo()&&sh.job)xJob.textContent=sh.job+' (파일)';
 }
