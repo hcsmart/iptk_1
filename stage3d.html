@@ -1,0 +1,101 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>입체보기</title>
+<style>
+html,body{height:100%;margin:0;overflow:hidden;background:#eef2f5;font-family:"Malgun Gothic","맑은 고딕",Arial,sans-serif;font-size:12px;color:#22303a}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#bar{position:absolute;left:10px;top:8px;right:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;pointer-events:none}
+#bar>*{pointer-events:auto}
+#ttl{font-size:15px;font-weight:700;background:rgba(255,255,255,.92);border:1px solid #c5d0d8;border-radius:6px;padding:5px 10px}
+#lg{display:flex;gap:10px;flex-wrap:wrap;background:rgba(255,255,255,.92);border:1px solid #c5d0d8;border-radius:6px;padding:5px 10px}
+#lg i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.btn{height:28px;padding:0 10px;border:1px solid #9ba8b4;background:linear-gradient(#fff,#dfe6eb);cursor:pointer;border-radius:4px;font:inherit}
+#x{margin-left:auto;font-weight:700}
+#help{position:absolute;left:10px;bottom:8px;background:rgba(255,255,255,.9);border:1px solid #c5d0d8;border-radius:6px;padding:4px 9px;color:#56646f}
+#tip{position:fixed;z-index:9;pointer-events:none;display:none;background:#fff;border:1px solid #b9c4cd;border-radius:5px;box-shadow:0 3px 10px rgba(0,0,0,.16);padding:6px 9px;white-space:pre-line;line-height:1.5;max-width:300px}
+#err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;color:#8a4f08;font-size:14px;padding:20px}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three/three.module.min.js"}}</script>
+</head><body>
+<canvas id="cv"></canvas>
+<div id="bar"><span id="ttl">입체보기</span><span id="lg"></span>
+ <button class="btn" id="bLab" title="품번 이름표를 켜고 끕니다">이름표 끄기</button><button class="btn" id="bTop" title="위에서 내려다봅니다">위에서</button><button class="btn" id="bHome" title="처음 보던 방향으로">처음 방향</button>
+ <button class="btn" id="x" title="입체보기를 닫고 발주 화면으로">✕ 닫기</button></div>
+<div id="help">가로 = 공정 번호(가장 긴 부품의 공정 수 기준) · 세로 = 금형 · 부품은 자기 공정 수 대비 진행한 만큼 이동 · 마지막 공정까지 끝나면 사라짐<br>마우스 왼쪽 끌기 = 돌리기 · 휠 = 확대 · 오른쪽 끌기 = 이동 · <b>부품을 누르면 발주 화면의 그 부품 줄로 갑니다</b></div>
+<div id="tip"></div><div id="err"></div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from './lib/three/OrbitControls.js';
+const host=window.parent&&window.parent!==window?window.parent:window.opener;
+const fail=t=>{const e=document.getElementById('err');e.style.display='flex';e.textContent=t};
+const COLORS={wait:['미발주','#a9b3bc'],order:['발주·출고','#257de0'],house:['사내작업','#f47230']};
+let D=null;try{D=host&&host.stage3dData&&host.stage3dData()}catch(e){}
+if(!D||!D.parts||!D.parts.length)fail(D&&D.done?`부품 ${D.done}개가 모두 마지막 공정까지 끝났습니다 — 진행 중인 부품이 없습니다.`:'보여 줄 부품이 없습니다 — 발주 화면에서 제번을 고른 뒤 [입체보기]를 누르세요.');
+else try{start()}catch(e){fail('입체 화면을 열지 못했습니다: '+String(e.message||e).slice(0,120))}
+function start(){
+ document.getElementById('ttl').textContent=`입체보기 — 금형 ${D.jobs.length}개 · 진행 중 부품 ${D.parts.length}개`+(D.done?` · 완료 ${D.done}개는 숨김`:'');
+ document.getElementById('lg').innerHTML=Object.values(COLORS).map(([n,c])=>`<span><i style="background:${c}"></i>${n}</span>`).join('')+'<span><i style="background:#fff;border:2px solid #dc3c3d;width:8px;height:8px"></i>불량 있음</span>';
+ const cv=document.getElementById('cv'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+ const scene=new THREE.Scene();scene.background=new THREE.Color('#eef2f5');
+ const cam=new THREE.PerspectiveCamera(42,1,.1,2000);
+ scene.add(new THREE.HemisphereLight('#ffffff','#b8c2cc',1.5));const sun=new THREE.DirectionalLight('#ffffff',1.6);sun.position.set(-8,22,14);scene.add(sun);
+ const ctl=new OrbitControls(cam,cv);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI/2-.03;
+ /* 글자 그림 */
+ const textTex=(lines,o)=>{o=o||{};const c=document.createElement('canvas'),w=o.w||256,h=o.h||128;c.width=w;c.height=h;const g=c.getContext('2d');
+  if(o.bg){g.fillStyle=o.bg;g.beginPath();g.roundRect(2,2,w-4,h-4,o.r||14);g.fill();if(o.line){g.strokeStyle=o.line;g.lineWidth=4;g.stroke()}}
+  g.textAlign='center';g.textBaseline='middle';
+  lines.forEach((L,i)=>{g.font=`${L.b?'700 ':''}${L.s}px "Malgun Gothic","맑은 고딕",sans-serif`;g.fillStyle=L.c||'#22303a';let t=String(L.t);while(g.measureText(t).width>w-14&&t.length>2)t=t.slice(0,-2)+'…';g.fillText(t,w/2,L.y)});
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t};
+ /* 공정 칸 × 금형(제번) 줄 — 가로 = 공정 번호, 세로 = 금형 */
+ const GAP=.35,CELL=1.9,lanes=D.lanes,n=lanes.length,jobs=D.jobs;
+ const at=(j,i)=>D.parts.filter(p=>p.job===j&&p.lane===i);
+ const colsOf=lanes.map((_,i)=>Math.max(1,Math.min(12,Math.ceil(Math.max(1,...jobs.map(J=>at(J.job,i).length))/2)))   /* 금형 한 줄이 두 줄 깊이를 넘지 않게 옆으로 편다 */),LWs=colsOf.map(c=>Math.max(2.4,c*CELL+.4));
+ const span=LWs.reduce((a,b)=>a+b+GAP,-GAP),xs=[];LWs.reduce((x,w,i)=>{xs[i]=x+w/2;return x+w+GAP},-span/2);
+ const dps=jobs.map(J=>Math.max(1,...lanes.map((_,i)=>Math.ceil(at(J.job,i).length/colsOf[i])))*CELL+.3),depth=dps.reduce((a,b)=>a+b+GAP,-GAP),zs=[];dps.reduce((z,d,k)=>{zs[k]=z+d/2;return z+d+GAP},-depth/2);
+ const dims=D.parts.flatMap(p=>p.dim||[]),mx=Math.max(1,...dims),sc=d=>Math.max(.18,Math.sqrt(d/mx)*1.7);   /* 큰 판과 작은 핀이 같이 보이게 제곱근으로 줄인다 */
+ const pick=[],labels=[],loader=new THREE.TextureLoader();loader.setCrossOrigin('anonymous');
+ lanes.forEach((L,i)=>{const x=xs[i],LW=LWs[i];
+  const hd=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(LW-.2,4.2),Math.min(LW-.2,4.2)*.4),new THREE.MeshBasicMaterial({map:textTex([{t:L.no,s:74,y:48,b:1,c:'#1f4e79'},{t:L.name||'',s:26,y:104,c:'#405266'}],{w:320,h:128,bg:'#ffffff',line:'#9bb3c9'}),transparent:true}));
+  hd.rotation.x=-Math.PI/2;hd.position.set(x,.011,depth/2+1.1);scene.add(hd);
+  const tot=D.parts.filter(p=>p.lane===i).length;
+  const cnt=new THREE.Sprite(new THREE.SpriteMaterial({map:textTex([{t:tot+'개',s:40,y:40,b:1,c:'#56646f'}],{w:160,h:80}),transparent:true,depthTest:false}));cnt.scale.set(1.8,.9,1);cnt.position.set(x,.5,-depth/2-.6);scene.add(cnt)});
+ jobs.forEach((J,k)=>{const z=zs[k],dp=dps[k];
+  /* 금형 이름표 (왼쪽) */
+  const jl=new THREE.Mesh(new THREE.PlaneGeometry(4.6,Math.min(1.5,dp)),new THREE.MeshBasicMaterial({map:textTex([{t:J.job,s:44,y:42,b:1,c:'#1f4e79'},{t:(J.model||'')+' · '+J.n+'개',s:26,y:96,c:'#405266'}],{w:400,h:128,bg:'#ffffff',line:'#9bb3c9'}),transparent:true}));
+  jl.rotation.x=-Math.PI/2;jl.position.set(-span/2-2.7,.011,z);scene.add(jl);
+  lanes.forEach((L,i)=>{const x=xs[i],LW=LWs[i],COLS=colsOf[i],arr=at(J.job,i);
+   const fl=new THREE.Mesh(new THREE.BoxGeometry(LW,.12,dp),new THREE.MeshStandardMaterial({color:i===n-1?'#dff0e2':L.kind==='wait'?'#e3e7eb':((i+k)%2?'#dbe6f1':'#e7eef6'),roughness:.9}));fl.position.set(x,-.06,z);scene.add(fl);
+   arr.forEach((p,q)=>{const col=q%COLS,row=Math.floor(q/COLS),nc=Math.min(COLS,arr.length),px=x+(col-(nc-1)/2)*CELL,pz=z-dp/2+.15+row*CELL+CELL/2;
+    const color=COLORS[p.state][1];let geo,h;
+    if(p.dim&&p.round){const r=sc(p.dim[0])/2,len=sc(p.dim[p.dim.length-1]);geo=new THREE.CylinderGeometry(r,r,len,28);geo.rotateZ(Math.PI/2);h=r*2}
+    else if(p.dim&&p.dim.length>=3){const [t,w,l]=p.dim;h=sc(t)*.7;geo=new THREE.BoxGeometry(sc(l),h,sc(w))}
+    else{h=.5;geo=new THREE.BoxGeometry(1.25,h,.8)}
+    const side=new THREE.MeshStandardMaterial({color,roughness:.55,metalness:.25});let mats=side;
+    if(!p.round){const top=new THREE.MeshStandardMaterial({color:p.img?'#ffffff':color,roughness:.6,metalness:p.img?0:.25});
+     if(p.img)loader.load(p.img,t=>{t.colorSpace=THREE.SRGBColorSpace;top.map=t;top.needsUpdate=true},undefined,()=>{top.color.set(color)});
+     else if(!p.dim){top.map=textTex([{t:p.part,s:34,y:36,b:1,c:'#fff'},{t:p.name||'',s:22,y:88,c:'#fff'}],{w:256,h:128,bg:color});top.color.set('#ffffff')}
+     mats=[side,side,top,side,side,side]}
+    const m=new THREE.Mesh(geo,mats);m.position.set(px,h/2+.005,pz);m.userData=p;scene.add(m);pick.push(m);
+    if(p.defect){const e=new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:'#dc3c3d'}));e.scale.setScalar(1.04);m.add(e)}
+    const lb=new THREE.Sprite(new THREE.SpriteMaterial({map:textTex([{t:p.part,s:30,y:32,b:1}],{w:200,h:64,bg:'rgba(255,255,255,.92)',line:p.defect?'#dc3c3d':'#9ba8b4',r:10}),transparent:true,depthTest:false}));
+    lb.scale.set(1.5,.48,1);lb.position.set(px,h+.5,pz);scene.add(lb);labels.push(lb)})})});
+ /* 카메라 */
+ const far=()=>{const a=window.innerWidth/window.innerHeight,t=Math.tan(cam.fov*Math.PI/360);return Math.max((span/2+4.5)/(t*a),(depth/2+2.5)/t)};
+ const home=()=>{const d=far()*1.3;cam.position.set(0,d*.62,d*.68+depth*.2);ctl.target.set(0,0,.6);ctl.update()};home();
+ document.getElementById('bHome').onclick=home;
+ document.getElementById('bTop').onclick=()=>{cam.position.set(0,far()*1.02,.01);ctl.target.set(0,0,.6);ctl.update()};
+ const bl=document.getElementById('bLab');bl.onclick=()=>{const on=!labels[0]||!labels[0].visible;labels.forEach(l=>l.visible=on);bl.textContent=on?'이름표 끄기':'이름표 켜기'};
+ document.getElementById('x').onclick=()=>{try{host.stage3dClose()}catch(e){window.close()}};
+ const fit=()=>{const w=window.innerWidth,h=window.innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};fit();window.addEventListener('resize',fit);
+ /* 올리기·누르기 */
+ const ray=new THREE.Raycaster(),mv=new THREE.Vector2(),tip=document.getElementById('tip');let hot=null,down=null;
+ const hit=e=>{mv.set(e.clientX/window.innerWidth*2-1,-(e.clientY/window.innerHeight)*2+1);ray.setFromCamera(mv,cam);const a=ray.intersectObjects(pick,false);return a.length?a[0].object:null};
+ const glow=(m,on)=>{(Array.isArray(m.material)?m.material:[m.material]).forEach(x=>{if(x.emissive)x.emissive.set(on?'#33414d':'#000000')})};
+ cv.addEventListener('pointermove',e=>{const m=hit(e);if(m!==hot){if(hot)glow(hot,false);hot=m;if(m)glow(m,true)}
+  cv.style.cursor=m?'pointer':'grab';if(!m){tip.style.display='none';return}const p=m.userData;
+  tip.textContent=`[${p.job}] ${p.part}  ${p.name||''}\n${p.where}\n상태: ${p.stateText}${p.vendor?'\n업체: '+p.vendor:''}${p.spec?'\n규격: '+p.spec+(p.shape?' ('+p.shape+')':''):''}\n소요수 ${p.qty}${p.defect?' · 불량 '+p.defect:''}\n— 누르면 발주 화면의 이 부품으로`;
+  tip.style.display='block';tip.style.left=Math.min(window.innerWidth-tip.offsetWidth-8,e.clientX+14)+'px';tip.style.top=Math.min(window.innerHeight-tip.offsetHeight-8,e.clientY+14)+'px'});
+ cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
+ cv.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const m=hit(e);if(m){try{host.stage3dPick(m.userData.job,m.userData.part,m.userData.proc)}catch(err){}}});
+ window.STAGE={parts:pick.length,lanes:n,jobs:jobs.length,pickAt:i=>{const p=pick[i].userData;host.stage3dPick(p.job,p.part,p.proc)}};
+ R.setAnimationLoop(()=>{ctl.update();R.render(scene,cam)});
+}
+</script></body></html>
