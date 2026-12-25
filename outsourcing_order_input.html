@@ -470,8 +470,9 @@ function venFind(){const q=(venQ.value||'').trim().toLowerCase();
 function renderVendors(){venBody.innerHTML=venView.map((v,i)=>`<tr class="${i===venIdx?'sel':''}" onclick="pickVendor(${i})"><td>${v}</td></tr>`).join('')}
 var MAXSTEP=10;  /* v149: 부품별 가공공정은 공정1~10 까지 (화면보다 넓으면 가로 스크롤) */
 /* v330: 공정10 칸 [✕ 삭제] — 잘못 등록된 품번 행 삭제 (이전 차수 줄에서는 숨김) · v335: 전체 부품 보기에서도 보인다 */
-const DELBTN=(r,ri)=>r.old?'':`<button class="btn" style="height:20px;padding:0 7px;font-size:11px;color:#a03235" onclick="event.stopPropagation();partDel(${ri})" title="잘못 등록된 품번 — 이 품번의 외주가공 발주·입고·차수·사내완료 기록과 가공계획·PartList(원재료) 행을 지웁니다">✕ 삭제</button>`;
+const DELBTN=(r,ri)=>r.old?'':DEFBTN(r,ri)+`<button class="btn" style="height:20px;padding:0 7px;font-size:11px;color:#a03235" onclick="event.stopPropagation();partDel(${ri})" title="잘못 등록된 품번 — 이 품번의 외주가공 발주·입고·차수·사내완료 기록과 가공계획·PartList(원재료) 행을 지웁니다">✕ 삭제</button>`;
 function renderRoutes(){
+ try{defEnsure()}catch(e){}
  const A=ALL,HID=[],vf=String(VF.v||'').toLowerCase();
  const H=ROUTES.map((r,ri)=>{
   if(A)useJob(r.job);
@@ -505,7 +506,7 @@ function renderRoutes(){
    `<td class="pimg" onclick="event.stopPropagation();drawBoard(${ri})" title="${_esc(r.part)} — 클릭하면 그림보드 (공정 순서 표시 · 인쇄 · PDF)">${PIMG[r.part]?`<img src="${_esc(window.MESDB&&MESDB.thumbUrl?MESDB.thumbUrl(PIMG[r.part]):PIMG[r.part])}" data-full="${_esc(PIMG[r.part])}" onerror="window.MESDB&&MESDB.thumbFallback&&MESDB.thumbFallback(this)" loading="lazy">`:(PDWG[r.part]?'':'<span style="color:#b8c2ca;font-size:11px;cursor:pointer" title="그림 없음 — 그래도 그림보드는 열 수 있습니다">보드</span>')}${dwgBadge(r.part)}</td>`+
    `<td>${_esc(r.part)}${tag?'&nbsp;'+tag:''}</td>`+
    `<td>${_esc(r.name)}</td>`+
-   `<td class="c">${r.qty==null?'':Number(r.qty)}</td>`+
+   `<td class="c">${r.qty==null?'':Number(r.qty)}${DEFTAG(r)}</td>`+
    (r.steps||[]).map((s,i)=>{const c=stepCode(s);if(!c)return '<td></td>';
      if(isHouse(r,i)){
        const hi=houseInfo(r,i),hdone=hi.min>0,todo=firstTodo(r);
@@ -1159,7 +1160,7 @@ async function ctxOrder(ev,head){
  const eh=extras.length?' hidden':'';
  const unified=extras.length?`<div class="note" style="margin-top:6px;background:#eef7e9;border-color:#9ccb8a;color:#2f5f1f"><label style="cursor:pointer"><input type="checkbox" id="cxExtraOn" checked onchange="ctxAmt()"> 체크한 <b>${extras.length}개 품번</b>의 같은 공정(${_esc(wantCodes.map(procName).join(' → '))})도 함께 발주 — 위는 공통 항목, 아래 표에서 행마다 <b>수량·단가·금액</b>을 각각 넣으세요 (업체를 고르면 공정별 단가 자동조회 · 금액은 자동이지만 직접 고칠 수 있습니다)</label></div>
    <table class="stp multi"><thead><tr><th>품번</th><th style="width:88px">공정</th><th style="width:56px">수량</th><th style="width:94px">단가</th><th style="width:94px">금액</th></tr></thead>
-    <tbody>${CTX.tableRows.map(x=>{const id=x.ri+'_'+x.k;return `<tr${x.main?' class="main"':''}><td title="${_esc(x.r.name||'')}${x.main?' (우클릭한 품번)':''}">${_esc(x.r.part)}</td><td class="c">공정${x.k+1} ${_esc(procName(stepCode(x.r.steps[x.k])))}</td><td><input id="cxEQ${id}" class="r" value="${Number(x.r.qty)||1}" inputmode="numeric" onchange="ctxAmt()"></td><td><input id="cxEP${id}" inputmode="numeric" placeholder="단가" onchange="ctxPriceEdit(this)"></td><td><input id="cxEA${id}" inputmode="numeric" placeholder="자동" title="단가×수량으로 자동 계산 — 직접 고칠 수 있습니다" onchange="ctxAmtEdit(this)"></td></tr>`}).join('')}</tbody>
+    <tbody>${CTX.tableRows.map(x=>{const id=x.ri+'_'+x.k;return `<tr${x.main?' class="main"':''}><td title="${_esc(x.r.name||'')}${x.main?' (우클릭한 품번)':''}">${_esc(x.r.part)}</td><td class="c">공정${x.k+1} ${_esc(procName(stepCode(x.r.steps[x.k])))}</td><td><input id="cxEQ${id}" class="r" value="${stepQty(x.r,x.k)}" inputmode="numeric" onchange="ctxAmt()"></td><td><input id="cxEP${id}" inputmode="numeric" placeholder="단가" onchange="ctxPriceEdit(this)"></td><td><input id="cxEA${id}" inputmode="numeric" placeholder="자동" title="단가×수량으로 자동 계산 — 직접 고칠 수 있습니다" onchange="ctxAmtEdit(this)"></td></tr>`}).join('')}</tbody>
     <tfoot><tr><th colspan="4" class="r">발주 합계</th><th class="r" id="cxETot">0</th></tr></tfoot></table>
    ${skipped.length?`<div class="note">함께 발주에서 제외: ${_esc(skipped.join(', '))}</div>`:''}`:'';
  const dv=planV(r,(idx[0]??i))||curVendor();   /* v400: 계획 업체가 있으면 그 업체를 먼저 고른다 */
@@ -1171,7 +1172,7 @@ async function ctxOrder(ev,head){
   :CTX.extra?`<div class="note" style="border-color:#e5ad62;background:#fff7ea;color:#8a4f08"><b>추가발주</b> — 입고가 끝난 이 공정에 발주를 한 건 더 냅니다(재가공·추가 수량). 기존 발주·입고 이력은 그대로 두고, 공정 칸에는 합계 발주/입고 수량이 보이며 새 건이 입고될 때까지 <b>출고</b> 상태가 됩니다. 뒤 공정은 바뀌지 않습니다.</div>`:'';
  const common=`
    <label>협력업체</label><select id="cxVendor" class="full" onchange="ctxPrice()"><option value="">(업체 선택)</option>${vopts}</select>
-   <label${eh}>발주수량</label><input id="cxQty" class="r" value="${Number(r.qty)||1}" inputmode="numeric" onchange="ctxAmt()"${eh}>
+   <label${eh}>발주수량</label><input id="cxQty" class="r" value="${stepQty(r,i)}" inputmode="numeric" onchange="ctxAmt()"${eh}>
    <label>발주일</label><input id="cxOdate" type="date" value="${today}" onchange="ctxPrice()">
    <label>입고요구일</label><input id="cxRdate" type="date" value="${rd}">`;
  let title,body;
@@ -1357,7 +1358,7 @@ function batchOpen(ri,ev){
   const vo=(dv&&!VENDORS.includes(dv)?[dv,...VENDORS]:VENDORS).map(v=>`<option value="${_esc(v)}"${v===dv?' selected':''}>${_esc(v)}</option>`).join('');
   return `<tr><td class="c"><input type="checkbox" id="bxC${k}" checked onchange="batchAmt()"></td><td>공정${k+1} ${_esc(procName(c))}</td>
    <td><select id="bxV${k}" style="width:100%;height:24px" onchange="batchAmt()"><option value="">(발주처 선택)</option>${vo}</select></td>
-   <td><input id="bxQ${k}" class="r" style="width:100%;height:24px;text-align:right;box-sizing:border-box" value="${qty}" inputmode="numeric" onchange="batchAmt()"></td>
+   <td><input id="bxQ${k}" class="r" style="width:100%;height:24px;text-align:right;box-sizing:border-box" value="${stepQty(r,k)}" inputmode="numeric" onchange="batchAmt()"></td>
    <td><input id="bxP${k}" style="width:100%;height:24px;text-align:right;box-sizing:border-box" value="${p?_won(p):''}" placeholder="단가" inputmode="numeric" onchange="batchAmt()"></td>
    <td class="r" id="bxA${k}">0</td></tr>`}).join('');
  ctxOpen(ev,`${r.part} — 일괄발주 (${ks.length}개 공정)`,'',head+`
@@ -1980,6 +1981,108 @@ async function boardApply0(d){
 /* 처리 후 공통: 캐시 비우고 → 알림 → 공정 리스트 재조회 */
 /* v330: 공정10 칸 [✕ 삭제] — 잘못 등록된 품번 행을 없앤다.
    그 품번의 이 제번 외주가공 발주(모든 차수)·입고 회차·차수·사내가공 완료 기록과 가공계획·PartList(원재료) 행을 지운다. */
+/* v470: 공정 불량 등록 — 부품 줄 맨 오른쪽 [불량]. 수량·발생 공정·사유를 적으면 부적합(nonconformances)에 남고,
+   그때까지 들어간 재료비·외주가공비·사내 인건비를 「불량 손실」로 기록한다(금형원가내역에 따로 표시 — 총원가에 다시 더하지 않는다).
+   발생 공정 뒤의 아직 발주하지 않은 공정은 발주수량이 (소요수 − 불량)으로 나온다. 이미 발주된 뒤 공정은 바꾸지 않고 알려만 준다. */
+const DEFECT=new Map(),DEF_JOBS=new Set();let DEF_BUSY=false;
+const defJob=r=>(r&&r.job)||curJobNo();
+const defKey=(job,part,cyc)=>[job||'',part||'',Number(cyc)||1].join('|');
+const defList=r=>DEFECT.get(defKey(defJob(r),r.part,rowCyc(r)))||[];
+const defSum=(r,k)=>defList(r).reduce((a,d)=>a+((k==null||Number(d.step_no)<=k)?(Number(d.defect_qty)||0):0),0);
+/* k = 공정 칸 순서(0부터). 그 공정에 발주할 수량 = 소요수 − 앞 공정까지 난 불량 */
+function stepQty(r,k){const q=Number(r.qty)||1;return Math.max(1,q-defSum(r,k))}
+const DEFBTN=(r,ri)=>`<button class="btn" style="height:20px;padding:0 7px;font-size:11px;color:#8a4f08;border-color:#e0b070;margin-right:3px" onclick="event.stopPropagation();defOpen(${ri},event)" title="가공 중 불량 등록 — 수량·발생 공정·사유를 적으면 그때까지 들어간 재료비·가공비·인건비가 원가의 「불량 손실」로 잡히고, 뒤 공정 발주수량이 남은 수량으로 바뀝니다">불량</button>`;
+const DEFTAG=r=>{const n=defSum(r);return n?` <span title="불량 ${n}개 — ${_esc(defList(r).map(d=>'공정'+d.step_no+' '+(d.defect_type||'')+' '+d.defect_qty+'개').join(' · '))}" style="display:inline-block;padding:0 4px;border-radius:8px;background:#fde2e2;color:#a03235;font-size:10.5px;font-weight:700">불량${n}</span>`:''};
+async function defLoad(jobs,force){
+ jobs=[...new Set(jobs.filter(Boolean))].filter(j=>force||!DEF_JOBS.has(j));if(!jobs.length||!_online())return false;
+ try{const inl='('+jobs.map(j=>'"'+String(j).replace(/"/g,'')+'"').join(',')+')';
+  const rs=await MESDB.table('nonconformances').select(`select=nc_no,nc_date,job_no,part_no,process_code,defect_type,defect_qty,description,reporter,cycle_no,step_no,loss_material,loss_machining,loss_labor&job_no=in.${encodeURIComponent(inl)}&step_no=not.is.null&order=nc_no`,{fresh:true});
+  jobs.forEach(j=>{DEF_JOBS.add(j);[...DEFECT.keys()].forEach(k=>{if(k.startsWith(j+'|'))DEFECT.delete(k)})});
+  (rs||[]).forEach(d=>{const k=defKey(d.job_no,d.part_no,d.cycle_no);const a=DEFECT.get(k)||[];a.push(d);DEFECT.set(k,a)});
+  return true}catch(e){jobs.forEach(j=>DEF_JOBS.add(j));return false}   /* 칸이 없으면(sql 미실행) 불량 표시 없이 그대로 돈다 */
+}
+/* 목록을 그릴 때마다 아직 안 읽은 제번의 불량을 읽고, 있으면 다시 그린다 */
+function defEnsure(){if(DEF_BUSY)return;const need=[...new Set(ROUTES.map(defJob))].filter(j=>j&&!DEF_JOBS.has(j));if(!need.length)return;
+ DEF_BUSY=true;defLoad(need).then(ok=>{DEF_BUSY=false;if(ok&&need.some(j=>[...DEFECT.keys()].some(k=>k.startsWith(j+'|'))))renderRoutes()}).catch(()=>{DEF_BUSY=false})}
+const DEF_WHY=['가공 불량','치수 불량','소재 불량','열처리 변형','취급 파손','기타'];
+let DEF=null;
+async function defOpen(ri,ev){
+ const r=ROUTES[Number(ri)];if(!r)return;if(r.old)return msg(`${r.part} ${rowCyc(r)}차는 이전 차수 줄입니다 — 현재 차수 줄에서 등록하세요.`);
+ if(ALL&&r.job)useJob(r.job,true);
+ const job=defJob(r);if(!job)return msg('제번을 먼저 선택하세요.');
+ if(!_online())return msg('DB 미연결 — 불량 등록은 DB 연결 상태에서만 됩니다.');
+ const steps=(r.steps||[]).map((s,k)=>({k,c:stepCode(s)})).filter(x=>x.c);
+ if(!steps.length)return msg(`${r.part} 공정이 없습니다 — 공정을 먼저 정하세요.`);
+ ev=ev||{clientX:Math.round(window.innerWidth*.4),clientY:Math.round(window.innerHeight*.2)};
+ await defLoad([job],true);
+ /* 그때까지 든 돈: 원재료(이 품번 발주), 외주가공(이 차수 공정별 발주), 사내 인건비(사내 실적) */
+ let mat=[],out=[];
+ try{const J=encodeURIComponent(job),P=encodeURIComponent(r.part),F='select=category,order_qty,unit_price,quote_price,confirm_price,nego_rate,receipt_amount,step_no,machining_process_code,cycle_no,status';
+  const rs=await MESDB.table('order_lines').select(`${F}&job_no=eq.${J}&part_no=eq.${P}&category=in.(${encodeURIComponent('원재료')},${encodeURIComponent('외주가공')})`,{fresh:true});
+  mat=(rs||[]).filter(l=>l.category==='원재료');out=(rs||[]).filter(l=>l.category==='외주가공'&&(Number(l.cycle_no)||1)===rowCyc(r))}catch(e){}
+ const amt=l=>{const c=(l.confirm_price==null||l.confirm_price==='')?null:Number(l.confirm_price);if(c!=null)return c;
+  const q=Math.round((Number(l.quote_price)||0)*(1-(Number(l.nego_rate)||0)/100));return q||Number(l.receipt_amount)||(Number(l.unit_price)||0)*(Number(l.order_qty)||0)};
+ const unit=a=>{const q=a.reduce((s,l)=>s+(Number(l.order_qty)||0),0);return q?a.reduce((s,l)=>s+amt(l),0)/q:0};
+ const need=Number(r.qty)||1;
+ DEF={ri,r,job,need,
+  uMat:unit(mat),
+  uOut:k=>steps.filter(x=>x.k<=k&&!isHouse(r,x.k)).reduce((s,x)=>s+unit(out.filter(l=>Number(l.step_no)===x.k+1)),0),
+  uLab:k=>steps.filter(x=>x.k<=k&&isHouse(r,x.k)).reduce((s,x)=>s+(Number(houseInfo(r,x.k).cost)||0),0)/need};
+ const had=defList(r),left=Math.max(0,need-defSum(r));
+ const stTxt=x=>isHouse(r,x.k)?(houseDone(r,x.k)?'사내 완료':'사내'):(stepState(r,x.k)||'미발주');
+ let cur=steps[0].k;steps.forEach(x=>{if(isHouse(r,x.k)?houseDone(r,x.k):!!stepState(r,x.k))cur=x.k});   /* 기본 = 가장 뒤에 진행된 공정 */
+ const list=had.length?`<table class="stp" style="margin-top:8px"><thead><tr><th>등록일</th><th>공정</th><th>수량</th><th>사유</th><th>손실 금액</th><th></th></tr></thead><tbody>${had.map(d=>`<tr><td class="c">${_esc(d.nc_date||'')}</td><td class="c">공정${_esc(d.step_no)} ${_esc(procName(d.process_code))}</td><td class="c">${Number(d.defect_qty)||0}</td><td>${_esc(d.defect_type||'')}${d.description?' — '+_esc(d.description):''}</td><td class="r">${_won((Number(d.loss_material)||0)+(Number(d.loss_machining)||0)+(Number(d.loss_labor)||0))}</td><td class="c"><button class="btn" style="height:20px;padding:0 6px;font-size:11px;color:#a03235" data-nc="${_esc(d.nc_no)}" onclick="defDel(this.dataset.nc)">삭제</button></td></tr>`).join('')}</tbody></table>`:'';
+ CTX={ri:Number(ri),i:cur,r,c:stepCode(r.steps[cur]),o:{},st:'',job:jobView[jobIdx]||{job},defect:true};
+ ctxOpen(ev,`불량 등록 — ${r.part}`,'',
+  `<div class="sub"><b>${_esc(job)}</b> · ${_esc(r.part)} ${_esc(r.name||'')} · ${rowCyc(r)}차 · 소요수 <b>${need}</b>${defSum(r)?` · 이미 불량 <b style="color:#a03235">${defSum(r)}</b>`:''}</div>
+   <div class="grid" style="display:grid;grid-template-columns:92px 1fr 92px 1fr;gap:6px 8px;align-items:center;margin-top:8px">
+    <label>불량 수량</label><input id="dfQty" class="r" value="${left?1:0}" inputmode="numeric" onchange="defCalc()" title="남은 수량 ${left}개 안에서">
+    <label>발생 공정</label><select id="dfStep" onchange="defCalc()">${steps.map(x=>`<option value="${x.k}"${x.k===cur?' selected':''}>공정${x.k+1} ${_esc(procName(x.c))} (${stTxt(x)})</option>`).join('')}</select>
+    <label>사유</label><select id="dfWhy">${DEF_WHY.map(w=>`<option>${w}</option>`).join('')}</select>
+    <label>내용</label><input id="dfMemo" placeholder="예: 내경 +0.05 초과, 크랙">
+    <label title="원재료 발주 금액 ÷ 수량 × 불량 수량">재료비</label><input id="dfMat" class="r" inputmode="numeric" onchange="defTot()">
+    <label title="발생 공정까지의 외주가공 발주 금액 ÷ 수량 × 불량 수량">외주가공비</label><input id="dfOut" class="r" inputmode="numeric" onchange="defTot()">
+    <label title="발생 공정까지의 사내가공 실적 금액 ÷ 소요수 × 불량 수량">사내 인건비</label><input id="dfLab" class="r" inputmode="numeric" onchange="defTot()">
+    <label>손실 합계</label><b id="dfTot" style="text-align:right;padding-right:6px">0</b></div>
+   <div class="note" style="margin-top:8px">금액은 <b>발생 공정까지 든 돈을 1개분으로 나눠 불량 수량만큼</b> 자동으로 넣습니다 — 직접 고칠 수 있습니다. 금형원가내역에 <b>「불량 손실」</b>로 따로 보이고, 이미 재료비·가공비에 들어 있는 돈이라 총원가에 다시 더하지 않습니다.<br>
+    등록하면 발생 공정 <b>뒤의 아직 발주 안 한 공정</b>은 발주수량이 남은 수량으로 나옵니다. 불량 난 수량을 다시 만들려면 [신규진행] 또는 추가발주를 쓰세요.</div>${list}`,
+  `<button class="btn go" id="dfGo" onclick="defSave()"${left?'':' disabled title="남은 수량이 없습니다"'}>불량 등록</button><button class="btn" onclick="ctxClose()">닫기</button>`);
+ defCalc();
+}
+function defCalc(){if(!DEF)return;const q=Math.max(0,Math.round(_n(_v('dfQty')))),k=Number(_v('dfStep'))||0;
+ const set=(id,v)=>{const e=document.getElementById(id);if(e)e.value=_won(Math.round(v))};
+ set('dfMat',DEF.uMat*q);set('dfOut',DEF.uOut(k)*q);set('dfLab',DEF.uLab(k)*q);defTot()}
+function defTot(){const e=document.getElementById('dfTot');if(e)e.textContent=_won(_n(_v('dfMat'))+_n(_v('dfOut'))+_n(_v('dfLab')))}
+async function defSave(){
+ if(!DEF)return;const {r,job,need}=DEF,q=Math.round(_n(_v('dfQty'))),k=Number(_v('dfStep'))||0,left=need-defSum(r);
+ if(!(q>0))return msg('불량 수량을 넣으세요.');
+ if(q>left)return msg(`불량 수량이 남은 수량(${left}개)보다 많습니다.`);
+ const why=_v('dfWhy')||'기타',memo=String(_v('dfMemo')||'').trim(),code=stepCode(r.steps[k]);
+ const tot=_n(_v('dfMat'))+_n(_v('dfOut'))+_n(_v('dfLab'));
+ if(!confirm(`${r.part} 공정${k+1} ${procName(code)} — 불량 ${q}개 (${why})\n손실 금액 ${_won(tot)}원\n\n${need-defSum(r)-q>0?`등록하면 뒤 공정 발주수량이 ${need-defSum(r)-q}개로 나옵니다.`:'남는 수량이 없습니다 — 뒤 공정은 발주할 것이 없습니다.'} 계속할까요?`))return;
+ const b=document.getElementById('dfGo');if(b)b.disabled=true;
+ const d=new Date(),p=n=>String(n).padStart(2,'0');
+ const row={nc_no:`NC${T0().slice(2).replace(/-/g,'')}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}${String(d.getMilliseconds()).padStart(3,'0').slice(0,1)}`,
+  nc_date:T0(),nc_source:'공정불량',job_no:job,part_no:r.part,part_name:r.name||null,process_code:code,
+  vendor_name:isHouse(r,k)?'사내':((stepInfo(r,k)||{}).vendor||null),defect_type:why,defect_qty:q,lot_qty:need,description:memo||null,
+  disposition:'폐기',reporter:OWNER,nc_status:'발생',cycle_no:rowCyc(r),step_no:k+1,
+  loss_material:_n(_v('dfMat')),loss_machining:_n(_v('dfOut')),loss_labor:_n(_v('dfLab'))};
+ try{await MESDB.table('nonconformances').upsert([row]);
+  await defLoad([job],true);
+  /* 뒤 공정에 이미 나간 발주는 바꾸지 않고 알려만 준다 */
+  const nq=Math.max(0,need-defSum(r)),late=[];
+  (r.steps||[]).forEach((s,i)=>{if(i<=k||!stepCode(s)||isHouse(r,i))return;const o=stepInfo(r,i)||{};if(o.st&&Number(o.orderQty)>nq)late.push(`공정${i+1} ${procName(stepCode(s))} ${Number(o.orderQty)}개`)});
+  ctxClose();DEF=null;renderRoutes();
+  const t=`${r.part} 불량 ${q}개 등록 (공정${k+1} · ${why}) — 손실 ${_won(tot)}원. ${nq>0?`뒤 공정 발주수량은 ${nq}개로 나옵니다.`:'남는 수량이 없어 뒤 공정은 발주할 것이 없습니다 — 다시 만들려면 [신규진행]을 쓰세요.'}`+(late.length?` ※ 이미 발주된 공정: ${late.join(', ')} — 발주수량은 그대로이니 필요하면 업체와 수량을 조정하세요.`:'');
+  msg(t);if(late.length&&window.MESPOP)MESPOP.warn(t,'불량 등록 — 이미 발주된 뒤 공정 확인');
+ }catch(e){if(b)b.disabled=false;msg('불량 등록 실패: '+String(e.message||e).slice(0,140))}
+}
+async function defDel(nc){
+ if(!DEF||!nc)return;if(!confirm('이 불량 기록을 지울까요? (뒤 공정 발주수량이 원래대로 돌아갑니다)'))return;
+ try{await MESDB.table('nonconformances').delete({nc_no:nc});await defLoad([DEF.job],true);const ri=DEF.ri;ctxClose();DEF=null;renderRoutes();msg('불량 기록을 지웠습니다.');defOpen(ri)}
+ catch(e){msg('삭제 실패: '+String(e.message||e).slice(0,140))}
+}
+
 async function partDel(ri){const r=ROUTES[Number(ri)];if(!r)return;
  if(ALL&&r.job)useJob(r.job,true);   /* 전체 부품 보기: 그 행의 제번 상태로 맞춘다 */
  const job=(ALL&&r.job)?r.job:curJobNo();if(!job)return;

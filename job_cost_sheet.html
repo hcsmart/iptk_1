@@ -100,6 +100,7 @@ const online=()=>!!(window.MESDB&&MESDB.online);
 const N=v=>Number(v)||0, F=v=>Math.round(N(v)).toLocaleString('ko-KR');
 const H=m=>{const h=N(m)/60;return h?(h>=10?h.toFixed(0):h.toFixed(1)):''};
 const D=v=>String(v||'').slice(0,10), MD=v=>{const d=D(v);return d?d.slice(5).replace('-','/'):''};
+let DEFX=[];
 let TAB='cost', ROWS=[], COLS=[], PROCNAME={}, PROCORD={}, CURJOB='', BASEMODE=false, PLAN=null;   /* v343: PLAN = 제작계획(수주가·목표가·이익금·관리비) */
 const stepCode=s=>String((s&&typeof s==='object')?(s.process_code||s.code||''):(s??'')).trim();
 const pn=c=>PROCNAME[c]||PROCNAME[String(c).toUpperCase()]||c;
@@ -140,6 +141,8 @@ async function load(){
    MESDB.table('sales_plans').select(`select=*&${F1}`).catch(()=>[])   /* v343: 제작계획 — 목표 대비 */
   ]);
   PLAN=planSum(sp||[]);
+  /* v470: 공정 불량 손실 (사내외가공 발주 [불량]) */
+  try{DEFX=await MESDB.table('nonconformances').select(`select=*&${F1}&step_no=not.is.null&order=nc_no`,{fresh:true})||[]}catch(e){DEFX=[]}
   /* v159: 형태·이미지 보충 (뷰에 없을 수 있음) */
   let meta={};try{meta=await MESDB.partMeta(BASEMODE?null:job)||{}}catch(e){}
   build(plan||[],pl||[],lines||[],res||[],meta,exps||[]);
@@ -337,6 +340,11 @@ function render(){
    if(C.etc.n)items.push(['etc','기타 (부품 미지정)',`품번 없이 들어온 발주·실적 ${C.etc.n}건`+(C.etc.min?` · 사내 ${hh(C.etc.min)}`:''),C.etc.amt]);
    body.innerHTML+=`<tr class="cmh"><td colspan="${all}">금형 공통비 <span>— 부품에 딸리지 않는 비용 · 클릭하면 근거 화면으로 이동</span></td></tr>`+
     items.map(([k,lab,det,amt])=>`<tr class="cm${amt?'':' zero'}" data-common="${k}"><td class="go" data-go="common" data-kind="${k}" colspan="${all-1}"><b>${lab}</b><span class="det">${esc(det)}</span></td><td class="num go" data-go="common" data-kind="${k}">${amt?F(amt):'0'}</td></tr>`).join('')}
+  /* v470: 불량 손실 — 이미 재료비·가공비에 들어 있는 돈 가운데 불량으로 버린 금액. 총원가에 다시 더하지 않는다 */
+  if(CURJOB&&DEFX.length){const all=(showJob?11:10)+(COLS.length||1)+2,L=d=>N(d.loss_material)+N(d.loss_machining)+N(d.loss_labor),T=k=>DEFX.reduce((a,d)=>a+N(d[k]),0);
+   body.innerHTML+=`<tr class="cmh"><td colspan="${all}" style="background:#fbeaea;color:#8f2c2f">불량 손실 <span>— 가공 중 불량으로 버린 금액 (위 재료비·가공비에 이미 들어 있어 총원가에 다시 더하지 않습니다) · 재료비 ${F(T('loss_material'))||0} · 외주가공비 ${F(T('loss_machining'))||0} · 사내 인건비 ${F(T('loss_labor'))||0}</span></td></tr>`+
+    DEFX.map(d=>`<tr class="cm"><td colspan="${all-1}"><b>${esc(d.part_no||'')}</b> ${esc(d.part_name||'')}<span class="det">${esc(d.nc_date||'')} · ${showJob?esc(d.job_no||'')+' · ':''}${N(d.cycle_no)||1}차 공정${esc(d.step_no)} ${esc(pn(d.process_code)||d.process_code||'')} · 불량 ${N(d.defect_qty)}개 / ${N(d.lot_qty)||''}개 · ${esc(d.defect_type||'')}${d.description?' — '+esc(d.description):''} · 재료 ${F(N(d.loss_material))||0} + 외주가공 ${F(N(d.loss_machining))||0} + 인건비 ${F(N(d.loss_labor))||0}</span></td><td class="num" style="color:#a03235">${F(L(d))||0}</td></tr>`).join('')+
+    `<tr class="cm"><td colspan="${all-1}" class="r" style="text-align:right"><b>불량 손실 합계 (${DEFX.length}건 · ${DEFX.reduce((a,d)=>a+N(d.defect_qty),0)}개)</b></td><td class="num" style="color:#a03235"><b>${F(DEFX.reduce((a,d)=>a+L(d),0))||0}</b></td></tr>`}
   const S=k=>v.reduce((a,x)=>a+N(x[k]),0);
   const CT=COMMON?COMMON.total:0;
   tfoot.innerHTML=v.length||CT?`<tr><td class="c" colspan="${showJob?9:8}">부품 합계 (${v.length}건)</td><td class="num">${F(S('rawTot'))}</td><td class="num">${F(S('buyTot'))}</td>
