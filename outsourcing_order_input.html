@@ -1769,6 +1769,26 @@ window.addEventListener('message',ev=>{const d=ev.data;if(!d||d.type!=='mes_draw
  if(ALL&&ROUTES[nx]&&!sameJ(ROUTES[nx]))return reply(false,d.dir<0?'이 제번의 첫 번째 품번입니다.':'이 제번의 마지막 품번입니다.');
  if(nx<0)return reply(false,'첫 번째 품번입니다.');if(nx>=ROUTES.length)return reply(false,'마지막 품번입니다.');
  reply(true,boardData(nx))});
+/* v462: 그림보드 확인란 → 이 화면에 그 공정의 발주 창을 띄운다 (refresh 면 창은 띄우지 않고 그 부품의 최신 자료만 돌려준다) */
+window.addEventListener('message',ev=>{const d=ev.data;if(!d||d.type!=='mes_drawboard_order'||ev.origin!==location.origin)return;
+ const reply=x=>{try{ev.source.postMessage(Object.assign({type:'mes_drawboard_order_done',id:d.id},x),location.origin)}catch(e){}};
+ try{
+  const j=jobView[jobIdx]||{};if(!j.job||j.job!==d.job)return reply({ok:false,err:'사내외가공 발주 화면의 제번('+(j.job||'-')+')이 그림보드 제번('+d.job+')과 다릅니다. 그 제번을 다시 고른 뒤 사용하세요.'});
+  const same=x=>x.part===d.part&&String(x.jo??'')===String(d.jo??'')&&sameJ(x);
+  let ri=ROUTES.findIndex(x=>same(x)&&Number(rowCyc(x))===Number(d.cyc));   /* 그림보드와 같은 차수 줄 */
+  if(ri<0)ri=ROUTES.findIndex(x=>same(x)&&!x.old);if(ri<0)ri=ROUTES.findIndex(same);
+  const r=ROUTES[ri];if(!r)return reply({ok:false,err:'사내외가공 발주 화면에서 품번 '+d.part+' 을(를) 찾지 못했습니다. 그 화면을 새로고침한 뒤 다시 여세요.'});
+  if(d.refresh)return reply({ok:true,data:boardData(ri)});
+  const code=String(d.code||'').trim().toUpperCase(),qs=[];(r.steps||[]).forEach((s,q)=>{if(String(stepCode(s)||'').trim().toUpperCase()===code)qs.push(q)});
+  if(!qs.length)return reply({ok:false,err:'이 공정은 아직 가공계획에 없습니다 — 그림보드에서 [▣ 가공계획 적용]을 먼저 누른 뒤 다시 눌러 주세요.'});
+  let q=qs.find(k=>!isHouse(r,k)&&stepInfo(r,k).st==='');if(q==null)q=qs[0];   /* 같은 공정이 여러 번이면 아직 발주 안 한 것부터 */
+  try{if(window.parent&&window.parent!==window&&window.parent.openByName)window.parent.openByName('사내외가공 발주')}catch(e){}
+  try{ctxClose()}catch(e){}
+  const before=(document.getElementById('message')||{}).textContent||'';
+  ctxMenu({preventDefault(){},stopPropagation(){},clientX:Math.max(20,Math.round(window.innerWidth/2-230)),clientY:90,target:document.body},ri,q);
+  setTimeout(()=>{const on=document.getElementById('ctxPop').classList.contains('on');const now=(document.getElementById('message')||{}).textContent||'';
+   reply({ok:true,opened:on,note:on?'':(now?now:'지금은 발주 창을 열 수 없는 공정입니다 (사내외가공 발주 화면의 안내를 확인하세요).')})},350);
+ }catch(e){reply({ok:false,err:String(e&&e.message||e)})}});
 /* v397: 그림보드 「예비단가」 저장·삭제 — 공정 칸 아래 줄을 눌러 적은 단가를 part_pre_prices 에 넣는다 (price 0 = 삭제) */
 window.addEventListener('message',ev=>{const d=ev.data;if(!d||d.type!=='mes_drawboard_price'||ev.origin!==location.origin)return;
  const reply=x=>{try{ev.source&&ev.source.postMessage(Object.assign({type:'mes_drawboard_price_done',id:d.id},x),location.origin)}catch(e){}};
@@ -2128,7 +2148,7 @@ window.MESLOOK_RELOAD_VENDORS=async()=>{MESLOOK.invalidate('vendor_outsourcing')
  if(typeof renderRoutes==='function')renderRoutes();};
 </script>
 <script src="mes_price.js?v=162"></script>
-<script src="mes_mail.js?v=175"></script><script src="mes_drawboard.js?v=461"></script><script src="mes_cycle.js?v=427"></script>
+<script src="mes_mail.js?v=175"></script><script src="mes_drawboard.js?v=462"></script><script src="mes_cycle.js?v=427"></script>
 <script>
 /* v227: 차수 관리 — 체크한 부품(없으면 전체)의 차수 취소·종료 */
 async function cycManage(){if(ALL){const ck=[...document.querySelectorAll('#routeBody input[data-i]:checked')].map(c=>ROUTES[Number(c.dataset.i)]).filter(Boolean);

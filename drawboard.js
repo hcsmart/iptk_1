@@ -177,6 +177,9 @@
    const who=s.inhouse?'사내':String(s.vendor||'').trim();
    if(who){const v=el('b','who',who.length>5?who.slice(0,5):who);v.title=who+(s.state?' · '+s.state:'');sg.appendChild(v)}
    sg.appendChild(el('i',null,'확인'));cell.appendChild(sg);
+   /* v462: 확인란을 누르면 사내외가공 발주 화면에 이 공정의 발주 창(발주·입고·확정·취소)이 열린다 */
+   sg.classList.add('go');sg.title='누르면 이 공정의 발주 창이 열립니다 — '+(s.name||s.code||'')+(who?' · '+who:'')+(s.state?' · '+s.state:'');
+   sg.addEventListener('click',e=>{e.stopPropagation();if(SUPPRESS)return;orderOpen(s)});
    /* v397: 예비단가 칸 */
    const pv=preGet(s.code),pp=el('div','pp',pv?won(pv):'');pp.dataset.code=s.code;
    pp.title='예비단가'+(pv?' '+won(pv)+'원 — 누르면 수정·삭제':' — 누르면 입력')+' ('+(s.name||s.code)+') · 발주할 때 단가로 가져옵니다';
@@ -291,6 +294,26 @@
  /* v213: ◀ 이전 품번 · 다음 품번 ▶ — 사내외가공 발주 화면의 부품 순서대로 다음 부품을 불러온다.
   *   가공계획이 이미 등록된 부품은 등록된 순서·사내 표시로 띠를 바꾸고,
   *   아직 등록 안 된 부품이면 띠의 가공공정 순서·사내 체크를 그대로 둔다 → 같은 순서를 여러 부품에 [가공계획 적용] 하기 좋다. */
+ /* v462: 확인란 → 발주 창. 발주 화면(이 창을 연 화면)에 공정을 알려 주면 그 화면이 발주 창을 띄운다. 다녀오면(창이 다시 앞으로 오면) 업체·상태를 새로 읽는다 */
+ let OD_SEQ=0,OD_DIRTY=false;const OD_WAIT={};
+ window.addEventListener('message',ev=>{const d=ev.data;if(!d||d.type!=='mes_drawboard_order_done'||ev.origin!==location.origin)return;
+  const w=OD_WAIT[d.id];if(!w)return;delete OD_WAIT[d.id];d.ok?w.res(d):w.rej(new Error(d.err||'발주 창을 열지 못했습니다.'))});
+ function askOrder(code,refresh){return new Promise((res,rej)=>{const op=window.opener;if(!op||op.closed)return rej(new Error('사내외가공 발주 화면이 닫혀 있습니다. 그 화면에서 그림보드를 다시 여세요.'));
+  const id='od'+(++OD_SEQ);OD_WAIT[id]={res,rej};setTimeout(()=>{if(OD_WAIT[id]){delete OD_WAIT[id];rej(new Error('사내외가공 발주 화면이 응답하지 않습니다. 그 화면을 새로고침한 뒤 다시 시도하세요.'))}},10000);
+  op.postMessage({type:'mes_drawboard_order',id,refresh:!!refresh,job:o.job||'',part:o.part||'',jo:o.jo==null?null:o.jo,ri:o.ri,cyc:Number(o.cyc)||1,code},location.origin)})}
+ function odTip(t){try{$('moveTip').textContent=t}catch(e){}}
+ function toMes(){   /* MES 창(탭)을 앞으로 — 브라우저가 막으면 그대로 두고 안내 글만 남긴다 */
+  try{const t=window.opener.top;t.focus();if(!t.name)t.name='mes_main_win';const w=window.open('',t.name);if(w&&w!==t){try{if(w.location.href==='about:blank')w.close()}catch(e){}}}catch(e){}}
+ async function orderOpen(s){
+  const nm=s.name||s.code||'';
+  try{const r=await askOrder(s.code,false);OD_DIRTY=true;
+   if(r.opened){odTip(`「${nm}」 발주 창을 MES 화면(사내외가공 발주)에 열었습니다 — 창이 바뀌지 않으면 MES 창을 눌러 주세요.`);toMes()}
+   else odTip(`「${nm}」 — ${r.note||'발주 창을 열 수 없는 공정입니다.'}`);
+  }catch(e){odTip(`「${nm}」 — ${String(e.message||e)}`);alert(String(e.message||e))}
+ }
+ window.addEventListener('focus',()=>{if(!OD_DIRTY)return;OD_DIRTY=false;
+  askOrder('',true).then(r=>{const n=r.data;if(!n)return;const sig=x=>JSON.stringify((x||[]).map(y=>[y.code,y.vendor||'',y.state||'',!!y.inhouse]));
+   if(sig(n.steps)!==sig(o.steps)&&n.part===o.part)applyPart(n)}).catch(()=>{})});
  let MV_SEQ=0;const MV_WAIT={};
  window.addEventListener('message',ev=>{const d=ev.data;if(!d||d.type!=='mes_drawboard_move_done'||ev.origin!==location.origin)return;
   const w=MV_WAIT[d.id];if(!w)return;delete MV_WAIT[d.id];d.ok?w.res(d.data):w.rej(new Error(d.err||'불러오기 실패'))});
