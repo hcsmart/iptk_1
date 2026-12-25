@@ -132,7 +132,10 @@ window.dl=p=>{if(!p)return;MESDB.openRef('sb:'+p,msg)};
 /* v368: 실패·취소·변환 중(멈춘 작업) 기록을 목록에서 지운다. 변환 중은 변환 PC 가 아직 작업 중일 수 있어 한 번 더 확인
    v376: 완료 기록도 체크해서 지울 수 있음 (올린 DXF·PDF zip·가공용 zip 파일도 저장소에서 함께 지움) */
 const DELOK=new Set(['error','cancelled','working','done']);
-async function rmFiles(r){return MESDB.drwDelete?MESDB.drwDelete([r.src_path,r.pdf_path,r.cad_path]):false}
+/* 같은 원본 도면을 쓰는 다른 변환 기록(입체보기 [형상 만들기·갱신]으로 다시 변환한 것)이 남아 있으면 원본은 지우지 않는다 */
+async function rmFiles(r){if(!MESDB.drwDelete)return false;let share=true;
+ try{const o=await MESDB.table('dwg_convert_jobs').select('select=id&src_path=eq.'+encodeURIComponent(r.src_path)+'&limit=1',{fresh:true});share=!!(o&&o.length)}catch(e){}
+ return MESDB.drwDelete((share?[]:[r.src_path]).concat([r.pdf_path,r.cad_path]).filter(Boolean))}
 /* v370: 변환 진행률 그래프 — 변환 PC 프로그램(v370 이상)이 progress(0~100)·progress_text 를 남긴다. 옛 프로그램이면 경과 시간만 */
 function mins(r){return r.started_at?Math.max(0,Math.round((Date.now()-new Date(r.started_at))/60000)):null}
 function progHtml(r,big){const p=r.progress==null?null:Math.max(0,Math.min(100,+r.progress)),m=mins(r);

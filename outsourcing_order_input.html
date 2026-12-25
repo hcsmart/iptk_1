@@ -2108,6 +2108,15 @@ function stage3dData(){
  rows.forEach(r=>{const o=jm.get(r.job||curJobNo());if(o&&!o.model)o.model=r.jobModel||(jobView.find(x=>x.job===o.job)||{}).model||''});
  return {title:ALL?'전체 부품':(j.job||''),lanes,parts,done:doneN,jobs:[...jm.values()]};
 }
+async function stage3dMeta(jobs){
+ /* 규격·형태는 PartList(원재료)에서 읽는다 */
+ try{
+  if(jobs.length&&_online()){const inl='('+jobs.map(j=>'"'+String(j).replace(/"/g,'')+'"').join(',')+')';
+   const rs=await MESDB.table('partlist_materials').select(`select=job_no,part_no,spec,shape,image_url&job_no=in.${encodeURIComponent(inl)}`);
+   STAGE_META={};(rs||[]).forEach(x=>{STAGE_META[x.job_no+'|'+x.part_no]={spec:x.spec||'',shape:x.shape||'',img:x.image_url||''}});
+   /* 도면변환 프로그램이 뽑아 둔 윗면 외곽·구멍 (있는 부품만 실제 모양으로 그린다 — 표가 없거나 못 읽으면 블록 그대로) */
+   STAGE_SHAPE={};try{const ss=await MESDB.table('part_shapes').select(`select=job_no,part_no,shape&job_no=in.${encodeURIComponent(inl)}`);(ss||[]).forEach(x=>{if(x.shape&&(x.shape.o||x.shape.oc))STAGE_SHAPE[x.job_no+'|'+x.part_no]=x.shape})}catch(e){}}}catch(e){}
+}
 async function stage3dOpen(){
  /* 진행 중인 금형을 모두 보여 준다 — 한 제번만 보고 있었으면 전체 부품 보기로 바꿔 읽고, 닫을 때 그 제번으로 돌아온다 */
  STAGE_PREV='';
@@ -2115,20 +2124,47 @@ async function stage3dOpen(){
   if(jobView.length>1){msg('진행 중인 금형을 모두 읽는 중…');ALL=true;jobIdx=0;renderJobs();ROUTES.length=0;PICK.clear();JS.clear();CURJ='';await loadAll()}
   else if(jobView.length===1&&!ROUTES.length){pickJob(0);await MESGO.wait(()=>ROUTES.length,6000)}}
  if(!ROUTES.length)return msg('보여 줄 부품이 없습니다.');
- /* 규격·형태는 PartList(원재료)에서 읽는다 */
- try{const jobs=[...new Set(ROUTES.map(r=>r.job||curJobNo()).filter(Boolean))].slice(0,40);
-  if(jobs.length&&_online()){const inl='('+jobs.map(j=>'"'+String(j).replace(/"/g,'')+'"').join(',')+')';
-   const rs=await MESDB.table('partlist_materials').select(`select=job_no,part_no,spec,shape,image_url&job_no=in.${encodeURIComponent(inl)}`);
-   STAGE_META={};(rs||[]).forEach(x=>{STAGE_META[x.job_no+'|'+x.part_no]={spec:x.spec||'',shape:x.shape||'',img:x.image_url||''}});
-   /* 도면변환 프로그램이 뽑아 둔 윗면 외곽·구멍 (있는 부품만 실제 모양으로 그린다 — 표가 없거나 못 읽으면 블록 그대로) */
-   STAGE_SHAPE={};try{const ss=await MESDB.table('part_shapes').select(`select=job_no,part_no,shape&job_no=in.${encodeURIComponent(inl)}`);(ss||[]).forEach(x=>{if(x.shape&&(x.shape.o||x.shape.oc))STAGE_SHAPE[x.job_no+'|'+x.part_no]=x.shape})}catch(e){}}}catch(e){}
+ await stage3dMeta([...new Set(ROUTES.map(r=>r.job||curJobNo()).filter(Boolean))].slice(0,40));
  let m=document.getElementById('stage3dMask');
  if(!m){m=document.createElement('div');m.id='stage3dMask';m.style.cssText='position:fixed;inset:0;z-index:9800;background:#eef2f5';document.body.appendChild(m)}
- m.innerHTML='<iframe src="stage3d.html?v=475" style="position:absolute;inset:0;width:100%;height:100%;border:0" title="입체보기"></iframe>';m.style.display='block';
+ m.innerHTML='<iframe src="stage3d.html?v=476" style="position:absolute;inset:0;width:100%;height:100%;border:0" title="입체보기"></iframe>';m.style.display='block';
 }
+/* [형상 만들기·갱신] — 화면에 나온 금형마다 예전에 [도면변환]에 올린 도면을 다시 변환 요청하고, 끝나면 형상 자료를 다시 읽는다.
+   say(글) = 진행 표시 · ask(글) = 확인(참이면 진행). 돌려주는 값 {ok, text, go} — go 가 참이면 [도면변환] 화면으로 가 보라는 뜻 */
+let STAGE_BUSY=false;
+async function stage3dRefresh(say,ask){
+ say=say||(()=>{});if(STAGE_BUSY)return {ok:false,text:'이미 변환을 기다리는 중입니다.'};
+ const jobs=[...new Set(ROUTES.map(r=>r.job||curJobNo()).filter(Boolean))].slice(0,40);
+ if(!jobs.length||!_online())return {ok:false,text:'금형이 없거나 서버에 연결되지 않았습니다.'};
+ const inl=encodeURIComponent('('+jobs.map(j=>'"'+String(j).replace(/"/g,'')+'"').join(',')+')');
+ const T=()=>MESDB.table('dwg_convert_jobs').select(`select=id,base_job,job_no,src_name,src_path,status,progress_text&job_no=in.${inl}&order=id.desc&limit=500`,{fresh:true});
+ STAGE_BUSY=true;
+ try{say('확인 중…');
+  const rs=await T()||[],seen=new Set(),src=[];
+  rs.forEach(r=>{if(!r.src_path||r.status==='cancelled'||seen.has(r.src_path))return;seen.add(r.src_path);src.push(r)});   /* 올린 파일마다 가장 최근 기록 하나 */
+  const none=jobs.filter(j=>!src.some(r=>r.job_no===j)),todo=src.filter(r=>r.status==='done'||r.status==='error'),run=src.filter(r=>r.status==='waiting'||r.status==='working');
+  if(!src.length)return {ok:false,go:true,text:'이 금형들은 [도면변환]에 올린 도면이 없습니다. 도면변환 화면에서 DXF 를 올리면 형상이 만들어집니다.'};
+  const ps=await MESDB.table('page_state').select('select=data&page=eq.cfg:dwg_agent',{fresh:true}),d=ps&&ps[0]&&ps[0].data,on=!!(d&&d.last_seen&&(Date.now()-new Date(d.last_seen))/1000<120);
+  if(!on)return {ok:false,text:'변환 PC 가 꺼져 있습니다 — 변환 PC 에서 변환 프로그램을 켠 뒤 다시 누르세요.'};
+  if(todo.length){
+   if(ask&&!ask(`금형 ${new Set(todo.map(r=>r.job_no)).size}개의 도면 ${todo.length}개를 다시 변환해 형상을 만듭니다.\n(예전 변환 결과는 그대로 두고 변환 기록이 새로 생깁니다. 몇 분 걸릴 수 있습니다)`+(none.length?`\n\n올린 도면이 없는 금형 ${none.length}개: ${none.slice(0,6).join(', ')}${none.length>6?' …':''}`:'')))return {ok:false,text:'취소했습니다.'};
+   await MESDB.table('dwg_convert_jobs').upsert(todo.map(r=>({base_job:r.base_job,job_no:r.job_no,src_name:r.src_name,src_path:r.src_path,status:'waiting',requested_by:OWNER||null})))}
+  const base=Math.max(0,...rs.map(r=>r.id)),keep=new Set(run.map(r=>r.id)),t0=Date.now();let total=todo.length+run.length,fin=0,err=0;
+  for(;;){await new Promise(r=>setTimeout(r,4000));
+   const now=(await T()||[]).filter(r=>r.id>base||keep.has(r.id));
+   const live=now.filter(r=>r.status==='waiting'||r.status==='working');fin=now.filter(r=>r.status==='done').length;err=now.filter(r=>r.status==='error'||r.status==='cancelled').length;
+   const w=live.find(r=>r.status==='working');
+   say(`변환 중 ${fin+err}/${Math.max(total,now.length)}`+(w?` · ${w.job_no} ${w.progress_text||''}`:' · 기다리는 중'));
+   if(now.length>=total&&!live.length)break;
+   if(Date.now()-t0>40*60000)return {ok:false,text:'40분이 지나도 끝나지 않았습니다 — [도면변환] 화면에서 진행을 확인하세요.',go:true}}
+  await stage3dMeta(jobs);
+  return {ok:true,text:`형상 갱신 완료 — 변환 ${fin}건`+(err?` · 실패 ${err}건`:'')+(none.length?` · 올린 도면 없는 금형 ${none.length}개`:'')}
+ }catch(e){return {ok:false,text:'형상 갱신 실패: '+String(e&&e.message||e).slice(0,120)}}
+ finally{STAGE_BUSY=false}}
+function stage3dGoConvert(){stage3dClose(true);try{(window.top.MES_GO||window.parent.MES_GO)('도면변환',{})}catch(e){msg('위쪽 메뉴의 [도면변환]으로 가세요.')}}
 function stage3dClose(keep){const m=document.getElementById('stage3dMask');if(m){m.style.display='none';m.innerHTML=''}
  if(!keep&&STAGE_PREV){const i=jobView.findIndex(x=>x.job===STAGE_PREV);if(i>=0){jobQ.value=STAGE_PREV;pickJob(i)}}STAGE_PREV=''}
-function stage3dPick(job,part,proc){stage3dClose(true);try{MES.go({job,part,proc})}catch(e){}}
+function stage3dPick(job,part,proc){stage3dClose(true);try{MES.go({job,part,proc,from:'입체보기'})}catch(e){}}
 
 async function partDel(ri){const r=ROUTES[Number(ri)];if(!r)return;
  if(ALL&&r.job)useJob(r.job,true);   /* 전체 부품 보기: 그 행의 제번 상태로 맞춘다 */
@@ -2424,7 +2460,8 @@ MES.go=async function(p){p=p||{};const job=String(p.job||'');if(!job)return;
  if(!await MESGO.wait(()=>JOBS.length))return msg('제번 목록을 불러오지 못했습니다.');
  /* v458: 이 화면을 연 뒤에 등록된 제번이면 목록을 다시 불러온다 */
  if(!JOBS.some(r=>r.job===job)){try{MESDB.dropCache&&MESDB.dropCache('job_pool');await loadJobs()}catch(e){}}
- const b=document.getElementById('baseQ');if(b)b.value='';
+ /* 위쪽 관리제번·제번 선택칸에도 넘겨받은 제번이 선택된 것으로 표시한다 (입체보기·다른 화면에서 넘어올 때) */
+ const b=document.getElementById('baseQ');if(b){const bb=baseOf(job);b.value=[...b.options].some(o=>o.value===bb)?bb:''}
  jobQ.value='';pnQ.value='';search();
  const i=jobView.findIndex(x=>x.job===job);if(i<0)return msg(job+' 제번이 목록에 없습니다.');
  jobQ.value=job;pickJob(i);
@@ -2434,7 +2471,7 @@ MES.go=async function(p){p=p||{};const job=String(p.job||'');if(!job)return;
  await new Promise(r=>setTimeout(r,250));   /* 협력업체·상태가 늦게 들어와 표가 다시 그려지는 것을 기다린다 */
  const tr=routeBody.children[k-1],r=ROUTES[k-1];let cell=null;
  if(p.proc&&r){const si=(r.steps||[]).findIndex(s=>stepCode(s)===p.proc);if(si>=0)cell=tr.querySelectorAll('td.route')[si]||null}
- MESGO.hold(()=>{const n=ROUTES.findIndex(x=>x.part===p.part);const t=routeBody.children[n];if(!t)return null;let c=null;if(p.proc){const si=(ROUTES[n].steps||[]).findIndex(s=>stepCode(s)===p.proc);if(si>=0)c=t.querySelectorAll('td.route')[si]||null}return [t,c]});msg(`${job} · ${p.part}${p.proc?' · '+procName(p.proc):''} — 금형원가내역에서 이동했습니다.`+(p.proc&&!cell?' (이 부품 가공계획에 해당 공정이 없습니다)':''))};
+ MESGO.hold(()=>{const n=ROUTES.findIndex(x=>x.part===p.part);const t=routeBody.children[n];if(!t)return null;let c=null;if(p.proc){const si=(ROUTES[n].steps||[]).findIndex(s=>stepCode(s)===p.proc);if(si>=0)c=t.querySelectorAll('td.route')[si]||null}return [t,c]});msg(`${job} · ${p.part}${p.proc?' · '+procName(p.proc):''} — ${p.from||'금형원가내역'}에서 이동했습니다.`+(p.proc&&!cell?' (이 부품 가공계획에 해당 공정이 없습니다)':''))};
 </script>
 <script>/* v463: 그림보드 안에 끼워졌을 때 — 그림보드가 부품·공정을 알려 주면 그 공정의 창을 띄우고, 창이 닫히면 그림보드에 알린다 */
 if(document.documentElement.classList.contains('embed')){(function(){
