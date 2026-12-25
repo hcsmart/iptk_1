@@ -20,7 +20,7 @@ IPTK MES 도면변환 프로그램 (사무실 PC 에서 실행)  — v358
 import argparse, configparser, csv, io, json, math, os, re, shutil, socket, subprocess, sys, tempfile, threading, time, traceback, zipfile
 from datetime import datetime, timezone
 
-VERSION = "441"
+VERSION = "474"
 DEFAULT_BASE = "https://hcsmart.github.io/iptk_1/tools/dwg_agent"   # 자동 업데이트를 받아 올 곳 (config.ini 의 base 가 있으면 그것)
 HERE = os.path.dirname(os.path.abspath(__file__))
 PART_RE = re.compile(r"^[A-Z]\d{2}[A-Z]$")
@@ -1171,6 +1171,85 @@ def make_step(outer, holes, circles, t, dest, exact=None, specs=None):
     return len(holes)
 
 
+def insert_circles(doc, msp, tb, cache):
+    """v474: 윗면 뷰 안의 블록(INSERT)으로 그린 구멍 기호에서 원을 꺼낸다 → [(cx, cy, r)] — 입체보기 형상 전용 (STEP 은 건드리지 않음)"""
+    out = []
+
+    def walk(e, depth):
+        try:
+            for v in e.virtual_entities():
+                t = v.dxftype()
+                if t == "CIRCLE" and solid_line(doc, v):
+                    c = v.dxf.center
+                    out.append((float(c.x), float(c.y), float(v.dxf.radius)))
+                elif t == "INSERT" and depth < 2:
+                    walk(v, depth + 1)
+        except Exception:
+            pass
+
+    for e in msp:
+        if e.dxftype() != "INSERT":
+            continue
+        b = ebox(e, cache)
+        if b is None or not tb.contains(b, tol=0.5):
+            continue
+        walk(e, 0)
+    return out
+
+
+def shape_json(outer, holes, circles, tb, t, extra=None):
+    """v474: 웹 「입체보기」용 형상 자료 — 윗면 외곽과 구멍을 왼쪽 아래 원점으로 옮겨 작게 담는다.
+    {v, w, h, t, o:[[x,y]…] 또는 oc:[cx,cy,r], p:[[[x,y]…]…], c:[[cx,cy,r]…]}  (w·h = 윗면 가로·세로, p = 다각형 구멍, c = 원 구멍)  (원은 원으로, 나머지는 꺾은선)
+    기존 결과(PDF·STEP·DXF)와 상관없는 덧붙임이라, 실패하면 None 을 돌려주고 변환은 그대로 계속한다"""
+    from shapely.geometry import Polygon
+    x0, y0 = tb.x0, tb.y0
+    big = max(tb.w, tb.h) or 1.0
+
+    def ring(pts, tol):
+        try:
+            g = Polygon(pts).simplify(tol, preserve_topology=True)
+            pts = list(g.exterior.coords)[:-1] if g.geom_type == "Polygon" and not g.is_empty else pts
+        except Exception:
+            pass
+        return [[round(x - x0, 2), round(y - y0, 2)] for x, y in pts]
+
+    def circ(c):
+        return [round(c[0] - x0, 2), round(c[1] - y0, 2), round(c[2], 3)]
+
+    for tol in (big / 4000.0, big / 1500.0, big / 600.0, big / 250.0):   # 너무 크면 더 성기게
+        d = {"v": 1, "w": round(tb.w, 2), "h": round(tb.h, 2), "t": round(float(t), 2) if t and t > 0 else 0, "p": [], "c": []}
+        oc = as_circle(outer, circles)
+        if oc:
+            d["oc"] = circ(oc)
+        else:
+            d["o"] = ring(outer, tol)
+            if len(d["o"]) < 3:
+                return None
+        for hr in holes[:400]:
+            c = as_circle(hr, circles)
+            if c:
+                d["c"].append(circ(c))
+            else:
+                r = ring(hr, tol)
+                if len(r) >= 3:
+                    d["p"].append(r)
+        if extra and not oc:   # 블록으로 그린 구멍: 외곽 안에 온전히 들어오고, 이미 있는 구멍과 겹치지 않는 것만 (동심원은 큰 것 하나)
+            from shapely.geometry import Point
+            body = Polygon(outer)
+            have = [Point(c[0] + x0, c[1] + y0).buffer(c[2]) for c in d["c"]] + [Polygon([(x + x0, y + y0) for x, y in r]) for r in d["p"]]
+            for c in sorted(extra, key=lambda c: -c[2]):
+                if len(d["c"]) >= 600 or c[2] <= 0 or c[2] * 2 > min(tb.w, tb.h) * 0.6:
+                    continue
+                g = Point(c[0], c[1]).buffer(c[2])
+                if not body.contains(g) or any(g.intersects(h) for h in have):
+                    continue
+                have.append(g)
+                d["c"].append(circ(c))
+        if len(json.dumps(d, separators=(",", ":"))) <= 120000:
+            return d
+    return None
+
+
 def simplify(ring, tol=0.002):
     from shapely.geometry import Polygon
     try:
@@ -1272,6 +1351,7 @@ def convert(src, job, parts_rows, out_dir, progress=None, src_name=None):
             frames = [(ext, None)]
             log("도곽을 찾지 못해 도면 전체를 한 장으로 처리")
         used = {}
+        shapes = {}   # v474: 부품번호 → 입체보기용 형상 자료
         cancelled = 0
         lay_sheets = []   # v441: 제품 그림(LAY OUT) 장 후보 — (점수, 취소 아님, 순서, 도곽, 도곽 엔티티)
         for i, (box, fe) in enumerate(frames, 1):
@@ -1332,6 +1412,13 @@ def convert(src, job, parts_rows, out_dir, progress=None, src_name=None):
                     if why2:
                         note.append(why2)
                     shape = outer
+                    if shape is not None and pn and pn not in shapes:   # v474: 입체보기용 형상 (실패해도 변환은 그대로)
+                        try:
+                            sj = shape_json(outer, holes, circles, tb, t, insert_circles(doc, msp, tb, cache))
+                            if sj:
+                                shapes[pn] = sj
+                        except Exception as ex:
+                            log("  형상 자료 실패(무시):", str(ex)[:80])
                     if shape is not None and t and t > 0:
                         try:
                             tab = hole_table(ftexts)
@@ -1406,7 +1493,7 @@ def convert(src, job, parts_rows, out_dir, progress=None, src_name=None):
         auto = sum(1 for r in rows if r["결과"].startswith("자동"))
         return {"sheets": len(rows), "step_auto": auto, "step_files": len(os.listdir(step_dir)), "dxf_files": len(os.listdir(dxf_dir)),
                 "pdf_files": len(os.listdir(pdf_dir)), "cancelled": cancelled, "rows": rows, "pdf_zip": pz, "cad_zip": cz,
-                "shape_png": shape_png, "shape_note": shape_note}
+                "shape_png": shape_png, "shape_note": shape_note, "shapes": shapes}
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -1507,6 +1594,14 @@ def put_shape(sv, job, png):
     return n
 
 
+def put_part_shapes(sv, job, shapes):
+    """v474: 부품 형상 자료를 part_shapes 표에 넣는다 (같은 제번·부품은 덮어씀). → 넣은 수. 표가 없거나 실패하면 예외 → 부르는 쪽에서 무시"""
+    rows = [{"job_no": job, "part_no": pn, "shape": sh, "updated_at": now()} for pn, sh in shapes.items()]
+    for i in range(0, len(rows), 20):
+        sv.upsert("part_shapes", rows[i:i + 20], "job_no,part_no")
+    return len(rows)
+
+
 def process_one(sv):
     rs = sv.get("%s?select=*&status=eq.waiting&order=created_at&limit=1" % TABLE)
     if not rs:
@@ -1558,6 +1653,12 @@ def process_one(sv):
             except Exception as ex:
                 summary["shape"] += " → 등록 실패: %s" % str(ex)[:80]
                 log("제품형상 등록 실패(무시):", str(ex)[:120])
+        if res.get("shapes"):   # v474: 사내외가공 발주 「입체보기」용 부품 형상
+            try:
+                summary["shapes"] = put_part_shapes(sv, j["job_no"], res["shapes"])
+                msg += " · 입체 형상 %d" % summary["shapes"]
+            except Exception as ex:
+                log("부품 형상 등록 실패(무시):", str(ex)[:120])
         sv.patch(TABLE, {"id": j["id"]}, {"status": "done", "message": msg, "pdf_path": base + "pdf.zip", "cad_path": base + "cad.zip",
                                           "summary": summary, "finished_at": now(), "progress": 100, "progress_text": "완료"})
         log("완료", msg)
@@ -1600,7 +1701,9 @@ def main():
     if a.file:
         rows = json.load(open(a.parts, encoding="utf-8")) if a.parts else []
         res = convert(a.file, a.job, rows, a.out)
-        print(json.dumps({k: v for k, v in res.items() if k != "rows"}, ensure_ascii=False))
+        with open(os.path.join(a.out, "%s_형상.json" % safe(a.job)), "w", encoding="utf-8") as f:
+            json.dump(res.get("shapes") or {}, f, ensure_ascii=False, separators=(",", ":"))
+        print(json.dumps({k: (len(v) if k == "shapes" else v) for k, v in res.items() if k != "rows"}, ensure_ascii=False))
         for r in res["rows"]:
             print(r)
         return
