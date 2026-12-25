@@ -34,7 +34,10 @@ tbody tr:nth-child(even) td{background:#fafcfd}tbody tr:hover td{background:#edf
 #xPrev th,#xPrev td{height:24px;font-size:12px}
 #xPrev tr.bad td{color:#b04a4a;background:#fdf1f1}
 body.plx-drag::after{content:"여기에 놓으면 불러옵니다 — PART LIST 엑셀 · 도면 PDF·ZIP";position:fixed;inset:8px;border:3px dashed #2f75b5;border-radius:12px;background:rgba(47,117,181,.12);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:#1f4e79;z-index:9999;pointer-events:none}
-</style><script src="mes_view.js?v=453" data-base data-tap="tbody tr"></script><script src="mes_plxl.js?v=429"></script><!-- v415: 모바일 보기 -->
+/* v459: 엑셀파일·시트 고르기 줄 */
+.xfile{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:7px 9px;border:2px dashed #9fb8cf;background:#f6fafd;margin-bottom:6px}
+.xfile .fi{color:#4a5a68;font-size:11.5px;line-height:1.6}.xfile select{height:26px;border:1px solid #aeb9c3;max-width:320px}
+</style><script src="mes_view.js?v=453" data-base data-tap="tbody tr"></script><script src="mes_plxl.js?v=459"></script><!-- v415: 모바일 보기 -->
 </head><body><div class="screen">
 <div class="title"><h1>PartList 등록(원재료)</h1><small>설계관리 · PARTLIST</small></div>
 
@@ -71,6 +74,12 @@ body.plx-drag::after{content:"여기에 놓으면 불러옵니다 — PART LIST 
 <div class="xmask" id="xMask" onmousedown="xMask._d=(event.target===xMask)" onclick="if(event.target===xMask&&xMask._d)xlsClose()"><div class="xdlg">
  <div class="xhead"><span>엑셀 불러오기 - 제번 <b id="xJob"></b></span><button onclick="xlsClose()">×</button></div>
  <div class="xbody">
+  <div class="xfile">
+   <button class="btn pri" onclick="xFile.click()" title=".xlsx · .xls · .csv">📂 엑셀파일 선택</button>
+   <input type="file" id="xFile" accept=".xlsx,.xlsm,.xls,.csv" style="display:none" onchange="if(this.files[0])plxlFile(this.files[0]);this.value=''">
+   <span id="xSheetBox" style="display:none"><b>시트</b> <select id="xSheet" onchange="plxSheet(this.value)" title="파일에 시트가 여러 개면 여기서 고릅니다 — [원자재]·[표준품] 표시는 시트 제목행을 보고 자동으로 붙입니다"></select></span>
+   <span class="fi" id="xFileInfo">PART LIST(원자재) 엑셀파일을 고르거나 이 화면에 끌어다 놓으세요. 파일에 시트가 여러 개면 <b>원자재 시트</b>를 먼저 고르고, 다른 시트로 바꿀 수 있습니다.</span>
+  </div>
   <div style="padding:7px 9px;background:#e9f1f8;border:1px solid #bfd2e2;margin-bottom:6px;line-height:1.7">
    <b>① 엑셀 열 순서</b> : <b style="color:#2f75b5">금형번호 → 품명 → 재질 → 규격 → 두께 → 수량 → 비고</b> <span style="color:#5a6a78">(품명이 두 칸이어도 한 칸으로 합쳐 읽습니다 · 비고는 Notice·비고 칸, 없어도 됩니다)</span>
    <span style="color:#5a6a78">(제목행은 있어도 되고 없어도 됩니다)</span><br>
@@ -326,6 +335,7 @@ function xls(pasted){
  if(!job){msg('제번을 먼저 선택하세요.');q_job.focus();return false}
  if(!online()){msg('DB 미연결 상태에서는 불러올 수 없습니다.');return false}
  xJob.textContent=job;xText.value=pasted||'';XCLEAN=0;
+ try{if(!PLX_KEEP)plxUi(null)}catch(e){}
  if(!xBy.value){try{xBy.value=localStorage.getItem('pl_mat_by')||''}catch(e){}}if(!xDate.value)xDate.value=today();
  if(pasted)xlsPasted();else xlsPreview();
  xMask.classList.add('on');
@@ -351,12 +361,31 @@ async function plxJob(fj){   /* 파일 제번 → 수주에 있는 제번. 관�
   rs=await MESDB.table('jobs').select(`select=job_no&job_no=like.${e}*&limit=3`);return rs.length===1?rs[0].job_no:'';
  }catch(_){return fj}
 }
+/* v459: 파일의 시트 고르기 — 원자재/표준품 표시 */
+let PLX=null,PLX_KEEP=false;
+const PLXK={mat:'원자재',pur:'표준품'};
+function plxUi(i){const box=document.getElementById('xSheetBox'),info=document.getElementById('xFileInfo');if(!box||!info)return;
+ if(i==null||!PLX){PLX=null;box.style.display='none';info.innerHTML='PART LIST(원자재) 엑셀파일을 고르거나 이 화면에 끌어다 놓으세요. 파일에 시트가 여러 개면 <b>원자재 시트</b>를 먼저 고르고, 다른 시트로 바꿀 수 있습니다.';return}
+ const sh=PLX.sheets[i];
+ xSheet.innerHTML=PLX.sheets.map((s,k)=>`<option value="${k}">${esc(s.sheet)} · [${PLXK[s.kind]||'구분 모름'}] ${s.rows}행</option>`).join('');xSheet.value=String(i);
+ box.style.display=PLX.sheets.length>1?'':'none';
+ info.innerHTML=`📄 <b>${esc(PLX.name)}</b>`+(PLX.sheets.length>1?` · 시트 ${PLX.sheets.length}개 중 <b>${esc(sh.sheet)}</b>`:'')+` · <b style="color:${sh.kind==='pur'?'#b3261e':'#1d6b3a'}">${PLXK[sh.kind]||'구분 모름'}</b> ${sh.rows}행`
+  +(sh.kind==='pur'?' — <b style="color:#b3261e">표준품(구매품) 시트로 보입니다. 원자재 시트를 고르거나, 표준품은 「PartList 등록(구매품)」 화면에서 넣으세요.</b>':'')
+  +([sh.struck&&sh.struck.length?`취소선 ${sh.struck.length}행`:'',sh.skip?`제목·빈 품번 ${sh.skip}줄`:''].filter(Boolean).join(' · ').replace(/^(.+)$/,' <span style="color:#8a3a3a">($1 제외)</span>'))}
+function plxSheet(i,quiet){if(!PLX)return false;i=Number(i)||0;const sh=PLX.sheets[i];if(!sh)return false;PLX.cur=i;
+ PLX_KEEP=true;let ok=false;try{ok=xls(MESPLXL.tsv(sh.grid))}finally{PLX_KEEP=false}
+ if(!ok)return false;plxUi(i);
+ if(!quiet)msg(`시트 「${sh.sheet}」(${PLXK[sh.kind]||'구분 모름'}) — ${sh.rows}행을 읽었습니다. 확인하고 [⬇ 리스트에 추가]를 누르세요.`);
+ return true}
 async function plxlFile(f){
  await waitDB();if(!online())return msg('DB 미연결 상태에서는 불러올 수 없습니다.');
  msg(`${f.name} 읽는 중…`);
- let r;try{r=await MESPLXL.read(f,'mat')}catch(e){return msg('엑셀을 읽지 못했습니다: '+String(e.message||e).slice(0,100))}
- if(!r||!r.rows)return msg('파일에 읽을 내용이 없습니다.');
- if(r.kind==='pur')return msg('구매품 PART LIST 파일입니다 — 「PartList 등록(구매품)」 화면에 끌어다 놓으세요.');
+ /* v459: 모든 시트를 읽어 원자재 시트를 먼저 고른다 — 불러오기 창에서 다른 시트로 바꿀 수 있다 */
+ let all;try{all=(await MESPLXL.all(f)).filter(x=>x.rows)}catch(e){return msg('엑셀을 읽지 못했습니다: '+String(e.message||e).slice(0,100))}
+ if(!all.length)return msg('파일에 읽을 내용이 없습니다.');
+ let pi=all.findIndex(x=>x.kind==='mat');if(pi<0)pi=all.findIndex(x=>!x.kind);
+ if(pi<0)return msg('표준품(구매품) PART LIST 시트만 있는 파일입니다 — 「PartList 등록(구매품)」 화면에 끌어다 놓으세요.');
+ const r=all[pi];
  const cj=curJobNo();let fj=r.job;
  if(fj&&fj!==cj&&!(cj&&cj.toUpperCase().startsWith(fj))){
   const ok=await plxJob(fj);
@@ -370,7 +399,8 @@ async function plxlFile(f){
  /* 파일에 제번이 없고, 파일 이름의 제번 앞부분이 화면 제번과 다르면 한 번 더 묻는다 (다른 금형에 넣는 실수 방지) */
  if(!r.job&&r.nameBase&&!curJobNo().toUpperCase().startsWith(r.nameBase)
    &&!confirm(`파일 이름은 ${r.nameBase} 인데 화면 제번은 ${curJobNo()} 입니다.\n\n[확인] 화면 제번 ${curJobNo()} 에 그대로 불러오기\n[취소] 그만두기 (제번을 먼저 고르세요)`))return msg('불러오기를 그만두었습니다. 제번을 고른 뒤 다시 끌어다 놓으세요.');
- if(xls(MESPLXL.tsv(r.grid)))msg(`${f.name} — ${r.rows}행을 읽었습니다`+([r.struck&&r.struck.length?`취소선 ${r.struck.length}행`:'',r.skip?`제목·빈 품번 ${r.skip}줄`:''].filter(Boolean).join(' · ').replace(/^(.+)$/,' ($1 제외)'))+`. 확인하고 [⬇ 리스트에 추가]를 누르세요.`);
+ PLX={name:f.name,sheets:all,cur:pi};
+ if(plxSheet(pi,true))msg(`${f.name}${all.length>1?' · 시트 「'+r.sheet+'」':''} — ${r.rows}행을 읽었습니다`+([r.struck&&r.struck.length?`취소선 ${r.struck.length}행`:'',r.skip?`제목·빈 품번 ${r.skip}줄`:''].filter(Boolean).join(' · ').replace(/^(.+)$/,' ($1 제외)'))+`. 확인하고 [⬇ 리스트에 추가]를 누르세요.`);
 }
 (function(){
  const isF=e=>{try{return [...(e.dataTransfer&&e.dataTransfer.types||[])].includes('Files')}catch(_){return false}};
