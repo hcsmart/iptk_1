@@ -235,6 +235,7 @@ h1{font-size:13px;margin:0 0 2px;letter-spacing:2px}
    <button id="bNext" title="사내외가공 발주 목록에서 다음 부품을 불러옵니다 (가공계획이 등록된 부품은 등록된 순서, 아니면 띠의 순서 그대로)">다음 품번 ▶</button>
    <div id="moveTip" class="movetip"></div>
    <button id="bApply" class="go" style="background:linear-gradient(#5aa05a,#3d7f3d);border-color:#2f6a2f" title="띠에 표시된 순서를 이 부품의 부품별 가공공정 리스트(가공계획)에 저장합니다">▣ 가공계획 적용</button>
+   <button id="bBatch" class="go" style="background:linear-gradient(#e08a3c,#c96a1c);border-color:#a85a12" title="이 부품의 아직 발주 안 한 외주 공정을, 공정마다 발주처를 정해 한 번에 발주합니다 (가공계획을 먼저 적용해야 합니다)">🧾 일괄발주</button>
    <button id="bFit" title="폭 맞춤 = 도면을 창 폭에 꽉 차게 크게 (길면 아래로 스크롤) · 한 화면 = 도면 전체가 한 화면에 보이게. 선택은 이 브라우저에 기억됩니다." onclick="try{localStorage.setItem('mes_drawboard_fit',localStorage.getItem('mes_drawboard_fit')==='one'?'wide':'one')}catch(e){}MES_BOARD_FIT()">도면: 폭 맞춤</button>
    <button id="bOri" title="도면 방향에 맞춰 자동으로 정해집니다. 눌러서 바꿀 수 있습니다">용지: 가로</button>
    <button id="bPP" title="인쇄·PDF 에 예비단가 줄을 넣을지 고릅니다. 화면에는 항상 보입니다. 선택은 이 브라우저에 기억됩니다.">단가 인쇄: 숨김</button>
@@ -246,5 +247,5 @@ h1{font-size:13px;margin:0 0 2px;letter-spacing:2px}
 <div class="ov" id="ov"><div class="bar"><b id="ovT">원본 이미지</b><span id="ovS"></span><span class="sp"></span><button id="ovFit">화면 맞춤</button><button id="ovReal">실제 크기</button><button id="ovClose">닫기 (Esc)</button></div><div class="body" id="ovB"></div></div>
 <script src="mes_qr.js?v=92"></script>
 <script src="mes_imgedit.js?v=196"></script>
-<script src="drawboard.js?v=463"></script>
+<script src="drawboard.js?v=467"></script>
 </body></html>
