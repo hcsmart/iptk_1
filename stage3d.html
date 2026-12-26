@@ -1,125 +1,184 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>도면 진행판</title>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>입체보기</title>
 <style>
-html,body{height:100%;margin:0;background:#eef2f5;font-family:"Malgun Gothic","맑은 고딕",Arial,sans-serif;font-size:12px;color:#22303a}
-body{display:flex;flex-direction:column;overflow:hidden}
-/* 휴대폰에서 누를 때 화면 전체가 파랗게 선택되지 않게 */
-html,body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-#bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px 6px}
-#ttl{font-size:15px;font-weight:700;background:#fff;border:1px solid #c5d0d8;border-radius:6px;padding:5px 10px}
-#lg{display:flex;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid #c5d0d8;border-radius:6px;padding:5px 10px}
+html,body{height:100%;margin:0;overflow:hidden;background:#eef2f5;font-family:"Malgun Gothic","맑은 고딕",Arial,sans-serif;font-size:12px;color:#22303a}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#bar{position:absolute;left:10px;top:8px;right:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;pointer-events:none}
+#bar>*{pointer-events:auto}
+#ttl{font-size:15px;font-weight:700;background:rgba(255,255,255,.92);border:1px solid #c5d0d8;border-radius:6px;padding:5px 10px}
+#lg{display:flex;gap:10px;flex-wrap:wrap;background:rgba(255,255,255,.92);border:1px solid #c5d0d8;border-radius:6px;padding:5px 10px}
 #lg i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:4px;vertical-align:-1px}
-#pdfSt{background:#fff;border:1px solid #c5d0d8;border-radius:6px;padding:5px 10px;color:#56646f}
 .btn{height:28px;padding:0 10px;border:1px solid #9ba8b4;background:linear-gradient(#fff,#dfe6eb);cursor:pointer;border-radius:4px;font:inherit}
-.btn.on{background:#1f4e79;color:#fff;border-color:#1f4e79}
 #x{margin-left:auto;font-weight:700}
-#wrap{flex:1;overflow:auto;margin:0 10px;border:1px solid #c5d0d8;background:#fff;border-radius:6px}
-table{border-collapse:separate;border-spacing:0;min-width:100%}
-th,td{border-right:1px solid #d5dde3;border-bottom:1px solid #d5dde3;vertical-align:top;padding:6px}
-thead th{position:sticky;top:0;z-index:3;background:#e7eef6;color:#1f4e79;font-size:14px;white-space:nowrap;text-align:center}
-thead th small{display:block;font-weight:400;font-size:11px;color:#56646f}
-thead th.last{background:#dff0e2}
-tbody th{position:sticky;left:0;z-index:2;background:#f4f7fa;text-align:left;min-width:96px;max-width:130px;color:#1f4e79;font-size:13px}
-tbody th small{display:block;font-weight:400;font-size:11px;color:#56646f}
-thead th:first-child{left:0;z-index:4}
-td.wait{background:#f6f7f8}
-td.none{min-width:54px}
-.cell{display:flex;flex-wrap:wrap;gap:6px}
-.card{width:var(--cw,130px);border:2px solid var(--c,#a9b3bc);border-radius:6px;background:#fff;cursor:pointer;overflow:hidden;display:flex;flex-direction:column}
-.card.def{box-shadow:0 0 0 2px #dc3c3d}
-.card:hover{box-shadow:0 2px 10px rgba(20,40,60,.3)}
-.card .pic{height:calc(var(--cw,130px)*.72);display:flex;align-items:center;justify-content:center;background:#fff;color:#8a96a0;text-align:center;padding:3px;line-height:1.35;font-size:11px;overflow:hidden}
-.card .pic img,.card .pic svg{max-width:100%;max-height:100%;display:block}
-.card .cap{background:var(--c,#a9b3bc);color:#fff;padding:2px 5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;justify-content:space-between;gap:4px}
-.card .cap small{font-weight:400;opacity:.95}
-#help{padding:5px 12px 7px;color:#56646f}
-#zoom{position:fixed;left:50%;top:52%;transform:translate(-50%,-50%);z-index:30;display:none;background:#fff;border:1px solid #9bb3c9;border-radius:10px;box-shadow:0 12px 40px rgba(20,40,60,.35);padding:10px 12px;max-width:94vw;max-height:88vh;cursor:pointer}
+#help{position:absolute;left:10px;bottom:8px;background:rgba(255,255,255,.9);border:1px solid #c5d0d8;border-radius:6px;padding:4px 9px;color:#56646f}
+/* 휴대폰에서 누를 때 화면 전체가 파랗게 선택되지 않게 — 글자 선택·누름 강조·길게 누름 메뉴를 끈다 */
+html,body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#cv{touch-action:none}
+#zoom{position:fixed;left:50%;top:52%;transform:translate(-50%,-50%);z-index:30;display:none;background:#fff;border:1px solid #9bb3c9;border-radius:10px;box-shadow:0 12px 40px rgba(20,40,60,.35);padding:10px 12px;max-width:90vw;max-height:84vh;cursor:pointer;user-select:none}
 #zoom .zh{font-weight:700;color:#1f4e79;margin-bottom:6px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
 #zoom .zh small{font-weight:400;color:#6b7985}
-#zoom img,#zoom svg{display:block;max-width:90vw;max-height:76vh;width:auto;height:auto;margin:0 auto;background:#fff}
+#zoom img,#zoom svg{display:block;max-width:86vw;max-height:72vh;width:auto;height:auto;margin:0 auto;background:#fff}
 #zoom .zn{color:#6b7985;padding:28px 40px}
-#err{flex:1;display:none;align-items:center;justify-content:center;text-align:center;color:#8a4f08;font-size:14px;padding:20px}
-</style></head><body>
-<div id="bar"><span id="ttl">도면 진행판</span><span id="lg"></span>
- <button class="btn" data-cw="96">작게</button><button class="btn on" data-cw="130">보통</button><button class="btn" data-cw="190">크게</button>
- <span id="pdfSt" style="display:none"></span>
- <button class="btn" id="x" title="닫고 발주 화면으로">✕ 닫기</button></div>
-<div id="wrap"><table><thead id="hd"></thead><tbody id="bd"></tbody></table></div>
-<div id="err"></div>
+#tip img{display:block;max-width:340px;max-height:250px;margin-top:6px;border:1px solid #c5d0d8;background:#fff}
+#tip{position:fixed;z-index:9;pointer-events:none;display:none;background:#fff;border:1px solid #b9c4cd;border-radius:5px;box-shadow:0 3px 10px rgba(0,0,0,.16);padding:6px 9px;white-space:pre-line;line-height:1.5;max-width:360px}
+#err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;color:#8a4f08;font-size:14px;padding:20px}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three/three.module.min.js"}}</script>
+</head><body>
+<canvas id="cv"></canvas>
+<div id="bar"><span id="ttl">입체보기</span><span id="lg"></span>
+ <button class="btn" id="bLab" title="품번 이름표를 켜고 끕니다">이름표 끄기</button><button class="btn" id="bTop" title="위에서 내려다봅니다">위에서</button><button class="btn" id="bHome" title="처음 보던 방향으로">처음 방향</button>
+ <button class="btn" id="x" title="입체보기를 닫고 발주 화면으로">✕ 닫기</button></div>
 <div id="zoom"></div>
-<div id="help">가로 = 공정 번호(가장 공정이 많은 부품 기준) · 세로 = 금형 · 부품은 자기 공정 수 대비 진행한 만큼 오른쪽으로 · 마지막 공정까지 끝나면 사라짐 · <b>도면을 한 번 누르면 크게(다시 누르면 닫힘) · 두 번 누르면 발주 화면의 그 부품 줄</b></div>
-<script>
-(function(){
+<div id="help">가로 = 공정 번호(가장 긴 부품의 공정 수 기준) · 세로 = 금형 · 부품은 자기 공정 수 대비 진행한 만큼 이동 · 마지막 공정까지 끝나면 사라짐 · PDF 도면이 있는 부품은 부품 그림을 윗면에<br>마우스 왼쪽 끌기 = 돌리기 · 휠 = 확대 · 오른쪽 끌기 = 이동 · <b>부품을 한 번 누르면 도면·형상 확대(다시 누르면 닫힘) · 두 번 누르면 발주 화면의 그 부품 줄</b></div>
+<div id="tip"></div><div id="err"></div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from './lib/three/OrbitControls.js';
 const host=window.parent&&window.parent!==window?window.parent:window.opener;
-const COLORS={wait:['미발주','#8c98a3'],order:['발주·출고','#257de0'],house:['사내작업','#f47230']};
-const E=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const fail=t=>{document.getElementById('wrap').style.display='none';const e=document.getElementById('err');e.style.display='flex';e.textContent=t};
-let D=null;try{D=host.stage3dData()}catch(e){}
-if(host&&host.STAGE_VIEW)document.getElementById('x').style.display='none';
-document.getElementById('x').onclick=()=>{try{host.stage3dClose()}catch(e){window.close()}};
-document.getElementById('lg').innerHTML=Object.values(COLORS).map(c=>`<span><i style="background:${c[1]}"></i>${c[0]}</span>`).join('')+'<span><i style="background:#fff;border:2px solid #dc3c3d;box-sizing:border-box"></i>불량 있음</span>';
-if(!D||!D.parts||!D.parts.length){fail(D&&D.done?`부품 ${D.done}개가 모두 마지막 공정까지 끝났습니다 — 진행 중인 부품이 없습니다.`:'보여 줄 부품이 없습니다.');window.STAGE={parts:0};return}
-const lanes=D.lanes,jobs=D.jobs,P=D.parts;
-document.getElementById('ttl').textContent=`도면 진행판 — 금형 ${jobs.length}개 · 진행 중 부품 ${P.length}개`+(D.done?` · 완료 ${D.done}개는 숨김`:'');
-/* 도면변환으로 만든 윗면 외곽·구멍 그림 (있는 부품만) */
-function shapeSvg(g,big){const W=g.w||1,H=g.h||1,sw=Math.max(W,H)/(big?380:120),Y=y=>(H-y).toFixed(2);let d='';const ci=c=>`M${c[0]-c[2]},${Y(c[1])}a${c[2]},${c[2]} 0 1,0 ${2*c[2]},0a${c[2]},${c[2]} 0 1,0 ${-2*c[2]},0Z`;
- if(g.oc)d+=ci(g.oc);else d+='M'+g.o.map(q=>q[0]+','+Y(q[1])).join('L')+'Z';
- (g.p||[]).forEach(r=>{d+='M'+r.map(q=>q[0]+','+Y(q[1])).join('L')+'Z'});(g.c||[]).forEach(c=>{d+=ci(c)});
- const m=Math.max(W,H)*.03,sz=big?`width="${Math.round(760*Math.min(1,W/H))}" height="${Math.round(760*Math.min(1,H/W))}"`:'';
- return `<svg viewBox="${-m} ${-m} ${W+2*m} ${H+2*m}" ${sz}><path d="${d}" fill="#c9d6e2" fill-rule="evenodd" stroke="#1f4e79" stroke-width="${sw}" stroke-linejoin="round"/></svg>`}
-const hasGeo=p=>p.geo&&(p.geo.oc||(p.geo.o&&p.geo.o.length>=3));
-const picHtml=p=>p._thumb?`<img src="${p._thumb}" alt="">`:p.img?`<img src="${E(p.img)}" alt="">`:hasGeo(p)?shapeSvg(p.geo):`<span>${p.pdf&&!p._pdfErr?'도면 불러오는 중…':E(p.name||'도면 없음')}${p.spec?'<br>'+E(p.spec):''}</span>`;
-const tipOf=p=>`[${p.job}] ${p.part} ${p.name||''}\n${p.where}\n상태: ${p.stateText}${p.vendor?'\n업체: '+p.vendor:''}${p.spec?'\n규격: '+p.spec:''}\n소요수 ${p.qty}${p.defect?' · 불량 '+p.defect:''}\n— 한 번 누르면 크게 · 두 번 누르면 발주 화면`;
-document.getElementById('hd').innerHTML='<tr><th>금형</th>'+lanes.map((L,i)=>`<th class="${i===lanes.length-1?'last':''}">${E(L.no)}<small>${P.filter(p=>p.lane===i).length}개${L.name?' · '+E(L.name):''}</small></th>`).join('')+'</tr>';
-document.getElementById('bd').innerHTML=jobs.map(J=>`<tr><th>${E(J.job)}<small>${E(J.model||'')}</small><small>진행 중 ${J.n}개</small></th>`+lanes.map((L,i)=>{const a=P.filter(p=>p.job===J.job&&p.lane===i);
-  return `<td class="${L.kind==='wait'?'wait':''}${a.length?'':' none'}"><div class="cell">${a.map(p=>{const k=P.indexOf(p);return `<div class="card${p.defect?' def':''}" data-k="${k}" style="--c:${COLORS[p.state][1]}" title="${E(tipOf(p))}"><div class="pic">${picHtml(p)}</div><div class="cap"><span>${E(p.part)}</span><small>${E(p.state==='wait'?'':COLORS[p.state][0])}</small></div></div>`}).join('')}</div></td>`}).join('')+'</tr>').join('');
-const cardOf=k=>document.querySelector(`.card[data-k="${k}"]`);
-/* 크기 */
-document.querySelectorAll('#bar .btn[data-cw]').forEach(b=>b.onclick=()=>{document.documentElement.style.setProperty('--cw',b.dataset.cw+'px');document.querySelectorAll('#bar .btn[data-cw]').forEach(x=>x.classList.toggle('on',x===b))});
-if(window.innerWidth<700)document.querySelector('#bar .btn[data-cw="96"]').click();
-/* 한 번 누름 = 크게(다시 누르면 닫힘) · 두 번 누름 = 발주 화면 */
-const zoom=document.getElementById('zoom');let zp=null,ct=0,cp=null;
-function zoomShow(p){zp=p;const g=hasGeo(p)?p.geo:null;
- zoom.innerHTML=`<div class="zh">[${E(p.job)}] ${E(p.part)} ${E(p.name||'')}<small>${E(p.where)} · ${E(p.stateText)}${p.spec?' · '+E(p.spec):''}</small><small>다시 누르면 닫힘 · 두 번 누르면 발주 화면</small></div>`+
-  (p._png?`<img src="${p._png}" alt="도면">`:p.img?`<img src="${E(p.img)}" alt="">`:g?shapeSvg(g,true):`<div class="zn">${p.pdf?(p._pdfErr?'도면을 불러오지 못했습니다.':'도면을 불러오는 중입니다 — 잠시 뒤 다시 눌러 보세요.'):'등록된 도면이 없습니다.'}</div>`);
- zoom.style.display='block'}
-function zoomHide(){zp=null;zoom.style.display='none'}
-function go(p){clearTimeout(ct);cp=null;zoomHide();try{host.stage3dPick(p.job,p.part,p.proc)}catch(e){}}
-function tap(p){if(cp===p){go(p);return}cp=p;clearTimeout(ct);ct=setTimeout(()=>{cp=null;if(zp===p)zoomHide();else zoomShow(p)},300)}
-document.getElementById('bd').addEventListener('click',e=>{const c=e.target.closest('.card');if(c)tap(P[+c.dataset.k]);else if(zp)zoomHide()});
-zoom.addEventListener('click',()=>{if(zp)tap(zp)});
-window.addEventListener('keydown',e=>{if(e.key==='Escape')zoomHide()});
-window.STAGE={parts:P.length,lanes:lanes.length,jobs:jobs.length,tapAt:i=>tap(P[i]),zoomOf:()=>zp&&zp.part,pickAt:i=>go(P[i])};
-/* 도면 PDF — 첫 장을 그림으로 바꾸고 부품 그림(선이 가장 많은 덩어리)만 오려 카드에 넣는다. 차례로 하나씩 */
-function cropView(c){const W=c.width,H=c.height,S=6,gw=Math.ceil(W/S),gh=Math.ceil(H/S),d=c.getContext('2d').getImageData(0,0,W,H).data,ink=new Uint8Array(gw*gh);
- for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=1){const i=(y*W+x)*4;if(d[i]+d[i+1]+d[i+2]<420)ink[((y/S)|0)*gw+((x/S)|0)]=1}
- const lab=new Int32Array(gw*gh),boxes=[];let n=0;
- for(let s0=0;s0<gw*gh;s0++){if(!ink[s0]||lab[s0])continue;n++;const st=[s0];lab[s0]=n;const b=[gw,gh,0,0,0];
-  while(st.length){const q=st.pop(),qx=q%gw,qy=(q/gw)|0;b[4]++;if(qx<b[0])b[0]=qx;if(qy<b[1])b[1]=qy;if(qx>b[2])b[2]=qx;if(qy>b[3])b[3]=qy;
-   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=qx+dx,y=qy+dy;if(x<0||y<0||x>=gw||y>=gh)continue;const k=y*gw+x;if(ink[k]&&!lab[k]){lab[k]=n;st.push(k)}}}
-  boxes.push(b)}
- const cand=boxes.filter(b=>{const w=b[2]-b[0]+1,h=b[3]-b[1]+1;return !(w>gw*.8&&h>gh*.8)&&w*h>gw*gh*.012&&w>6&&h>6}).sort((a,b)=>b[4]-a[4]);
- if(!cand.length)return {whole:true};
- const b=cand[0],m=1,x0=Math.max(0,(b[0]-m)*S),y0=Math.max(0,(b[1]-m)*S),x1=Math.min(W,(b[2]+1+m)*S),y1=Math.min(H,(b[3]+1+m)*S);
- const o=document.createElement('canvas'),k=Math.max(.2,Math.min(2,420/Math.max(x1-x0,y1-y0)));o.width=Math.round((x1-x0)*k);o.height=Math.round((y1-y0)*k);
- const g=o.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,o.width,o.height);g.imageSmoothingQuality='high';g.drawImage(c,x0,y0,x1-x0,y1-y0,0,0,o.width,o.height);
- return {url:o.toDataURL('image/png')}}
-(async()=>{const list=P.filter(p=>p.pdf);if(!list.length||!host.MESDB||!host.MESDB.signedUrl)return;
- const st=document.getElementById('pdfSt');st.style.display='';
- try{await new Promise((ok,ng)=>{const t=document.createElement('script');t.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';t.onload=ok;t.onerror=ng;document.head.appendChild(t)});window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}
- catch(e){st.textContent='도면 모듈을 불러오지 못했습니다';list.forEach(p=>{p._pdfErr=true;const c=cardOf(P.indexOf(p));if(c)c.querySelector('.pic').innerHTML=picHtml(p)});return}
- const cache=new Map();let ok=0,ng=0;
- for(const p of list){st.textContent=`도면 ${ok+ng+1}/${list.length}`;
-  try{let v=cache.get(p.pdf);
-   if(!v){const url=await host.MESDB.signedUrl(p.pdf,600),doc=await window.pdfjsLib.getDocument({url}).promise,pg=await doc.getPage(1);
-    const v1=pg.getViewport({scale:1}),vp=pg.getViewport({scale:Math.min(4,1800/Math.max(v1.width,v1.height))});
-    const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
-    await pg.render({canvasContext:x,viewport:vp}).promise;try{doc.destroy()}catch(e){}
-    let cr={whole:true};try{cr=cropView(c)}catch(e){}
-    const png=c.toDataURL('image/png');let th=cr.url;
-    if(!th){const o=document.createElement('canvas'),k=420/Math.max(c.width,c.height);o.width=Math.round(c.width*k);o.height=Math.round(c.height*k);o.getContext('2d').drawImage(c,0,0,o.width,o.height);th=o.toDataURL('image/png')}
-    v={png,th,crop:!cr.whole};cache.set(p.pdf,v)}
-   p._png=v.png;p._thumb=v.th;ok++}catch(e){p._pdfErr=true;ng++}
-  const c=cardOf(P.indexOf(p));if(c)c.querySelector('.pic').innerHTML=picHtml(p)}
- st.textContent=`도면 ${ok}개`+(ng?` · 못 불러옴 ${ng}개`:'');window.STAGE.pdf={ok,ng,crop:[...cache.values()].filter(x=>x.crop).length}})();
-})();
+const fail=t=>{const e=document.getElementById('err');e.style.display='flex';e.textContent=t};
+const COLORS={wait:['미발주','#a9b3bc'],order:['발주·출고','#257de0'],house:['사내작업','#f47230']};
+let D=null;try{D=host&&host.stage3dData&&host.stage3dData()}catch(e){}
+if(!D||!D.parts||!D.parts.length)fail(D&&D.done?`부품 ${D.done}개가 모두 마지막 공정까지 끝났습니다 — 진행 중인 부품이 없습니다.`:'보여 줄 부품이 없습니다 — 발주 화면에서 제번을 고른 뒤 [입체보기]를 누르세요.');
+else try{start()}catch(e){fail('입체 화면을 열지 못했습니다: '+String(e.message||e).slice(0,120))}
+function start(){
+ document.getElementById('ttl').textContent=`입체보기 — 금형 ${D.jobs.length}개 · 진행 중 부품 ${D.parts.length}개`+(D.parts.some(p=>p.geo)?` · 도면 형상 ${D.parts.filter(p=>p.geo).length}개`:'')+(D.done?` · 완료 ${D.done}개는 숨김`:'');
+ document.getElementById('lg').innerHTML=Object.values(COLORS).map(([n,c])=>`<span><i style="background:${c}"></i>${n}</span>`).join('')+'<span><i style="background:#fff;border:2px solid #dc3c3d;width:8px;height:8px"></i>불량 있음</span>';
+ const cv=document.getElementById('cv'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+ const scene=new THREE.Scene();scene.background=new THREE.Color('#eef2f5');
+ const cam=new THREE.PerspectiveCamera(42,1,.1,2000);
+ scene.add(new THREE.HemisphereLight('#ffffff','#b8c2cc',1.5));const sun=new THREE.DirectionalLight('#ffffff',1.6);sun.position.set(-8,22,14);scene.add(sun);
+ const ctl=new OrbitControls(cam,cv);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI/2-.03;
+ /* 글자 그림 */
+ const textTex=(lines,o)=>{o=o||{};const c=document.createElement('canvas'),w=o.w||256,h=o.h||128;c.width=w;c.height=h;const g=c.getContext('2d');
+  if(o.bg){g.fillStyle=o.bg;g.beginPath();g.roundRect(2,2,w-4,h-4,o.r||14);g.fill();if(o.line){g.strokeStyle=o.line;g.lineWidth=4;g.stroke()}}
+  g.textAlign='center';g.textBaseline='middle';
+  lines.forEach((L,i)=>{g.font=`${L.b?'700 ':''}${L.s}px "Malgun Gothic","맑은 고딕",sans-serif`;g.fillStyle=L.c||'#22303a';let t=String(L.t);while(g.measureText(t).width>w-14&&t.length>2)t=t.slice(0,-2)+'…';g.fillText(t,w/2,L.y)});
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t};
+ /* 공정 칸 × 금형(제번) 줄 — 가로 = 공정 번호, 세로 = 금형 */
+ const GAP=.35,CELL=1.9,lanes=D.lanes,n=lanes.length,jobs=D.jobs;
+ const at=(j,i)=>D.parts.filter(p=>p.job===j&&p.lane===i);
+ const colsOf=lanes.map((_,i)=>Math.max(1,Math.min(12,Math.ceil(Math.max(1,...jobs.map(J=>at(J.job,i).length))/2)))   /* 금형 한 줄이 두 줄 깊이를 넘지 않게 옆으로 편다 */),LWs=colsOf.map(c=>Math.max(2.4,c*CELL+.4));
+ const span=LWs.reduce((a,b)=>a+b+GAP,-GAP),xs=[];LWs.reduce((x,w,i)=>{xs[i]=x+w/2;return x+w+GAP},-span/2);
+ const dps=jobs.map(J=>Math.max(1,...lanes.map((_,i)=>Math.ceil(at(J.job,i).length/colsOf[i])))*CELL+.3),depth=dps.reduce((a,b)=>a+b+GAP,-GAP),zs=[];dps.reduce((z,d,k)=>{zs[k]=z+d/2;return z+d+GAP},-depth/2);
+ const dims=D.parts.flatMap(p=>(p.dim||[]).concat(p.geo?[p.geo.w,p.geo.h]:[])),mx=Math.max(1,...dims),sc=d=>Math.max(.18,Math.sqrt(d/mx)*1.7);   /* 큰 판과 작은 핀이 같이 보이게 제곱근으로 줄인다 */
+ /* 도면에서 뽑은 윗면 외곽·구멍을 두께만큼 올린 실제 모양. 긴 쪽이 가로로 오게 눕힌다 (실패하면 null → 규격 블록) */
+ function realGeo(p,sc){try{const g=p.geo,W=g.w||1,H=g.h||1,big=Math.max(W,H),k=Math.min(1.75,sc(big))/big;
+   const tmm=g.t||(p.dim&&!p.round?Math.min(...p.dim):0),h=tmm?Math.max(.12,Math.min(1.2,sc(tmm)*.7)):.3;
+   const sh=new THREE.Shape();
+   if(g.oc)sh.absarc(g.oc[0],g.oc[1],g.oc[2],0,Math.PI*2,false);
+   else{if(!g.o||g.o.length<3)return null;sh.setFromPoints(g.o.map(q=>new THREE.Vector2(q[0],q[1])))}
+   (g.c||[]).forEach(c=>{const a=new THREE.Path();a.absarc(c[0],c[1],c[2],0,Math.PI*2,true);sh.holes.push(a)});
+   (g.p||[]).forEach(r=>{if(r.length>=3)sh.holes.push(new THREE.Path(r.map(q=>new THREE.Vector2(q[0],q[1]))))});
+   const geo=new THREE.ExtrudeGeometry(sh,{depth:1,bevelEnabled:false,curveSegments:14});
+   geo.scale(k,k,h);if(H>W)geo.rotateZ(Math.PI/2);geo.rotateX(-Math.PI/2);geo.center();
+   const pos=geo.attributes.position;for(let i=0;i<pos.count;i++)if(!isFinite(pos.getX(i))||!isFinite(pos.getY(i))||!isFinite(pos.getZ(i)))return null;
+   return {geo,h}}catch(e){window.STAGE_ERR=String(e).slice(0,200);return null}}
+ const pick=[],labels=[],loader=new THREE.TextureLoader();loader.setCrossOrigin('anonymous');
+ lanes.forEach((L,i)=>{const x=xs[i],LW=LWs[i];
+  const hd=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(LW-.2,4.2),Math.min(LW-.2,4.2)*.4),new THREE.MeshBasicMaterial({map:textTex([{t:L.no,s:74,y:48,b:1,c:'#1f4e79'},{t:L.name||'',s:26,y:104,c:'#405266'}],{w:320,h:128,bg:'#ffffff',line:'#9bb3c9'}),transparent:true}));
+  hd.rotation.x=-Math.PI/2;hd.position.set(x,.011,depth/2+1.1);scene.add(hd);
+  const tot=D.parts.filter(p=>p.lane===i).length;
+  const cnt=new THREE.Sprite(new THREE.SpriteMaterial({map:textTex([{t:tot+'개',s:40,y:40,b:1,c:'#56646f'}],{w:160,h:80}),transparent:true,depthTest:false}));cnt.scale.set(1.8,.9,1);cnt.position.set(x,.5,-depth/2-.6);scene.add(cnt)});
+ jobs.forEach((J,k)=>{const z=zs[k],dp=dps[k];
+  /* 금형 이름표 (왼쪽) */
+  const jl=new THREE.Mesh(new THREE.PlaneGeometry(4.6,Math.min(1.5,dp)),new THREE.MeshBasicMaterial({map:textTex([{t:J.job,s:44,y:42,b:1,c:'#1f4e79'},{t:(J.model||'')+' · '+J.n+'개',s:26,y:96,c:'#405266'}],{w:400,h:128,bg:'#ffffff',line:'#9bb3c9'}),transparent:true}));
+  jl.rotation.x=-Math.PI/2;jl.position.set(-span/2-2.7,.011,z);scene.add(jl);
+  lanes.forEach((L,i)=>{const x=xs[i],LW=LWs[i],COLS=colsOf[i],arr=at(J.job,i);
+   const fl=new THREE.Mesh(new THREE.BoxGeometry(LW,.12,dp),new THREE.MeshStandardMaterial({color:i===n-1?'#dff0e2':L.kind==='wait'?'#e3e7eb':((i+k)%2?'#dbe6f1':'#e7eef6'),roughness:.9}));fl.position.set(x,-.06,z);scene.add(fl);
+   arr.forEach((p,q)=>{const col=q%COLS,row=Math.floor(q/COLS),nc=Math.min(COLS,arr.length),px=x+(col-(nc-1)/2)*CELL,pz=z-dp/2+.15+row*CELL+CELL/2;
+    const color=COLORS[p.state][1];let geo,h;
+    const real=p.geo?realGeo(p,sc):null;
+    if(real){geo=real.geo;h=real.h;p._real=true}
+    else if(p.dim&&p.round){const r=sc(p.dim[0])/2,len=sc(p.dim[p.dim.length-1]);geo=new THREE.CylinderGeometry(r,r,len,28);geo.rotateZ(Math.PI/2);h=r*2}
+    else if(p.dim&&p.dim.length>=3){const [t,w,l]=p.dim;h=sc(t)*.7;geo=new THREE.BoxGeometry(sc(l),h,sc(w));p._sz=[sc(l),sc(w)]}
+    else{h=.5;geo=new THREE.BoxGeometry(1.25,h,.8);p._sz=[1.25,.8];p._free=true}
+    const side=new THREE.MeshStandardMaterial({color,roughness:.55,metalness:.25});let mats=side;
+    if(real)mats=[new THREE.MeshStandardMaterial({color,roughness:.45,metalness:.3}),new THREE.MeshStandardMaterial({color:new THREE.Color(color).multiplyScalar(.72),roughness:.6,metalness:.3})];   /* 윗·아랫면 / 옆면·구멍 안쪽 */
+    if(!p.round&&!real){const top=new THREE.MeshStandardMaterial({color:p.img?'#ffffff':color,roughness:.6,metalness:p.img?0:.25});
+     if(p.img)loader.load(p.img,t=>{t.colorSpace=THREE.SRGBColorSpace;top.map=t;top.needsUpdate=true},undefined,()=>{top.color.set(color)});
+     else if(!p.dim){top.map=textTex([{t:p.part,s:34,y:36,b:1,c:'#fff'},{t:p.name||'',s:22,y:88,c:'#fff'}],{w:256,h:128,bg:color});top.color.set('#ffffff')}
+     mats=[side,side,top,side,side,side];p._top=top}
+    const m=new THREE.Mesh(geo,mats);m.position.set(px,h/2+.005,pz);m.userData=p;p._mesh=m;scene.add(m);pick.push(m);
+    if(p.defect){const e=new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:'#dc3c3d'}));e.scale.setScalar(1.04);m.add(e)}
+    const lb=new THREE.Sprite(new THREE.SpriteMaterial({map:textTex([{t:p.part,s:30,y:32,b:1}],{w:200,h:64,bg:'rgba(255,255,255,.92)',line:p.defect?'#dc3c3d':'#9ba8b4',r:10}),transparent:true,depthTest:false}));
+    lb.scale.set(1.5,.48,1);lb.position.set(px,h+.5,pz);scene.add(lb);labels.push(lb)})})});
+ /* 카메라 */
+ const far=()=>{const a=window.innerWidth/window.innerHeight,t=Math.tan(cam.fov*Math.PI/360);return Math.max((span/2+4.5)/(t*a),(depth/2+2.5)/t)};
+ const home=()=>{const d=far()*1.3;cam.position.set(0,d*.62,d*.68+depth*.2);ctl.target.set(0,0,.6);ctl.update()};home();
+ document.getElementById('bHome').onclick=home;
+ document.getElementById('bTop').onclick=()=>{cam.position.set(0,far()*1.02,.01);ctl.target.set(0,0,.6);ctl.update()};
+ const bl=document.getElementById('bLab');bl.onclick=()=>{const on=!labels[0]||!labels[0].visible;labels.forEach(l=>l.visible=on);bl.textContent=on?'이름표 끄기':'이름표 켜기'};
+ document.getElementById('x').onclick=()=>{try{host.stage3dClose()}catch(e){window.close()}};
+ const fit=()=>{const w=window.innerWidth,h=window.innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};fit();window.addEventListener('resize',fit);
+ /* 올리기·누르기 */
+ const ray=new THREE.Raycaster(),mv=new THREE.Vector2(),tip=document.getElementById('tip');let hot=null,down=null;
+ const hit=e=>{mv.set(e.clientX/window.innerWidth*2-1,-(e.clientY/window.innerHeight)*2+1);ray.setFromCamera(mv,cam);const a=ray.intersectObjects(pick,false);return a.length?a[0].object:null};
+ const glow=(m,on)=>{(Array.isArray(m.material)?m.material:[m.material]).forEach(x=>{if(x.emissive)x.emissive.set(on?'#33414d':'#000000')})};
+ cv.addEventListener('pointermove',e=>{const m=hit(e);if(m!==hot){if(hot)glow(hot,false);hot=m;if(m)glow(m,true)}
+  cv.style.cursor=m?'pointer':'grab';if(!m){tip.style.display='none';tip._p=null;return}const p=m.userData;
+  const tx=`[${p.job}] ${p.part}  ${p.name||''}\n${p.where}\n상태: ${p.stateText}${p.vendor?'\n업체: '+p.vendor:''}${p.spec?'\n규격: '+p.spec+(p.shape?' ('+p.shape+')':''):''}\n소요수 ${p.qty}${p.defect?' · 불량 '+p.defect:''}${p._real?'\n형상: 도면 윗면 '+p.geo.w+'×'+p.geo.h+(p.geo.t?' 두께 '+p.geo.t:'')+' · 구멍 '+((p.geo.c||[]).length+(p.geo.p||[]).length)+'개':''}\n— 한 번 누르면 도면·형상 확대 · 두 번 누르면 발주 화면`;
+  if(tip._p!==p){tip._p=p;tip.textContent=tx;if(p._png){const im=new Image();im.src=p._png;tip.appendChild(im)}else if(p.pdf){const w=document.createElement('div');w.style.color='#7c8993';w.textContent=p._pdfErr?'(도면을 불러오지 못했습니다)':'(도면 불러오는 중…)';tip.appendChild(w)}}
+  tip.style.display='block';tip.style.left=Math.min(window.innerWidth-tip.offsetWidth-8,e.clientX+14)+'px';tip.style.top=Math.min(window.innerHeight-tip.offsetHeight-8,e.clientY+14)+'px'});
+ cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
+ /* 한 번 누름 = 도면·형상 확대(같은 부품을 다시 누르거나 확대 창을 누르면 닫힘) · 두 번 누름 = 발주 화면의 그 부품으로 */
+ const zoom=document.getElementById('zoom');let zp=null,ct=0,cp=null;
+ const E=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ function shapeSvg(g){const W=g.w||1,H=g.h||1,sw=Math.max(W,H)/380,Y=y=>(H-y).toFixed(2);let d='';
+  if(g.oc)d+=`M${g.oc[0]-g.oc[2]},${Y(g.oc[1])}a${g.oc[2]},${g.oc[2]} 0 1,0 ${2*g.oc[2]},0a${g.oc[2]},${g.oc[2]} 0 1,0 ${-2*g.oc[2]},0Z`;
+  else d+='M'+g.o.map(q=>q[0]+','+Y(q[1])).join('L')+'Z';
+  (g.p||[]).forEach(r=>{d+='M'+r.map(q=>q[0]+','+Y(q[1])).join('L')+'Z'});
+  (g.c||[]).forEach(c=>{d+=`M${c[0]-c[2]},${Y(c[1])}a${c[2]},${c[2]} 0 1,0 ${2*c[2]},0a${c[2]},${c[2]} 0 1,0 ${-2*c[2]},0Z`});
+  const m=Math.max(W,H)*.03;return `<svg viewBox="${-m} ${-m} ${W+2*m} ${H+2*m}" width="${Math.round(760*Math.min(1,W/H))}" height="${Math.round(760*Math.min(1,H/W))}"><path d="${d}" fill="#c9d6e2" fill-rule="evenodd" stroke="#1f4e79" stroke-width="${sw}" stroke-linejoin="round"/></svg>`}
+ function zoomShow(p){zp=p;const g=p._real?p.geo:null;
+  zoom.innerHTML=`<div class="zh">[${E(p.job)}] ${E(p.part)} ${E(p.name||'')}<small>${E(p.where)}${p.spec?' · '+E(p.spec):''}${g?' · 도면 형상 '+g.w+'×'+g.h+(g.t?'×'+g.t:'')+' 구멍 '+((g.c||[]).length+(g.p||[]).length)+'개':''}</small><small>다시 누르면 닫힘 · 두 번 누르면 발주 화면</small></div>`+
+   (g?shapeSvg(g):'')+(p._png?`<img src="${p._png}" alt="도면"${g?' style="margin-top:8px;max-height:40vh"':''}>`:'')+
+   (!g&&!p._png?`<div class="zn">${p.pdf?(p._pdfErr?'도면을 불러오지 못했습니다.':'도면을 불러오는 중입니다 — 잠시 뒤 다시 눌러 보세요.'):'등록된 도면·형상이 없습니다.'}</div>`:'');
+  zoom.style.display='block';tip.style.display='none'}
+ function zoomHide(){zp=null;zoom.style.display='none'}
+ function go(p){clearTimeout(ct);cp=null;zoomHide();try{host.stage3dPick(p.job,p.part,p.proc)}catch(err){}}
+ function tap(p){if(cp===p){go(p);return}   /* 0.3초 안에 같은 부품을 또 누름 = 두 번 누름 */
+  cp=p;clearTimeout(ct);ct=setTimeout(()=>{cp=null;if(zp===p)zoomHide();else zoomShow(p)},300)}
+ cv.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const m=hit(e);if(m)tap(m.userData);else if(zp)zoomHide()});
+ zoom.addEventListener('click',()=>{if(zp)tap(zp)});
+ window.addEventListener('keydown',e=>{if(e.key==='Escape')zoomHide()});
+ if(host.STAGE_VIEW)document.getElementById('x').style.display='none';
+ /* 도면 PDF 가 있는 부품 — 첫 장을 그림으로 바꿔 블록 윗면에 붙이고, 마우스를 올리면 크게 보여 준다 (차례로 하나씩) */
+ (async()=>{const list=D.parts.filter(p=>p.pdf);if(!list.length||!host.MESDB||!host.MESDB.signedUrl)return;
+  const st=document.createElement('span');st.id='pdfSt';st.style.cssText='background:rgba(255,255,255,.92);border:1px solid #c5d0d8;border-radius:6px;padding:5px 10px;color:#56646f';document.getElementById('bar').insertBefore(st,document.getElementById('x'));
+  try{await new Promise((ok,ng)=>{const t=document.createElement('script');t.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';t.onload=ok;t.onerror=ng;document.head.appendChild(t)});window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}
+  catch(e){st.textContent='도면 모듈을 불러오지 못했습니다';return}
+  const cache=new Map(),cropCache=new Map();let ok=0,ng=0;
+  /* 도면 한 장에서 부품 그림(가장 큰 뷰)만 오려 낸다 — 도곽·표제란(종이 전체에 걸친 덩어리)과 작은 글자 덩어리는 빼고 가장 큰 덩어리. 못 찾으면 종이 전체 */
+  function cropView(c){const W=c.width,H=c.height,S=6,gw=Math.ceil(W/S),gh=Math.ceil(H/S),d=c.getContext('2d').getImageData(0,0,W,H).data,ink=new Uint8Array(gw*gh);
+   for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=1){const i=(y*W+x)*4;if(d[i]+d[i+1]+d[i+2]<420)ink[((y/S)|0)*gw+((x/S)|0)]=1}
+   const lab=new Int32Array(gw*gh),boxes=[];let n=0;
+   for(let s0=0;s0<gw*gh;s0++){if(!ink[s0]||lab[s0])continue;n++;const st=[s0];lab[s0]=n;const b=[gw,gh,0,0,0];
+    while(st.length){const q=st.pop(),qx=q%gw,qy=(q/gw)|0;b[4]++;if(qx<b[0])b[0]=qx;if(qy<b[1])b[1]=qy;if(qx>b[2])b[2]=qx;if(qy>b[3])b[3]=qy;
+     for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=qx+dx,y=qy+dy;if(x<0||y<0||x>=gw||y>=gh)continue;const k=y*gw+x;if(ink[k]&&!lab[k]){lab[k]=n;st.push(k)}}}
+    boxes.push(b)}
+   const cand=boxes.filter(b=>{const w=b[2]-b[0]+1,h=b[3]-b[1]+1;return !(w>gw*.8&&h>gh*.8)&&w*h>gw*gh*.012&&w>6&&h>6}).sort((a,b)=>b[4]-a[4]);   /* 선이 가장 많이 그려진 덩어리 = 부품 그림 (치수선만 있는 넓은 덩어리에 밀리지 않게) */
+   if(!cand.length)return {url:c.toDataURL('image/png'),ar:W/H,whole:true};
+   const b=cand[0],m=1,x0=Math.max(0,(b[0]-m)*S),y0=Math.max(0,(b[1]-m)*S),x1=Math.min(W,(b[2]+1+m)*S),y1=Math.min(H,(b[3]+1+m)*S);
+   const o=document.createElement('canvas'),k=Math.max(1,Math.min(3,512/Math.max(x1-x0,y1-y0)));o.width=Math.round((x1-x0)*k);o.height=Math.round((y1-y0)*k);
+   const g=o.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,o.width,o.height);g.imageSmoothingQuality='high';g.drawImage(c,x0,y0,x1-x0,y1-y0,0,0,o.width,o.height);
+   return {url:o.toDataURL('image/png'),ar:(x1-x0)/(y1-y0)}}
+  for(const p of list){st.textContent=`도면 그림 ${ok+ng+1}/${list.length}`;
+   try{let png=cache.get(p.pdf);
+    if(!png){const url=await host.MESDB.signedUrl(p.pdf,600),doc=await window.pdfjsLib.getDocument({url}).promise,pg=await doc.getPage(1);
+     const v1=pg.getViewport({scale:1}),vp=pg.getViewport({scale:Math.min(4,1800/Math.max(v1.width,v1.height))});
+     const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+     await pg.render({canvasContext:x,viewport:vp}).promise;try{doc.destroy()}catch(e){}
+     png=c.toDataURL('image/png');cache.set(p.pdf,png);try{cropCache.set(p.pdf,cropView(c))}catch(e){}}
+    p._png=png;ok++;
+    if(p._top&&!p.img){const cr=cropCache.get(p.pdf)||{url:png,ar:1.4};
+     loader.load(cr.url,t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;
+      let [sx,sz]=p._sz||[1.25,.8];
+      if(p._free&&p._mesh){const nx=1.7*Math.min(1,cr.ar),nz=1.7*Math.min(1,1/cr.ar);p._mesh.scale.set(nx/sx,1,nz/sz);sx=nx;sz=nz}   /* 규격이 없는 부품은 도면 그림 비율대로 */
+      else if((cr.ar>1.15&&sx/sz<.87)||(cr.ar<.87&&sx/sz>1.15)){t.center.set(.5,.5);t.rotation=Math.PI/2}                              /* 그림과 블록의 긴 쪽을 맞춘다 */
+      p._top.map=t;p._top.color.set('#ffffff');p._top.metalness=0;p._top.roughness=.9;p._top.needsUpdate=true;p._crop=true})}
+   }catch(e){p._pdfErr=true;ng++}}
+  st.textContent=`도면 그림 ${ok}개`+(ng?` · 못 불러옴 ${ng}개`:'');window.STAGE.pdf={ok,ng,crop:[...cropCache.values()].filter(x=>!x.whole).length,samples:[...cropCache.values()].slice(0,12).map(x=>x.url)}})();
+ window.STAGE={real:D.parts.filter(p=>p._real).length,parts:pick.length,lanes:n,jobs:jobs.length,pickAt:i=>{const p=pick[i].userData;host.stage3dPick(p.job,p.part,p.proc)},tapAt:i=>tap(pick[i].userData),zoomOf:()=>zp&&zp.part};
+ R.setAnimationLoop(()=>{ctl.update();R.render(scene,cam)});
+}
 </script></body></html>
