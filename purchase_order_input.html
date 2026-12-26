@@ -535,7 +535,8 @@ MES.go=async function(p){p=p||{};const job=String(p.job||'');if(!job)return;
  if(!p.part)return;
  const k=await MESGO.wait(()=>{const j=jobView[jobIdx];if(!j||j.job!==job||!j.bom)return 0;const n=j.bom.findIndex(b=>b.part===p.part);return n>=0&&bomBody.children[n]?n+1:0});
  if(!k)return msg(job+' 자재표에서 부품 '+p.part+' 을(를) 찾지 못했습니다.');
- MESGO.hold(()=>{const j=jobView[jobIdx];const n=j&&j.bom?j.bom.findIndex(b=>b.part===p.part):-1;return n>=0?bomBody.children[n]:null});msg(`${job} · ${p.part} — 금형원가내역에서 이동했습니다.`)};
+ MESGO.hold(()=>{const j=jobView[jobIdx];const n=j&&j.bom?j.bom.findIndex(b=>b.part===p.part):-1;return n>=0?bomBody.children[n]:null});msg(`${job} · ${p.part} — ${p.from||'금형원가내역'}에서 이동했습니다.`)};
 </script>
+<script src="mes_stage3d.js?v=483" data-cat="구매품" data-table="partlist_purchases" data-page="구매품 발주"></script><!-- v483: 메뉴 「구매품 입체보기」(?view=3d) -->
 </body>
 </html>

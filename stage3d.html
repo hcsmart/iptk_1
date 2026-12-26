@@ -36,13 +36,15 @@ import * as THREE from 'three';
 import {OrbitControls} from './lib/three/OrbitControls.js';
 const host=window.parent&&window.parent!==window?window.parent:window.opener;
 const fail=t=>{const e=document.getElementById('err');e.style.display='flex';e.textContent=t};
-const COLORS={wait:['미발주','#a9b3bc'],order:['발주·출고','#257de0'],house:['사내작업','#f47230']};
+const COLORS={wait:['미발주','#a9b3bc'],order:['발주·출고','#257de0'],house:['사내작업','#f47230'],recv:['입고(확정 전)','#2e9e5b']};
 let D=null;try{D=host&&host.stage3dData&&host.stage3dData()}catch(e){}
-if(!D||!D.parts||!D.parts.length)fail(D&&D.done?`부품 ${D.done}개가 모두 마지막 공정까지 끝났습니다 — 진행 중인 부품이 없습니다.`:'보여 줄 부품이 없습니다 — 발주 화면에서 제번을 고른 뒤 [입체보기]를 누르세요.');
+if(!D||!D.parts||!D.parts.length)fail(D&&D.done?`${D.done}개가 모두 끝났습니다 — 진행 중인 것이 없습니다.`:'보여 줄 부품이 없습니다 — 진행 중인 금형이 없습니다.');
 else try{start()}catch(e){fail('입체 화면을 열지 못했습니다: '+String(e.message||e).slice(0,120))}
 function start(){
- document.getElementById('ttl').textContent=`입체보기 — 금형 ${D.jobs.length}개 · 진행 중 부품 ${D.parts.length}개`+(D.parts.some(p=>p.geo)?` · 도면 형상 ${D.parts.filter(p=>p.geo).length}개`:'')+(D.done?` · 완료 ${D.done}개는 숨김`:'');
- document.getElementById('lg').innerHTML=Object.values(COLORS).map(([n,c])=>`<span><i style="background:${c}"></i>${n}</span>`).join('')+'<span><i style="background:#fff;border:2px solid #dc3c3d;width:8px;height:8px"></i>불량 있음</span>';
+ document.getElementById('ttl').textContent=`${D.label||'입체보기'} — 금형 ${D.jobs.length}개 · 진행 중 부품 ${D.parts.length}개`+(D.parts.some(p=>p.geo)?` · 도면 형상 ${D.parts.filter(p=>p.geo).length}개`:'')+(D.done?` · 완료 ${D.done}개는 숨김`:'');
+ if(D.names)for(const k in D.names)if(COLORS[k])COLORS[k][0]=D.names[k];
+ document.getElementById('lg').innerHTML=(D.states||['wait','order','house']).map(k=>COLORS[k]).map(([n,c])=>`<span><i style="background:${c}"></i>${n}</span>`).join('')+(D.noDefect?'':'<span><i style="background:#fff;border:2px solid #dc3c3d;width:8px;height:8px"></i>불량 있음</span>');
+ if(D.help){const h=document.getElementById('help'),k=h.innerHTML.indexOf('<br>');h.innerHTML=String(D.help).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))+h.innerHTML.slice(k)}
  const cv=document.getElementById('cv'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
  const scene=new THREE.Scene();scene.background=new THREE.Color('#eef2f5');
  const cam=new THREE.PerspectiveCamera(42,1,.1,2000);
