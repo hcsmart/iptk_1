@@ -15,6 +15,7 @@
   if(!PNO(p))return `금형번호 칸에 「${p||'빈칸'}」`;
   if(DIM.test(p)||NUM.test(p)||MAT.test(p))return `금형번호 칸에 「${p}」`;
   if(DIM.test(n)||MAT.test(n)||NUM.test(n))return `품명 칸에 「${n}」`;
+  if(kind==='pur'&&DIM.test(S(r.type)))return `형식 칸에 「${S(r.type)}」`;
   if(kind==='mat'){
    if(DIM.test(m)||NUM.test(m))return `재질 칸에 「${m}」`;
    if(MAT.test(S(r.spec)))return `규격 칸에 「${S(r.spec)}」`;
