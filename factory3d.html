@@ -25,6 +25,7 @@ body,body *{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-colo
 @media (max-width:700px){#lg,#help{display:none}#info{top:auto;bottom:10px;left:10px;right:10px;width:auto;max-height:55%}}
 </style>
 <script src="mes_db.js?v=484"></script>
+<script src="mes_next.js?v=486"></script>
 <script type="importmap">{"imports":{"three":"./lib/three/three.module.min.js"}}</script>
 </head><body>
 <canvas id="cv"></canvas>
@@ -55,8 +56,6 @@ $('lg').innerHTML=Object.values(COL).map(([n,c])=>`<span><i style="background:${
 const stOf=(r,k)=>r['st_'+k]||'wait';
 const stateOf=r=>stOf(r,'delivery')==='done'?'done':(r.delivery_overdue||r.s1_overdue)?'late':(r.delivery_days_left!=null&&Number(r.delivery_days_left)<=7)?'soon':'ok';
 const hereOf=r=>stOf(r,'delivery')==='done'?'delivery':(STAGES.find(([k])=>stOf(r,k)!=='done')||['delivery'])[0];
-/* 꺼 둔 메뉴는 열리지 않으므로, 그 일을 실제로 처리하는 화면으로 바꿔 연다 */
-const GO={'원재료 입고확정':'원재료 발주','외주가공 입고확정':'사내외가공 발주','가공계획등록':'사내외가공 발주'},goName=n=>GO[n]||n;
 const today=()=>new Date().toLocaleDateString('sv-SE');
 const days=(a,b)=>Math.round((new Date(a+'T00:00:00')-new Date(b+'T00:00:00'))/864e5);
 
@@ -142,7 +141,7 @@ function main(){
     <div class="st">${STAGES.map(([k,n])=>`<span class="${stOf(r,k)}${k===h?' here':''}" title="${{done:'완료',run:'진행',wait:'대기'}[stOf(r,k)]||''}">${n}</span>`).join('')}</div>
     <div class="s" style="margin:-4px 0 10px">초록 완료 · 주황 진행 · 회색 대기 · 파란 테두리 현재 위치</div>
     ${stateOf(r)==='done'?'':`<div class="n"><b>다음 할 일</b>${r.next_owner?' ('+E(r.next_owner)+')':''}<br>${E(r.next_step||'')}</div>`}
-    ${stateOf(r)!=='done'&&r.next_screen?`<button class="btn go" data-s="${E(goName(r.next_screen))}" data-j="${E(r.job_no)}">↗ ${E(goName(r.next_screen))}</button>`:''}`}
+    ${stateOf(r)!=='done'&&r.next_screen?`<button class="btn go" data-s="${E(MESNEXT.of(r))}" data-j="${E(r.job_no)}">↗ ${E(MESNEXT.of(r))}</button>`:''}`}
   b.style.display='block';refit();b.querySelector('.x').onclick=()=>info(null);
   const go=b.querySelector('.go');if(go)go.onclick=()=>{try{window.parent.MES_GO(go.dataset.s,go.dataset.j?{job:go.dataset.j,from:'3D 공장 보기'}:{})}catch(e){}}}
  const ray=new THREE.Raycaster(),mv=new THREE.Vector2();let down=null,tapT=0;
@@ -168,7 +167,7 @@ function main(){
    if(!MESDB.online)throw new Error('DB에 연결되지 않았습니다');
    const o=fresh?{fresh:true}:undefined;
    const [rs,outs]=await Promise.all([all('job_progress_view','select=*&order=job_no',o),
-    all('order_lines','select=line_id,job_no,part_no,part_name,vendor_name,required_date,expected_date&category=eq.'+encodeURIComponent('외주가공')+'&status=eq.'+encodeURIComponent('발주')+'&order=line_id',o)]);
+    all('order_lines','select=line_id,job_no,part_no,part_name,vendor_name,required_date,expected_date&category=eq.'+encodeURIComponent('외주가공')+'&status=eq.'+encodeURIComponent('발주')+'&order=line_id',o),MESNEXT.load(o)]);
    /* 납품한 지 30일이 지난 금형은 숨긴다 */
    ROWS=rs.filter(r=>stateOf(r)!=='done'||(r.delivery_completed_date&&days(today(),r.delivery_completed_date)<=30));
    const hid=rs.length-ROWS.length,c=ROWS.reduce((a,r)=>(a[stateOf(r)]=(a[stateOf(r)]||0)+1,a),{});
