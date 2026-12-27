@@ -57,6 +57,8 @@ input.cell,tr.sel input.cell,tr:hover input.cell{color:#22303a;background:#fff;-
 <script src="mes_view.js?v=453" data-base data-tap="#bomBody tr"></script><!-- v412: 모바일 보기 -->
 </head>
 <body>
+<script>/* v489: 부품 3D 로 열린 화면이면 맨 처음부터 가린다 — 3D 가 뜨기 전에 2D 발주 화면이 보이지 않게 (3D 도 이 가림막 안에 뜬다) */
+if(/[?&]view=3d/.test(location.search)){const m=document.createElement('div');m.id='stage3dMask';m.style.cssText='position:fixed;inset:0;z-index:9800;background:#eef2f5;display:flex;align-items:center;justify-content:center;text-align:center;color:#56646f;font-size:14px;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent';m.textContent='🧊 구매품 부품 3D 를 불러오는 중입니다…';document.body.appendChild(m)}</script>
 <div class="screen">
   <div class="title"><h1>구매품 발주</h1></div>
   <section class="filters">
@@ -537,6 +539,6 @@ MES.go=async function(p){p=p||{};const job=String(p.job||'');if(!job)return;
  if(!k)return msg(job+' 자재표에서 부품 '+p.part+' 을(를) 찾지 못했습니다.');
  MESGO.hold(()=>{const j=jobView[jobIdx];const n=j&&j.bom?j.bom.findIndex(b=>b.part===p.part):-1;return n>=0?bomBody.children[n]:null});msg(`${job} · ${p.part} — ${p.from||'금형원가내역'}에서 이동했습니다.`)};
 </script>
-<script src="mes_stage3d.js?v=488" data-cat="구매품" data-table="partlist_purchases" data-page="구매품 발주"></script><!-- v483: 메뉴 「구매품 입체보기」(?view=3d) -->
+<script src="mes_stage3d.js?v=489" data-cat="구매품" data-table="partlist_purchases" data-page="구매품 발주"></script><!-- v483: 메뉴 「구매품 입체보기」(?view=3d) -->
 </body>
 </html>

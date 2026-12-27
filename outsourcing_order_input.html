@@ -241,6 +241,8 @@ html,body{height:auto;min-height:100%}body{overflow:auto;font-size:13px}
 <script src="mes_view.js?v=453"></script>
 </head>
 <body>
+<script>/* v489: 부품 3D 로 열린 화면이면 맨 처음부터 가린다 — 3D 가 뜨기 전에 2D 발주 화면이 보이지 않게 (3D 도 이 가림막 안에 뜬다) */
+if(/[?&]view=3d/.test(location.search)){const m=document.createElement('div');m.id='stage3dMask';m.style.cssText='position:fixed;inset:0;z-index:9800;background:#eef2f5;display:flex;align-items:center;justify-content:center;text-align:center;color:#56646f;font-size:14px;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent';m.textContent='🧊 사내외가공 부품 3D 를 불러오는 중입니다…';document.body.appendChild(m)}</script>
 <div class="screen">
   <div class="title"><h1>사내외가공 발주</h1></div>
   <section class="filters">
@@ -2522,7 +2524,7 @@ if(document.documentElement.classList.contains('embed')){(function(){
   }};
 })()}
 /* 메뉴 「입체보기」: 제번 목록을 읽은 뒤 바로 입체보기를 연다 (「최근 작업한 제번」 창은 띄우지 않음) */
-if(STAGE_VIEW){try{RC_OFF=true}catch(e){}(async()=>{try{await MESGO.wait(()=>JOBS.length,20000);try{rcClose()}catch(e){}await stage3dOpen()}catch(e){msg('입체보기를 열지 못했습니다: '+String(e&&e.message||e).slice(0,80))}})()}
+if(STAGE_VIEW){try{RC_OFF=true}catch(e){}(async()=>{try{await MESGO.wait(()=>JOBS.length,20000);try{rcClose()}catch(e){}await stage3dOpen()}catch(e){const t='입체보기를 열지 못했습니다: '+String(e&&e.message||e).slice(0,80),m=document.getElementById('stage3dMask');msg(t);if(m)m.textContent=t}})()}
 </script>
 </body>
 </html>

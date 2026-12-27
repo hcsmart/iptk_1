@@ -54,7 +54,7 @@
    parts:DATA.parts,done:DATA.done,jobs:DATA.jobs}};
  window.stage3dClose=function(){};
  window.stage3dPick=function(job,part){try{(window.parent.MES_GO||window.MES_GO)(PAGE,{job:job,part:part,from:'입체보기'})}catch(e){}};
- (async function(){var m=mask();m.textContent=CAT+' 입체보기 자료를 불러오는 중입니다…';
+ (async function(){var m=mask();m.textContent='🧊 '+CAT+' 부품 3D 를 불러오는 중입니다…';
   try{DATA=await load();m.style.display='block';m.innerHTML='<iframe src="stage3d.html?v='+VER+'" style="position:absolute;inset:0;width:100%;height:100%;border:0" title="입체보기"></iframe>';say(CAT+' 입체보기 화면을 열었습니다.')}
   catch(e){m.textContent='입체보기를 열지 못했습니다: '+String(e&&e.message||e).slice(0,120)}})();
 })();
