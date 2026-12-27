@@ -2107,7 +2107,7 @@ function stage3dData(){
  const j=jobView[jobIdx]||{};
  const jm=new Map();parts.forEach(p=>{const o=jm.get(p.job)||{job:p.job,model:'',n:0};o.n++;jm.set(p.job,o)});
  rows.forEach(r=>{const o=jm.get(r.job||curJobNo());if(o&&!o.model)o.model=r.jobModel||(jobView.find(x=>x.job===o.job)||{}).model||''});
- return {title:ALL?'전체 부품':(j.job||''),lanes,parts,done:doneN,jobs:[...jm.values()]};
+ return {title:ALL?'전체 부품':(j.job||''),label:'사내외가공 입체보기',lanes,parts,done:doneN,jobs:[...jm.values()]};
 }
 async function stage3dMeta(jobs){
  /* 규격·형태는 PartList(원재료)에서 읽는다 */
@@ -2128,7 +2128,7 @@ async function stage3dOpen(){
  await stage3dMeta([...new Set(ROUTES.map(r=>r.job||curJobNo()).filter(Boolean))].slice(0,40));
  let m=document.getElementById('stage3dMask');
  if(!m){m=document.createElement('div');m.id='stage3dMask';m.style.cssText='position:fixed;inset:0;z-index:9800;background:#eef2f5;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent';document.body.appendChild(m)}
- m.innerHTML='<iframe src="stage3d.html?v=483" style="position:absolute;inset:0;width:100%;height:100%;border:0" title="입체보기"></iframe>';m.style.display='block';
+ m.innerHTML='<iframe src="stage3d.html?v=487" style="position:absolute;inset:0;width:100%;height:100%;border:0" title="사내외가공 입체보기"></iframe>';m.style.display='block';
 }
 /* [형상 만들기·갱신] — 화면에 나온 금형마다 예전에 [도면변환]에 올린 도면을 다시 변환 요청하고, 끝나면 형상 자료를 다시 읽는다.
    say(글) = 진행 표시 · ask(글) = 확인(참이면 진행). 돌려주는 값 {ok, text, go} — go 가 참이면 [도면변환] 화면으로 가 보라는 뜻 */
