@@ -275,6 +275,7 @@ async function load(manual){
  if(!online()){setLive(false);if(!rows.length)rows=[...SAMPLE];booting=false;apply();return}
  try{
   const rs=await MESDB.table('job_progress_view').select('select=*&order=job_no'+(manual?'&':''),manual?{fresh:true}:undefined);
+  await MESNEXT.load(manual?{fresh:true}:undefined);   /* v486 */
   rows=rs||[];booting=false;setLive(true);apply();
   if(curJob){const r=rows.find(x=>x.job_no===curJob);if(r)fillDetail(r)}
  }catch(e){setLive(false);if(!rows.length)rows=[...SAMPLE];booting=false;apply()}
@@ -461,7 +462,7 @@ function fillDetail(r){
   +`<span class="dchip mut num">진척 ${n0(r.progress_pct)}%</span>`;
  document.getElementById('dNext').innerHTML=r.next_owner?
   `<span class="own ${esc(r.next_owner)}">${esc(r.next_owner)}</span><span class="tx">${esc(r.next_step||'')}</span>`
-  +(r.next_screen?`<button class="go" onclick="goScreen('${esc(r.next_screen)}','${esc(r.job_no)}')">↗ ${esc(r.next_screen)}</button>`:'')
+  +(r.next_screen?`<button class="go" onclick="goScreen('${esc(MESNEXT.of(r))}','${esc(r.job_no)}')">↗ ${esc(MESNEXT.of(r))}</button>`:'')
   :'<span class="own" style="background:#2f7d4f">완료</span><span class="tx">전 공정이 완료되었습니다.</span>';
  document.getElementById('dCost').innerHTML=
   `<div class="cbox"><small>수주가</small><b class="num">${won(r.order_price)}</b></div>
@@ -531,4 +532,5 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDetail()});
 window.MES=Object.assign(window.MES||{},{search:()=>load(true),reload:()=>load(true)});
 </script>
 <script src="mes_db.js?v=171"></script>
+<script src="mes_next.js?v=486"></script>
 </body></html>

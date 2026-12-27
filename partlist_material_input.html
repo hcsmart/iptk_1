@@ -37,7 +37,7 @@ body.plx-drag::after{content:"여기에 놓으면 불러옵니다 — PART LIST 
 /* v459: 엑셀파일·시트 고르기 줄 */
 .xfile{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:7px 9px;border:2px dashed #9fb8cf;background:#f6fafd;margin-bottom:6px}
 .xfile .fi{color:#4a5a68;font-size:11.5px;line-height:1.6}.xfile select{height:26px;border:1px solid #aeb9c3;max-width:320px}
-</style><script src="mes_view.js?v=453" data-base data-tap="tbody tr"></script><script src="mes_plxl.js?v=459"></script><!-- v415: 모바일 보기 -->
+</style><script src="mes_view.js?v=453" data-base data-tap="tbody tr"></script><script src="mes_plxl.js?v=492"></script><script src="mes_plguard.js?v=493"></script><!-- v415: 모바일 보기 -->
 </head><body><div class="screen">
 <div class="title"><h1>PartList 등록(원재료)</h1><small>설계관리 · PARTLIST</small></div>
 
@@ -248,6 +248,7 @@ async function saveChecked(){
  }
  const fin=[...mp.values()];
  if(window.MESPARTNAME)MESPARTNAME.fillRows(fin);   /* 품명 비어 있으면 금형번호 코드로 */
+ if(MESPLGUARD.stop(MESPLGUARD.rows(fin,'mat'))){msg('등록하지 않았습니다. 칸이 밀린 줄을 확인하세요.');return}   /* v492 */
  if(window.MESCHK&&!MESCHK.qty(fin)){msg('등록하지 않았습니다. 수량을 확인하세요.');return}
  try{localStorage.setItem('pl_mat_by',by)}catch(e){}
  try{
@@ -466,6 +467,10 @@ function xlsMap(){
   if(sc>=3&&best>=Math.ceil(g.length/2)){
    idx.part_no=0;idx.part_name=1;idx.material=sc-1;idx.spec=sc;idx.thickness_dia=sc+1;idx.qty=sc+2;
    if(w-1>sc+2)idx.remark=w-1;                      /* v394: 수량 뒤에 열이 더 있으면 맨 오른쪽 열을 비고로 */
+   /* v491: 두께 칸이 모두 비어 있으면 위에서 그 열이 빠진다 → 규격 바로 뒤가 수량이다 (수량이 두께로 들어가던 것) */
+   const isNum=c=>/^\s*\d+(\.\d+)?\s*(ea|개|pcs|set)?\s*$/i.test(c||''),after=c=>g.map(r=>r[c]||'').filter(Boolean);
+   const o=keep[sc+1],thkOnly=o===keep[sc]+1&&o+1<w0&&!keep.includes(o+1);   /* 규격 바로 뒤가 차 있고 그 다음(수량) 칸이 비었으면 두께만 적은 표 */
+   if(!thkOnly&&after(sc+1).length&&after(sc+1).every(isNum)&&!after(sc+2).some(isNum)){delete idx.thickness_dia;idx.qty=sc+1;if(w-1>sc+1)idx.remark=w-1}
   }else if(w>6){                                    /* 열이 더 많으면 오른쪽 4열을 재질·규격·두께·수량으로 */
    idx.part_no=0;idx.part_name=1;idx.material=w-4;idx.spec=w-3;idx.thickness_dia=w-2;idx.qty=w-1;
   }else COLS.forEach((x,i)=>idx[x.k]=i);             /* 고정 순서 */
@@ -485,7 +490,7 @@ let XCLEAN=0;
 function xlsClean(){
  const {g,idx,start}=xlsMap();const pc=idx.part_no;if(pc==null||!g.length)return 0;
  let n=0;const keep=g.filter((r,i)=>{if(i<start)return true;const pn=String(r[pc]??'').trim();
-  if(pn&&!isPartNo(pn)&&!/^예\s*\)/.test(pn)&&!COLS[0].re.test(pn)){n++;return false}return true});
+  if(pn&&!isPartNo(pn)&&!/^예\s*\)/.test(pn)&&!COLS[0].re.test(pn)&&!MESPLGUARD.partLike(r,pc)){n++;return false}return true});
  if(n)xText.value=keep.map(r=>r.map(c=>String(c??'')).join('\t')).join('\n');
  return n;
 }
@@ -518,7 +523,7 @@ function xlsPreview(){
   +(()=>{const ex=new Set(data.map(x=>x.part_no)),u=[...new Set(rows.map(r=>r.part_no))];
     const up=u.filter(k=>ex.has(k)).length;return ` <span style="color:#456">(신규 ${u.length-up} · 수정 ${up})</span>`})()
   +(skipEx||skipNo||skipNote?` <span style="color:#8a6d1d">(제외: 예시행 ${skipEx} · 금형번호 빈 행 ${skipNo} · 주기·메모 행 ${skipNote})</span>`:'')+(XCLEAN?` <span style="color:#8a6d1d">(주기·메모 행 ${XCLEAN} 지움)</span>`:'')
-  +(miss.length?`<br><span style="color:#b04a4a">⚠ 제목행에서 찾지 못한 열: ${miss.join(', ')} — 빈 값으로 등록됩니다</span>`:'');
+  +(miss.length?`<br><span style="color:#b04a4a">⚠ 제목행에서 찾지 못한 열: ${miss.join(', ')} — 빈 값으로 등록됩니다</span>`:'')+MESPLGUARD.html(MESPLGUARD.paste({g,idx,head,start:head+1,rows},'mat'));
  const cnt={};rows.forEach(r=>cnt[r.part_no]=(cnt[r.part_no]||0)+1);
  const exist=new Set(data.map(x=>x.part_no));
  const show=rows.slice(0,300);
@@ -529,8 +534,9 @@ function xlsPreview(){
 /* v91: 붙여넣은 행 → 리스트에 '미등록'으로 추가 (체크된 상태) */
 function xlsAdd(){
  if(!curJobNo())return alert('제번을 먼저 선택하세요.');
- const {g,rows}=xlsRows();
+ const {g,idx,head,rows}=xlsRows();
  if(!g.length){alert('붙여넣은 내용이 없습니다.');xText.focus();return}
+ if(MESPLGUARD.stop(MESPLGUARD.paste({g,idx,head,start:head+1,rows},'mat')))return;
  if(!rows.length){alert('추가할 행이 없습니다. 첫 열이 금형번호인지 확인하세요.');return}
  let rep=0;
  for(const r of rows){
@@ -548,8 +554,9 @@ async function xlsApply(){
  const job=curJobNo();
  if(!job)return alert('제번을 먼저 선택하세요.');
  if(!online())return alert('DB 미연결 상태에서는 등록할 수 없습니다.');
- const {g,rows,skipNo}=xlsRows();
+ const {g,idx,head,rows,skipNo}=xlsRows();
  if(!g.length){alert('붙여넣은 내용이 없습니다.');xText.focus();return}
+ if(MESPLGUARD.stop(MESPLGUARD.paste({g,idx,head,start:head+1,rows},'mat')))return;
  if(!rows.length){alert('등록할 행이 없습니다. 첫 열이 금형번호인지 확인하세요.');return}
  const by=(xBy.value||'').trim(),dt=xDate.value;
  if(!by){alert('등록자를 입력하세요.');xBy.focus();return}

@@ -572,6 +572,5 @@ MES.go=async function(p){p=p||{};const job=String(p.job||'');if(!job)return;
  if(!k)return msg(job+' 자재표에서 부품 '+p.part+' 을(를) 찾지 못했습니다.');
  MESGO.hold(()=>{const j=jobView[jobIdx];const n=j&&j.bom?j.bom.findIndex(b=>b.part===p.part):-1;return n>=0?bomBody.children[n]:null});msg(`${job} · ${p.part} — ${p.from||'금형원가내역'}에서 이동했습니다.`)};
 </script>
-<script src="mes_stage3d.js?v=483" data-cat="원재료" data-table="partlist_materials" data-page="원재료 발주"></script><!-- v483: 메뉴 「원재료 입체보기」(?view=3d) -->
 </body>
 </html>

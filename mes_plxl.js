@@ -18,7 +18,7 @@
    if(pn<0||qty<0||at(r,/^품\s*명$/)>=0)continue;
    const att=at(r,/^첨\s*부$/),rem=at(r,/^비\s*고$/);
    const mat=at(r,/^재\s*질$/),dim=at(r,/^완\s*성\s*치\s*수$/);
-   if(mat>=0&&dim>=0)return {i,kind:'mat',pn,qty,att,rem,mat,dim};
+   if(mat>=0&&dim>=0){let e=dim+1;while(e<dim+3&&!T(r[e]))e++;return {i,kind:'mat',pn,qty,att,rem,mat,dim,dimN:e-dim}}
    const type=at(r,/^type$/i),spec=at(r,/^규\s*격$/);
    if(type>=0&&spec>=0&&att>=0)return {i,kind:'pur',pn,qty,att,rem,type,spec};
   }
@@ -40,9 +40,10 @@
    const pn=g(r,h.pn);
    const att=g(r,h.att),rem=g(r,h.rem);
    if(h.kind==='mat'){
-    const d=[g(r,h.dim),g(r,h.dim+1),g(r,h.dim+2)];
+    /* v492: 완성치수는 다음 제목 앞까지만 읽는다 — 한 칸에 25*540*620 으로 적은 양식에서 옆의 수량까지 치수에 붙던 것 */
+    const d=[0,1,2].map(k=>k<h.dimN?g(r,h.dim+k):'');
     const sp=d.filter(Boolean).join('*');
-    rows.push([pn,'',g(r,h.mat),/[Øø\u00d8φΦ]/.test(sp)?'환봉':'사각',sp,d[0],g(r,h.qty),[rem,att].filter(Boolean).join(' ')]);
+    rows.push([pn,'',g(r,h.mat),/[Øø\u00d8φΦ]/.test(sp)?'환봉':'사각',sp,/\d\s*[*xX×]\s*\D?\d/.test(d[0])?'':d[0],g(r,h.qty),[rem,att].filter(Boolean).join(' ')]);
    }else{
     const sp=g(r,h.spec),dw=/^도\s*면$/.test(att);
     let mk=dw?'':att;if(!mk){const m=sp.match(/\(([A-Za-z가-힣][A-Za-z가-힣 .&-]*)\)\s*$/);if(m)mk=m[1].trim()}

@@ -1,0 +1,103 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>X-ray 금형 보기</title>
+<!-- v494 X-ray 금형 보기 — 「3D 공장 보기」(factory3d.html) 안에서 열린다. 자료는 mes_parts3d.js(PARTS3D.mold), 놓는 자리는 mes_mold3d.js.
+     시작 전 = 파란 윤곽 · 진행 중 = 주황 반투명 · 완료 = 채워진 모습. 자리와 모양은 품번·규격으로 어림한 것이다. DB 는 다루지 않는다. -->
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0b1a2b;color:#dcecf8;font:13px "Malgun Gothic","맑은 고딕","Noto Sans CJK KR",sans-serif}*{box-sizing:border-box}
+body,body *{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.b{position:absolute;background:rgba(10,28,46,.88);border:1px solid #2a5478;border-radius:10px;padding:10px 14px}
+button,select{height:34px;padding:0 12px;border-radius:7px;border:1px solid #3a6c94;background:#133450;color:#e6f3fd;font:inherit;cursor:pointer}button:hover{background:#1c4a70}button.on{background:#2380c4;border-color:#7cc6ff}
+#top{left:12px;top:12px;width:400px;max-width:calc(100% - 24px)}#hd{display:flex;gap:8px;align-items:center;font-size:17px;font-weight:700}#hd select{font-weight:700;font-size:15px;min-width:0;flex:1}
+#nm{color:#a9c8de;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trk{height:8px;border-radius:4px;background:#1a3a55;margin:8px 0 6px;overflow:hidden}.trk div{height:100%;background:#4fd08a}#cnt b{font-size:17px;color:#6fe3a4}
+.lg{margin-top:6px;display:flex;gap:4px 12px;flex-wrap:wrap}i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}i.done{background:#c3ccd4}i.buy{background:#e0b04a}i.wip{background:#ff8a2b}i.wait{border:1.5px solid #58c4ff}
+#nt{margin-top:6px;color:#8fb4d0;font-size:12px;line-height:1.5}
+#side{right:12px;top:12px;width:270px;max-height:calc(100% - 90px);display:flex;flex-direction:column}#side h2{margin:0 0 6px;font-size:14px}#left{overflow:auto;min-height:0}
+#left button{display:block;width:100%;height:auto;text-align:left;background:none;border:0;border-top:1px solid #1d3f5c;border-radius:0;padding:7px 2px;line-height:1.45}#left button span{float:right;color:#8fb4d0}#left small{color:#8fb4d0;display:block;padding-left:16px}#left button.on,#left button:hover{background:#17405f}.ok{color:#6fe3a4;padding:8px 0}
+#info{display:none;left:12px;bottom:var(--cb);line-height:1.6;max-width:min(420px,calc(100% - 24px))}#info b{font-size:16px}#info span{color:#a9c8de}#info button{margin-top:6px;background:#2380c4}em{font-style:normal;font-weight:700}em.done{color:#6fe3a4}em.wip{color:#ffa25a}em.wait{color:#58c4ff}
+#ctl{left:12px;right:12px;bottom:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}#ctl label{white-space:nowrap}#ctl .sp{flex:1}#bL{display:none}
+#msg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;font-size:15px;color:#a9c8de;pointer-events:none}
+@media(max-width:760px){#top{width:auto;right:12px}#nt{display:none}#side{display:none;top:auto;left:12px;width:auto;bottom:var(--cb);max-height:46%;z-index:3}#side.on{display:flex}#bL{display:block}#info{right:12px}#ctl{gap:6px;padding:8px}#ctl button{padding:0 9px;height:32px}#ctl .sp{display:none}}
+</style>
+<script src="mes_mold3d.js?v=494"></script>
+<script type="importmap">{"imports":{"three":"./lib/three/three.module.min.js"}}</script></head><body><canvas id="cv"></canvas>
+<div id="top" class="b"><div id="hd">🩻<select id="job" aria-label="금형 고르기"></select></div><div id="nm"></div><div class="trk"><div id="bar"></div></div><div id="cnt"></div>
+<div class="lg"><span><i class="wait"></i>시작 전</span><span><i class="wip"></i>진행 중 (진할수록 많이)</span><span><i class="done"></i>제작품 완료</span><span><i class="buy"></i>구매품 입고</span></div><div id="nt"></div></div>
+<div id="side" class="b"><h2 id="lh"></h2><div id="left"></div></div><div id="info" class="b"></div><div id="msg"></div>
+<div id="ctl" class="b"><button id="bO">상형 열기</button><button id="bX">분해</button><button id="bA">전체 X-ray</button><button id="bS">완성 모습</button><button id="bH">처음 방향</button><button id="bL">남은 부품</button><label><input id="tg" type="checkbox" checked> 이름표</label><span class="sp"></span><button id="re">새로고침</button><button id="x">🏭 3D 공장으로</button></div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from './lib/three/OrbitControls.js';
+const $=i=>document.getElementById(i),E=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const H=window.parent,D=(H.stage3dData&&H.stage3dData())||{job:'',parts:[]},r0=(H.mold3dInfo&&H.mold3dInfo(D.job))||{};
+$('x').onclick=()=>H.stage3dClose();$('re').onclick=()=>H.stage3dReload();
+{const js=(H.mold3dJobs&&H.mold3dJobs())||[];if(!js.includes(D.job))js.unshift(D.job);$('job').innerHTML=js.map(j=>`<option${j===D.job?' selected':''}>${E(j)}</option>`).join('');$('job').onchange=e=>H.mold3dOpen(e.target.value)}
+$('nm').textContent=[r0.product_name||r0.item_name,r0.model,r0.customer_name].filter(Boolean).join(' · ');
+const shown=()=>{try{for(let w=window;w!==w.parent;w=w.parent){const f=w.frameElement;if(f&&/^view_/.test(f.id)&&!f.classList.contains('on'))return false}}catch(e){}return true};
+const P=D.parts,L=MOLD3D.layout(P);
+let mode='auto',sel=null,ex=0,exT=0,op=0,opT=0;
+const NM={done:'완료',wip:'진행 중',wait:'시작 전'},st=p=>mode==='solid'?'done':mode==='xray'?'wait':p.state;
+const natural=(a,b)=>String(a.part).localeCompare(String(b.part),'ko',{numeric:true});
+function paint(){const n={done:0,wip:0,wait:0};let all=0;P.forEach(p=>{n[p.state]+=p.qty;all+=p.qty});
+ $('cnt').innerHTML=`<b>${n.done}</b> / ${all}개 완료 · 진행 중 ${n.wip} · 시작 전 ${n.wait}`+(mode==='auto'?'':` <em class="wait">(${mode==='solid'?'완성 모습':'전체 X-ray'} 보는 중)</em>`);$('bar').style.width=(all?n.done/all*100:0)+'%';
+ const left=P.filter(p=>p.state!=='done').sort((a,b)=>(a.state==='wip'?0:1)-(b.state==='wip'?0:1)||natural(a,b));
+ $('left').innerHTML=left.length?left.map(p=>`<button data-n="${E(p.id)}" class="${sel===p?'on':''}"><i class="${p.state}"></i><b>${E(p.part)}</b> ${E(p.name)}<span>${p.qty>1?p.qty+'개':''}</span><small>${E(p.text)}</small></button>`).join(''):P.length?'<div class="ok">모든 부품이 끝났습니다 — 조립할 수 있습니다</div>':'';
+ $('lh').textContent=`남은 부품 ${left.length}종`;$('bL').textContent=`남은 부품 ${left.length}`;
+ $('bX').classList.toggle('on',exT>0);$('bO').classList.toggle('on',opT>0);$('bA').classList.toggle('on',mode==='xray');$('bS').classList.toggle('on',mode==='solid');
+ const b=$('info');b.style.display=sel?'block':'none';if(sel){b.innerHTML=`<b>${E(sel.part)}</b> ${E(sel.name)}<br><span>${E([sel.kind,sel.mat,sel.spec||'규격 없음',sel.qty+'개'].filter(Boolean).join(' · '))}</span><br><em class="${sel.state}">${NM[sel.state]}</em> · ${E(sel.text)}<br><button>↗ ${E(sel.go)}</button>`;b.querySelector('button').onclick=()=>H.mold3dGo(sel.go,D.job,sel.part)}}
+$('nt').innerHTML='놓인 자리와 모양은 품번·규격으로 어림한 것입니다(조립도 아님).'+(P.length&&!P.some(p=>p.kind==='구매품')?'<br>구매품 PartList 가 없어 구매품은 빠져 있습니다.':'')+(L.unknown?`<br>자리를 알 수 없는 부품 ${L.unknown}종은 금형 앞 바닥에 놓았습니다.`:'')+(P.some(p=>p.qty>24)?'<br>수량이 24개를 넘는 부품은 24개까지만 그립니다.':'');
+const pickList=id=>{const p=P.find(x=>x.id===id);sel=sel===p?null:p;if(innerWidth<=760)$('side').classList.remove('on');paint()};
+$('left').onclick=e=>{const b=e.target.closest('button');if(b)pickList(b.dataset.n)};$('bL').onclick=()=>$('side').classList.toggle('on');
+paint();
+const bars=()=>document.documentElement.style.setProperty('--cb',$('ctl').offsetHeight+20+'px');bars();
+const say=t=>{$('msg').style.display='flex';$('msg').textContent=t};
+let R=null;if(!P.length)say('PartList 가 등록되지 않은 금형입니다.');else try{R=new THREE.WebGLRenderer({canvas:$('cv'),antialias:true})}catch(e){say('이 기기(브라우저)에서는 3D 화면을 열 수 없습니다.')}
+if(R)main();
+function main(){
+ const COL={'구매품':'#e0b04a','제작품':'#b4c0ca'},MC=[[/STD|SKD|SKH/i,'#c3ccd4'],[/SM\d|SCM/i,'#9fb0bf'],[/SS\d|SB\d/i,'#7e93a6']],WIP='#ff8a2b',XR='#58c4ff';
+ const colOf=p=>p.kind==='구매품'?COL[p.kind]:(MC.find(([r])=>r.test(p.mat))||[0,COL[p.kind]])[1];
+ const SZ=Math.max(L.w,L.d*1.1,L.h*1.25);
+ R.setPixelRatio(Math.min(2,devicePixelRatio||1));
+ const scene=new THREE.Scene();scene.background=new THREE.Color('#0b1a2b');
+ const cam=new THREE.PerspectiveCamera(34,1,SZ/100,SZ*16),ctl=new OrbitControls(cam,$('cv'));ctl.enableDamping=true;ctl.minDistance=SZ*.3;ctl.maxDistance=SZ*9;
+ scene.add(new THREE.HemisphereLight('#dff0ff','#1a2a3c',1.5));const s1=new THREE.DirectionalLight('#fff',2.2);s1.position.set(.7,1.5,.9);scene.add(s1);const s2=new THREE.DirectionalLight('#8fc4ff',.9);s2.position.set(-.9,.4,-.7);scene.add(s2);
+ const gr=new THREE.GridHelper(SZ*2.6,26,'#1f4467','#15304a');gr.position.y=-2;scene.add(gr);
+ const geoOf=s=>{if(s.coil){const[r,h]=s.coil,pts=[],t=Math.min(3,r*.22);for(let i=0;i<=60;i++){const a=i/60*Math.PI*10;pts.push(new THREE.Vector3(Math.cos(a)*r,t+(h-2*t)*i/60,Math.sin(a)*r))}return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),90,t,5)}
+  if(s.r)return new THREE.CylinderGeometry(s.r,s.r,s.h,24).translate(0,s.h/2,0);
+  if(s.win&&s.win.length){const sh=new THREE.Shape(),w=s.w,d=s.d;sh.moveTo(-w/2,-d/2);sh.lineTo(w/2,-d/2);sh.lineTo(w/2,d/2);sh.lineTo(-w/2,d/2);sh.closePath();
+   s.win.forEach(([x,z,a,b,c])=>{const p=new THREE.Path();if(c)p.absarc(x,-z,a/2,0,Math.PI*2,true);else{p.moveTo(x-a/2,-z-b/2);p.lineTo(x-a/2,-z+b/2);p.lineTo(x+a/2,-z+b/2);p.lineTo(x+a/2,-z-b/2);p.closePath()}sh.holes.push(p)});
+   return new THREE.ExtrudeGeometry(sh,{depth:s.h,bevelEnabled:false,curveSegments:12}).rotateX(-Math.PI/2)}
+  return new THREE.BoxGeometry(s.w,s.h,s.d).translate(0,s.h/2,0)};
+ const pick=[],tone=p=>({done:1,wip:p.amt,wait:0})[st(p)];
+ for(const o of L.items){const p=o.p,geo=geoOf(o.shp),eg=o.shp.coil?null:new THREE.EdgesGeometry(geo,25);o.g=new THREE.Group();o.k=tone(p);o.c=colOf(p);
+  o.fill=new THREE.MeshStandardMaterial({color:o.c,metalness:.45,roughness:.42,transparent:true});o.line=new THREE.LineBasicMaterial({color:XR,transparent:true});
+  for(const[x,z]of o.pos){const m=new THREE.Mesh(geo,o.fill);m.position.set(x,o.y,z);m.userData=o;o.g.add(m);pick.push(m);if(eg){const l=new THREE.LineSegments(eg,o.line);l.renderOrder=5;l.position.copy(m.position);o.g.add(l)}}
+  scene.add(o.g)}
+ /* 이름표 — 넓은 판에만. 층이 얇아 겹치면 위로 조금씩 띄운다 */
+ const NAR=innerWidth<=760,TH=NAR?.03:.026,GAP=SZ*(NAR?.075:.068);
+ const tag=t=>{const F='700 30px "Malgun Gothic","맑은 고딕","Noto Sans CJK KR",sans-serif',c=document.createElement('canvas');let g=c.getContext('2d');g.font=F;while(g.measureText(t).width>330&&t.length>3)t=t.slice(0,-2)+'…';
+  const w=Math.ceil(g.measureText(t).width)+28,h=52;c.width=w;c.height=h;g=c.getContext('2d');g.fillStyle='rgba(9,26,43,.88)';g.strokeStyle=XR;g.lineWidth=2;g.beginPath();g.roundRect(2,2,w-4,h-4,9);g.fill();g.stroke();g.fillStyle='#e8f5ff';g.font=F;g.textAlign='center';g.textBaseline='middle';g.fillText(t,w/2,h/2+1);
+  const x=new THREE.CanvasTexture(c);x.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:x,depthTest:false,transparent:true,sizeAttenuation:false}));s.scale.set(TH*w/h,TH,1);s.center.set(-.08,.5);s.renderOrder=9;return s};
+ let ly=-1e9;L.items.filter(o=>o.grp!=='X'&&!o.shp.r&&!o.shp.coil&&o.shp.w*o.shp.d>=L.w*L.d*.28&&o.pos.length===1).sort((a,b)=>a.y-b.y).forEach(o=>{o.tag=tag(NAR?o.p.part:o.p.part+' '+o.p.name);ly=Math.max(ly+GAP,o.y+o.shp.h/2);o.tag.position.set(o.pos[0][0]+o.shp.w/2,ly,o.pos[0][1]-o.shp.d/2);o.g.add(o.tag)});
+ const lays=Math.max(1,...L.items.map(o=>o.lay)),STEP=L.h*1.5/lays,LIFT=L.h*.5;
+ function look(){for(const o of L.items){const s=st(o.p),t=tone(o.p);o.k+=(t-o.k)*.14;if(Math.abs(t-o.k)<.004)o.k=t;const on=sel===o.p;
+  o.fill.opacity=o.k>.98?1:.035+o.k*.62;o.fill.depthWrite=o.k>.75;o.fill.color.set(s==='wip'?WIP:o.c);o.fill.emissive.set(on?'#1c6fff':s==='wip'?'#5a2400':'#000');o.fill.emissiveIntensity=on?.7:.5;
+  o.line.color.set(on?'#ffffff':s==='done'?'#23435e':s==='wip'?'#ffb27a':XR);o.line.opacity=on?1:s==='done'?.55:s==='wip'?.9:.6;o.line.depthTest=s==='done'&&!on;
+  o.g.position.y=o.grp==='X'?0:ex*o.lay*STEP+op*(o.grp==='U'?LIFT*1.6:o.grp==='S'?LIFT*.7:0);if(o.tag)o.tag.visible=$('tg').checked}}
+ const midY=()=>L.h*.5+ex*L.h*.72+op*LIFT*.6;
+ const home=()=>{const nar=innerWidth<=760,t=Math.tan(cam.fov*Math.PI/360),d=SZ*(nar?.92/(t*Math.min(1,cam.aspect)):1.02/t)*.82*(1+ex*.55+op*.25);ctl.target.set(0,midY(),0);cam.position.set(d*.52,midY()+d*.42,d*.74);ctl.update()};
+ const fit=()=>{if(!innerWidth||!innerHeight)return;bars();R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;const n=innerWidth<=760;cam.setViewOffset(innerWidth,innerHeight,n?24:24,n?0:34,innerWidth,innerHeight);cam.updateProjectionMatrix()};
+ addEventListener('resize',fit);
+ $('bX').onclick=()=>{exT=exT?0:1;opT=0;paint()};$('bO').onclick=()=>{opT=opT?0:1;exT=0;paint()};
+ $('bA').onclick=()=>{mode=mode==='xray'?'auto':'xray';paint()};$('bS').onclick=()=>{mode=mode==='solid'?'auto':'solid';paint()};$('bH').onclick=home;
+ let dn=null;const ray=new THREE.Raycaster();$('cv').addEventListener('pointerdown',e=>dn=[e.clientX,e.clientY]);
+ /* 채워진 부품이 앞에 있으면 그것을, 아니면 가장 작은 것(윤곽 안쪽의 부품)을 고른다 */
+ $('cv').addEventListener('pointerup',e=>{if(!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>6)return;ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),cam);
+  const h=ray.intersectObjects(pick),i=h.findIndex(x=>x.object.userData.k>.98),see=(i<0?h:h.slice(0,i+1)),vol=o=>o.shp.coil?1:o.shp.r?o.shp.r**2*3*o.shp.h:o.shp.w*o.shp.d*o.shp.h;
+  const f=see.map(x=>x.object.userData).sort((a,b)=>vol(a)-vol(b))[0];sel=f?f.p:null;paint()});
+ fit();home();let pe=0,po=0;
+ R.setAnimationLoop(()=>{if(!innerWidth||!shown())return;ex+=(exT-ex)*.1;op+=(opT-op)*.1;if(Math.abs(exT-ex)<.001)ex=exT;if(Math.abs(opT-op)<.001)op=opT;
+  if(ex!==pe||op!==po){const s=(1+ex*.55+op*.25)/(1+pe*.55+po*.25),y=midY(),v=cam.position.clone().sub(ctl.target).multiplyScalar(s);ctl.target.y=y;cam.position.copy(ctl.target).add(v);pe=ex;po=op}
+  look();ctl.update();R.render(scene,cam)});
+ window.MOLD={get parts(){return P},layout:L,sel:()=>sel&&sel.id,at:id=>{const o=L.items.find(o=>o.p.id===id),v=new THREE.Vector3(o.pos[0][0],o.y+(o.shp.h||20)/2,o.pos[0][1]).add(o.g.position).project(cam);return {x:(v.x+1)/2*innerWidth,y:(1-v.y)/2*innerHeight}}}}
+</script></body></html>

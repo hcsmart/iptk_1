@@ -223,6 +223,7 @@ async function load(){
  if(!online()){apply();return msg('DB 미연결 - 예시 데이터를 표시합니다.')}
  try{
   const rs=await MESDB.table('job_progress_view').select('select=*&order=job_no');
+  await MESNEXT.load();   /* v486 */
   rows=rs||[];
   /* v267: 수주유형(신작·개조·수리) — sale_orders 에서 제번별로 읽어 카드에 표시 */
   try{const so=await MESDB.table('sale_orders').select('select=job_no,order_type');OTYPE.clear();(so||[]).forEach(x=>{const t=String(x.order_type||'').trim();if(!t)return;OTYPE.set(String(x.job_no||''),t);const b=jsplit(x.job_no).base;if(b&&!OTYPE.has(b))OTYPE.set(b,t)})}catch(e){}
@@ -297,7 +298,7 @@ function nextHtml(r,small){
 function btnHtml(r){
  /* v234: 카드는 관리제번 단위 — 삭제도 관리제번(A~F 공정 전체) 단위로. 종전엔 대표 공정 제번 하나만 지워 나머지 공정이 남았다 */
  const base=jsplit(r.job_no).base;
- return `${r.next_screen?`<button class="btn go" onclick="event.stopPropagation();goScreen('${esc(r.next_screen)}','${esc(r.job_no)}')">↗ ${esc(r.next_screen)}</button>`:''}
+ return `${r.next_screen?`<button class="btn go" onclick="event.stopPropagation();goScreen('${esc(MESNEXT.of(r))}','${esc(r.job_no)}')">↗ ${esc(MESNEXT.of(r))}</button>`:''}
     ${canReset()?`<button class="btn del" onclick="event.stopPropagation();resetJob('${esc(base)}')" title="관리제번 ${esc(base)} 의 모든 공정 제번과 이력을 지웁니다">✕ 진행삭제</button>`:''}`;
 }
 function render(){
@@ -473,5 +474,6 @@ setTimeout(load,300);
 setInterval(()=>{if(online())load()},300000);
 </script>
 <script src="mes_db.js?v=171"></script>
+<script src="mes_next.js?v=486"></script>
 <script src="mes_ctx.js?v=306"></script>
 </body></html>
