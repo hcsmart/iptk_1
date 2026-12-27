@@ -1,6 +1,6 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>X-ray 금형 보기</title>
 <!-- v494 X-ray 금형 보기 — 「3D 공장 보기」(factory3d.html) 안에서 열린다. 자료는 mes_parts3d.js(PARTS3D.mold), 놓는 자리는 mes_mold3d.js.
-     시작 전 = 파란 윤곽 · 진행 중 = 주황 반투명 · 완료 = 채워진 모습. 자리와 모양은 품번·규격으로 어림한 것이다. DB 는 다루지 않는다. -->
+     시작 전 = 채워진 모습 · 진행 중 = 주황 · 완료 = 파란 윤곽(X-ray)으로 비쳐 보임 — 끝난 부품이 비치고 남은 부품이 또렷이 남는다. 자리와 모양은 품번·규격으로 어림한 것이다. DB 는 다루지 않는다. -->
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#0b1a2b;color:#dcecf8;font:13px "Malgun Gothic","맑은 고딕","Noto Sans CJK KR",sans-serif}*{box-sizing:border-box}
 body,body *{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -10,7 +10,7 @@ button,select{height:34px;padding:0 12px;border-radius:7px;border:1px solid #3a6
 #top{left:12px;top:12px;width:400px;max-width:calc(100% - 24px)}#hd{display:flex;gap:8px;align-items:center;font-size:17px;font-weight:700}#hd select{font-weight:700;font-size:15px;min-width:0;flex:1}
 #nm{color:#a9c8de;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .trk{height:8px;border-radius:4px;background:#1a3a55;margin:8px 0 6px;overflow:hidden}.trk div{height:100%;background:#4fd08a}#cnt b{font-size:17px;color:#6fe3a4}
-.lg{margin-top:6px;display:flex;gap:4px 12px;flex-wrap:wrap}i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}i.done{background:#c3ccd4}i.buy{background:#e0b04a}i.wip{background:#ff8a2b}i.wait{border:1.5px solid #58c4ff}
+.lg{margin-top:6px;display:flex;gap:4px 12px;flex-wrap:wrap}i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}i.wait{background:#c3ccd4}i.buy{background:#e0b04a}i.wip{background:#ff8a2b}i.done{border:1.5px solid #58c4ff}
 #nt{margin-top:6px;color:#8fb4d0;font-size:12px;line-height:1.5}
 #side{right:12px;top:12px;width:270px;max-height:calc(100% - 90px);display:flex;flex-direction:column}#side h2{margin:0 0 6px;font-size:14px}#left{overflow:auto;min-height:0}
 #left button{display:block;width:100%;height:auto;text-align:left;background:none;border:0;border-top:1px solid #1d3f5c;border-radius:0;padding:7px 2px;line-height:1.45}#left button span{float:right;color:#8fb4d0}#left small{color:#8fb4d0;display:block;padding-left:16px}#left button.on,#left button:hover{background:#17405f}.ok{color:#6fe3a4;padding:8px 0}
@@ -22,7 +22,7 @@ button,select{height:34px;padding:0 12px;border-radius:7px;border:1px solid #3a6
 <script src="mes_mold3d.js?v=494"></script>
 <script type="importmap">{"imports":{"three":"./lib/three/three.module.min.js"}}</script></head><body><canvas id="cv"></canvas>
 <div id="top" class="b"><div id="hd">🩻<select id="job" aria-label="금형 고르기"></select></div><div id="nm"></div><div class="trk"><div id="bar"></div></div><div id="cnt"></div>
-<div class="lg"><span><i class="wait"></i>시작 전</span><span><i class="wip"></i>진행 중 (진할수록 많이)</span><span><i class="done"></i>제작품 완료</span><span><i class="buy"></i>구매품 입고</span></div><div id="nt"></div></div>
+<div class="lg"><span><i class="wait"></i>시작 전</span><span><i class="buy"></i>시작 전(구매품)</span><span><i class="wip"></i>진행 중</span><span><i class="done"></i>완료 = X-ray 로 비침</span></div><div id="nt"></div></div>
 <div id="side" class="b"><h2 id="lh"></h2><div id="left"></div></div><div id="info" class="b"></div><div id="msg"></div>
 <div id="ctl" class="b"><button id="bO">상형 열기</button><button id="bX">분해</button><button id="bA">전체 X-ray</button><button id="bS">완성 모습</button><button id="bH">처음 방향</button><button id="bL">남은 부품</button><label><input id="tg" type="checkbox" checked> 이름표</label><span class="sp"></span><button id="re">새로고침</button><button id="x">🏭 3D 공장으로</button></div>
 <script type="module">
@@ -68,7 +68,7 @@ function main(){
    s.win.forEach(([x,z,a,b,c])=>{const p=new THREE.Path();if(c)p.absarc(x,-z,a/2,0,Math.PI*2,true);else{p.moveTo(x-a/2,-z-b/2);p.lineTo(x-a/2,-z+b/2);p.lineTo(x+a/2,-z+b/2);p.lineTo(x+a/2,-z-b/2);p.closePath()}sh.holes.push(p)});
    return new THREE.ExtrudeGeometry(sh,{depth:s.h,bevelEnabled:false,curveSegments:12}).rotateX(-Math.PI/2)}
   return new THREE.BoxGeometry(s.w,s.h,s.d).translate(0,s.h/2,0)};
- const pick=[],tone=p=>({done:1,wip:p.amt,wait:0})[st(p)];
+ const pick=[],tone=p=>mode==='solid'?1:mode==='xray'?0:p.state==='done'?0:1;   /* 완료된 부품만 X-ray(윤곽)로 바뀐다 — 남은 부품은 채워진 채 */
  for(const o of L.items){const p=o.p,geo=geoOf(o.shp),eg=o.shp.coil?null:new THREE.EdgesGeometry(geo,25);o.g=new THREE.Group();o.k=tone(p);o.c=colOf(p);
   o.fill=new THREE.MeshStandardMaterial({color:o.c,metalness:.45,roughness:.42,transparent:true});o.line=new THREE.LineBasicMaterial({color:XR,transparent:true});
   for(const[x,z]of o.pos){const m=new THREE.Mesh(geo,o.fill);m.position.set(x,o.y,z);m.userData=o;o.g.add(m);pick.push(m);if(eg){const l=new THREE.LineSegments(eg,o.line);l.renderOrder=5;l.position.copy(m.position);o.g.add(l)}}
@@ -80,9 +80,9 @@ function main(){
   const x=new THREE.CanvasTexture(c);x.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:x,depthTest:false,transparent:true,sizeAttenuation:false}));s.scale.set(TH*w/h,TH,1);s.center.set(-.08,.5);s.renderOrder=9;return s};
  let ly=-1e9;L.items.filter(o=>o.grp!=='X'&&!o.shp.r&&!o.shp.coil&&o.shp.w*o.shp.d>=L.w*L.d*.28&&o.pos.length===1).sort((a,b)=>a.y-b.y).forEach(o=>{o.tag=tag(NAR?o.p.part:o.p.part+' '+o.p.name);ly=Math.max(ly+GAP,o.y+o.shp.h/2);o.tag.position.set(o.pos[0][0]+o.shp.w/2,ly,o.pos[0][1]-o.shp.d/2);o.g.add(o.tag)});
  const lays=Math.max(1,...L.items.map(o=>o.lay)),STEP=L.h*1.5/lays,LIFT=L.h*.5;
- function look(){for(const o of L.items){const s=st(o.p),t=tone(o.p);o.k+=(t-o.k)*.14;if(Math.abs(t-o.k)<.004)o.k=t;const on=sel===o.p;
+ function look(){for(const o of L.items){const s=mode==='auto'?o.p.state:'',t=tone(o.p),xr=t<.5;o.k+=(t-o.k)*.14;if(Math.abs(t-o.k)<.004)o.k=t;const on=sel===o.p;
   o.fill.opacity=o.k>.98?1:.035+o.k*.62;o.fill.depthWrite=o.k>.75;o.fill.color.set(s==='wip'?WIP:o.c);o.fill.emissive.set(on?'#1c6fff':s==='wip'?'#5a2400':'#000');o.fill.emissiveIntensity=on?.7:.5;
-  o.line.color.set(on?'#ffffff':s==='done'?'#23435e':s==='wip'?'#ffb27a':XR);o.line.opacity=on?1:s==='done'?.55:s==='wip'?.9:.6;o.line.depthTest=s==='done'&&!on;
+  o.line.color.set(on?'#ffffff':xr?XR:s==='wip'?'#ffb27a':'#23435e');o.line.opacity=on?1:xr?.6:s==='wip'?.9:.55;o.line.depthTest=!xr&&!on;
   o.g.position.y=o.grp==='X'?0:ex*o.lay*STEP+op*(o.grp==='U'?LIFT*1.6:o.grp==='S'?LIFT*.7:0);if(o.tag)o.tag.visible=$('tg').checked}}
  const midY=()=>L.h*.5+ex*L.h*.72+op*LIFT*.6;
  const home=()=>{const nar=innerWidth<=760,t=Math.tan(cam.fov*Math.PI/360),d=SZ*(nar?.92/(t*Math.min(1,cam.aspect)):1.02/t)*.82*(1+ex*.55+op*.25);ctl.target.set(0,midY(),0);cam.position.set(d*.52,midY()+d*.42,d*.74);ctl.update()};
