@@ -4,7 +4,7 @@ sys.path.insert(0,'/home/user/youtubeshot')
 src,out=sys.argv[1],sys.argv[2].rstrip('/')+'/';only=sys.argv[3:];os.makedirs(out,exist_ok=True)
 T=json.load(open(src,encoding='utf-8'))
 from 나레이션_쉼표 import add_commas_sentence, boundary_commas
-SAY=[('HC Smart','에이치씨 스마트'),('3D','쓰리디'),('X-ray','엑스레이'),('T/O','티오'),('PartList','파트리스트'),('MES','엠이에스'),('KPI','케이피아이'),('QR','큐알'),('PDF','피디에프'),('EXCEL','엑셀'),('DWG','디더블유지'),('SET','세트'),('PPT','피피티')]
+SAY=[('HC Smart','에이치씨 스마트'),('3D','쓰리디'),('X-ray','엑스레이'),('T/O','티오'),('PartList','파트리스트'),('MES','엠이에스'),('KPI','케이피아이'),('QR','큐알'),('PDF','피디에프'),('EXCEL','엑셀'),('DWG','디더블유지'),('SET','세트'),('PPT','피피티'),('작업단가','작업단까'),('단가 같은','단까 같은'),('보고 때 쓰기','보고 때, 쓰기')]   # 뒤 세 개 = 듣기 지적(된소리 · 띄어 읽기)
 def prep(t):
     for a,b in SAY:t=t.replace(a,b)
     o=[]
