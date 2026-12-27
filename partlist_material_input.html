@@ -466,6 +466,10 @@ function xlsMap(){
   if(sc>=3&&best>=Math.ceil(g.length/2)){
    idx.part_no=0;idx.part_name=1;idx.material=sc-1;idx.spec=sc;idx.thickness_dia=sc+1;idx.qty=sc+2;
    if(w-1>sc+2)idx.remark=w-1;                      /* v394: 수량 뒤에 열이 더 있으면 맨 오른쪽 열을 비고로 */
+   /* v491: 두께 칸이 모두 비어 있으면 위에서 그 열이 빠진다 → 규격 바로 뒤가 수량이다 (수량이 두께로 들어가던 것) */
+   const isNum=c=>/^\s*\d+(\.\d+)?\s*(ea|개|pcs|set)?\s*$/i.test(c||''),after=c=>g.map(r=>r[c]||'').filter(Boolean);
+   const o=keep[sc+1],thkOnly=o===keep[sc]+1&&o+1<w0&&!keep.includes(o+1);   /* 규격 바로 뒤가 차 있고 그 다음(수량) 칸이 비었으면 두께만 적은 표 */
+   if(!thkOnly&&after(sc+1).length&&after(sc+1).every(isNum)&&!after(sc+2).some(isNum)){delete idx.thickness_dia;idx.qty=sc+1;if(w-1>sc+1)idx.remark=w-1}
   }else if(w>6){                                    /* 열이 더 많으면 오른쪽 4열을 재질·규격·두께·수량으로 */
    idx.part_no=0;idx.part_name=1;idx.material=w-4;idx.spec=w-3;idx.thickness_dia=w-2;idx.qty=w-1;
   }else COLS.forEach((x,i)=>idx[x.k]=i);             /* 고정 순서 */
