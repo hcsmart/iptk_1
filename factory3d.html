@@ -75,9 +75,9 @@ const shown=()=>{try{for(let w=window;w!==w.parent;w=w.parent){const f=w.frameEl
 let PV='',PVD=null,pvSeq=0;
 const pvMsg=(t,bad)=>{$('pv').innerHTML=`<div class="m">${E(t)}<br><br>${bad?'<button class="btn" id="pvR">다시 읽기</button> ':''}<button class="btn" id="pvX">🏭 3D 공장으로</button></div>`;$('pvX').onclick=closeView;if(bad)$('pvR').onclick=()=>openView(PV)};
 async function openView(k){const my=++pvSeq,xr=k.startsWith('X:')&&k.slice(2);PV=k;PVD=null;$('pv').style.display='block';pvMsg(xr?`🩻 ${xr} 금형을 불러오는 중입니다…`:`🧊 ${k} 부품 3D 를 불러오는 중입니다…`);
- try{if(xr){const d=await PARTS3D.mold(xr);if(my!==pvSeq)return;PVD=d;$('pv').innerHTML='<iframe src="mold3d.html?v=494" title="X-ray 금형 보기"></iframe>';return}
+ try{if(xr){const d=await PARTS3D.mold(xr);if(my!==pvSeq)return;PVD=d;$('pv').innerHTML='<iframe src="mold3d.html?v=495" title="X-ray 금형 보기"></iframe>';return}
   const d=await PARTS3D.load(k);if(my!==pvSeq)return;d.jobs.sort((a,b)=>String(a.job).localeCompare(String(b.job),'ko',{numeric:true}));PVD=d;   /* 금형 줄은 제번 순서 */
-  $('pv').innerHTML='<iframe src="stage3d.html?v=490" title="부품 3D"></iframe>'}
+  $('pv').innerHTML='<iframe src="stage3d.html?v=495" title="부품 3D"></iframe>'}
  catch(e){if(my===pvSeq)pvMsg((xr?'X-ray 금형을':'부품 3D 를')+' 열지 못했습니다: '+String(e&&e.message||e).slice(0,120),true)}}
 function closeView(){pvSeq++;PV='';PVD=null;$('pv').style.display='none';$('pv').innerHTML=''}
 window.stage3dData=()=>PVD;window.stage3dClose=closeView;window.stage3dReload=()=>openView(PV);

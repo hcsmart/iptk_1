@@ -143,11 +143,12 @@ function start(){
   (g.p||[]).forEach(r=>{d+='M'+r.map(q=>q[0]+','+Y(q[1])).join('L')+'Z'});
   (g.c||[]).forEach(c=>{d+=`M${c[0]-c[2]},${Y(c[1])}a${c[2]},${c[2]} 0 1,0 ${2*c[2]},0a${c[2]},${c[2]} 0 1,0 ${-2*c[2]},0Z`});
   const m=Math.max(W,H)*.03;return `<svg viewBox="${-m} ${-m} ${W+2*m} ${H+2*m}" width="${Math.round(760*Math.min(1,W/H))}" height="${Math.round(760*Math.min(1,H/W))}"><path d="${d}" fill="#c9d6e2" fill-rule="evenodd" stroke="#1f4e79" stroke-width="${sw}" stroke-linejoin="round"/></svg>`}
+ let pdfAsk=()=>{};   /* 누른 부품의 도면을 차례를 기다리지 않고 먼저 읽는다 */
  function zoomShow(p){zp=p;const g=p._real?p.geo:null;
   zoom.innerHTML=`<div class="zh">[${E(p.job)}] ${E(p.part)} ${E(p.name||'')}<small>${E(p.where)}${p.spec?' · '+E(p.spec):''}${g?' · 도면 형상 '+g.w+'×'+g.h+(g.t?'×'+g.t:'')+' 구멍 '+((g.c||[]).length+(g.p||[]).length)+'개':''}</small><small>다시 누르면 닫힘 · 두 번 누르면 발주 화면</small></div>`+
    (g?shapeSvg(g):'')+(p._png?`<img src="${p._png}" alt="도면"${g?' style="margin-top:8px;max-height:40vh"':''}>`:'')+
-   (!g&&!p._png?`<div class="zn">${p.pdf?(p._pdfErr?'도면을 불러오지 못했습니다.':'도면을 불러오는 중입니다 — 잠시 뒤 다시 눌러 보세요.'):'등록된 도면·형상이 없습니다.'}</div>`:'');
-  zoom.style.display='block';tip.style.display='none'}
+   (!g&&!p._png?`<div class="zn">${p.pdf?(p._pdfErr?'도면을 불러오지 못했습니다.':'도면을 불러오는 중입니다…'):'등록된 도면·형상이 없습니다.'}</div>`:'');
+  zoom.style.display='block';tip.style.display='none';pdfAsk(p)}
  function zoomHide(){zp=null;zoom.style.display='none'}
  function go(p){clearTimeout(ct);cp=null;zoomHide();try{host.stage3dPick(p.job,p.part,p.proc)}catch(err){}}
  function tap(p){if(cp===p){go(p);return}   /* 0.3초 안에 같은 부품을 또 누름 = 두 번 누름 */
@@ -155,15 +156,17 @@ function start(){
  cv.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const m=hit(e);if(m)tap(m.userData);else if(zp)zoomHide()});
  zoom.addEventListener('click',()=>{if(zp)tap(zp)});
  window.addEventListener('keydown',e=>{if(e.key==='Escape')zoomHide()});
- /* 도면 PDF 가 있는 부품 — 첫 장을 그림으로 바꿔 블록 윗면에 붙이고, 마우스를 올리면 크게 보여 준다 (차례로 하나씩) */
- (async()=>{const list=D.parts.filter(p=>p.pdf);if(!list.length||!host.MESDB||!host.MESDB.signedUrl)return;
+ /* 도면 PDF 가 있는 부품 — 첫 장을 그림으로 바꿔 블록 윗면에 붙이고, 누르면 크게 보여 준다.
+    화면(블록)을 먼저 그리고 도면은 뒤에서 하나씩 읽는다. 누른 부품은 차례를 기다리지 않고 바로 읽는다. 좁은 화면(휴대폰)은 누른 부품만 읽는다. */
+ (()=>{const list=D.parts.filter(p=>p.pdf);if(!list.length||!host.MESDB||!host.MESDB.signedUrl)return;
+  const LITE=window.innerWidth<700;
   const st=document.createElement('span');st.id='pdfSt';st.style.cssText='background:rgba(255,255,255,.92);border:1px solid #c5d0d8;border-radius:6px;padding:5px 10px;color:#56646f';document.getElementById('bar').insertBefore(st,document.getElementById('x'));
-  st.textContent='도면 그림 준비 중';
   const paint=()=>new Promise(r=>{const t=setTimeout(r,250);requestAnimationFrame(()=>requestAnimationFrame(()=>{clearTimeout(t);setTimeout(r)}))});
-  await paint();   /* 이름이 적힌 블록을 먼저 화면에 그린 뒤 도면을 읽기 시작한다 */
-  try{await new Promise((ok,ng)=>{const t=document.createElement('script');t.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';t.onload=ok;t.onerror=ng;document.head.appendChild(t)});window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}
-  catch(e){st.textContent='도면 모듈을 불러오지 못했습니다';return}
-  const cache=new Map(),cropCache=new Map();let ok=0,ng=0;
+  let lib=null,libErr=false;
+  const ensure=()=>lib||(lib=new Promise((ok,ng)=>{const t=document.createElement('script');t.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';t.onload=ok;t.onerror=ng;document.head.appendChild(t)}).then(()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}).catch(e=>{libErr=true;throw e}));
+  const cache=new Map(),cropCache=new Map(),jobsP=new Map();let ok=0,ng=0;
+  const status=()=>{const left=list.length-ok-ng;st.textContent=libErr?'도면 모듈을 불러오지 못했습니다':LITE?(left?`도면 ${ok}/${list.length} · 부품을 누르면 불러옵니다`:`도면 그림 ${ok}개`+(ng?` · 못 불러옴 ${ng}개`:'')):left?`도면 그림 읽는 중 ${ok+ng}/${list.length}`:`도면 그림 ${ok}개`+(ng?` · 못 불러옴 ${ng}개`:'');
+   window.STAGE.pdf={ok,ng,left,lite:LITE,crop:[...cropCache.values()].filter(x=>!x.whole).length,samples:[...cropCache.values()].slice(0,12).map(x=>x.url)}};
   /* 도면 한 장에서 부품 그림(가장 큰 뷰)만 오려 낸다 — 도곽·표제란(종이 전체에 걸친 덩어리)과 작은 글자 덩어리는 빼고 가장 큰 덩어리. 못 찾으면 종이 전체 */
   function cropView(c){const W=c.width,H=c.height,S=6,gw=Math.ceil(W/S),gh=Math.ceil(H/S),d=c.getContext('2d').getImageData(0,0,W,H).data,ink=new Uint8Array(gw*gh);
    for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=1){const i=(y*W+x)*4;if(d[i]+d[i+1]+d[i+2]<420)ink[((y/S)|0)*gw+((x/S)|0)]=1}
@@ -178,8 +181,8 @@ function start(){
    const o=document.createElement('canvas'),k=Math.max(1,Math.min(3,512/Math.max(x1-x0,y1-y0)));o.width=Math.round((x1-x0)*k);o.height=Math.round((y1-y0)*k);
    const g=o.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,o.width,o.height);g.imageSmoothingQuality='high';g.drawImage(c,x0,y0,x1-x0,y1-y0,0,0,o.width,o.height);
    return {url:o.toDataURL('image/png'),ar:(x1-x0)/(y1-y0)}}
-  for(const p of list){st.textContent=`도면 그림 읽는 중 ${ok+ng+1}/${list.length}`;await paint();
-   try{let png=cache.get(p.pdf);
+  const one=p=>{if(!jobsP.has(p))jobsP.set(p,(async()=>{
+   try{await ensure();let png=cache.get(p.pdf);
     if(!png){const url=await host.MESDB.signedUrl(p.pdf,600),doc=await window.pdfjsLib.getDocument({url}).promise,pg=await doc.getPage(1);
      const v1=pg.getViewport({scale:1}),vp=pg.getViewport({scale:Math.min(4,1800/Math.max(v1.width,v1.height))});
      const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
@@ -192,9 +195,12 @@ function start(){
       if(p._free&&p._mesh){const nx=1.7*Math.min(1,cr.ar),nz=1.7*Math.min(1,1/cr.ar);p._mesh.scale.set(nx/sx,1,nz/sz);sx=nx;sz=nz}   /* 규격이 없는 부품은 도면 그림 비율대로 */
       else if((cr.ar>1.15&&sx/sz<.87)||(cr.ar<.87&&sx/sz>1.15)){t.center.set(.5,.5);t.rotation=Math.PI/2}                              /* 그림과 블록의 긴 쪽을 맞춘다 */
       p._top.map=t;p._top.color.set('#ffffff');p._top.metalness=0;p._top.roughness=.9;p._top.needsUpdate=true;p._crop=true;p._lab(false)})}
-   }catch(e){p._pdfErr=true;ng++}}
-  st.textContent=`도면 그림 ${ok}개`+(ng?` · 못 불러옴 ${ng}개`:'');window.STAGE.pdf={ok,ng,crop:[...cropCache.values()].filter(x=>!x.whole).length,samples:[...cropCache.values()].slice(0,12).map(x=>x.url)}})();
- window.STAGE={real:D.parts.filter(p=>p._real).length,parts:pick.length,lanes:n,jobs:jobs.length,pickAt:i=>{const p=pick[i].userData;host.stage3dPick(p.job,p.part,p.proc)},tapAt:i=>tap(pick[i].userData),zoomOf:()=>zp&&zp.part};
+   }catch(e){p._pdfErr=true;ng++}
+   status();if(zp===p)zoomShow(p)})());return jobsP.get(p)};
+  pdfAsk=p=>{if(p&&p.pdf&&!p._png&&!p._pdfErr)one(p)};
+  setTimeout(status);
+  if(!LITE)(async()=>{await paint();for(const p of list){if(jobsP.has(p))continue;await one(p);await paint()}})()})();
+ window.STAGE={real:D.parts.filter(p=>p._real).length,parts:pick.length,lanes:n,jobs:jobs.length,pickAt:i=>{const p=pick[i].userData;host.stage3dPick(p.job,p.part,p.proc)},tapAt:i=>tap(pick[i].userData),tapPart:(j,q)=>{const m=pick.find(m=>m.userData.job===j&&m.userData.part===q);if(m)tap(m.userData)},zoomOf:()=>zp&&zp.part};
  R.setAnimationLoop(()=>{if(!shown())return;ctl.update();R.render(scene,cam)});
 }
 </script></body></html>
