@@ -31,12 +31,13 @@ body,body *{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-colo
 @media (prefers-reduced-motion:reduce){#info,#info.on{transition:none}}
 </style>
 <script src="mes_db.js?v=484"></script>
-<script src="mes_next.js?v=486"></script><script src="mes_parts3d.js?v=490"></script>
+<script src="mes_next.js?v=486"></script><script src="mes_parts3d.js?v=494"></script>
 <script type="importmap">{"imports":{"three":"./lib/three/three.module.min.js"}}</script>
 </head><body>
 <canvas id="cv"></canvas>
 <div id="bar"><span id="ttl" class="box">🏭 3D 공장 보기<small>시험 화면</small></span><span id="cnt" class="box">불러오는 중…</span><span id="lg" class="box"></span>
 <span id="lk" class="box">🧊 부품 3D<button class="btn" data-v="원재료">원재료</button><button class="btn" data-v="구매품">구매품</button><button class="btn" data-v="사내외가공">사내외가공</button></span>
+<button class="btn go" id="bXr" title="금형 한 벌을 투명하게 보고, 끝난 부품부터 채워진 모습으로 봅니다">🩻 X-ray 금형</button>
 <button class="btn" id="bHome">처음 방향</button><button class="btn" id="bTop">위에서</button><button class="btn" id="bRe">새로고침</button></div>
 <div id="info"></div>
 <div id="help" class="box">끌기 = 돌리기 · 휠(두 손가락) = 확대 · 오른쪽 끌기 = 이동 · <b>금형을 누르면 진행 내용 · 자재창고·가공장·협력업체를 누르면 부품 3D</b><br>흐린 금형 = 같은 금형의 다른 작업이 그 구역에서도 진행 중 · 구역 배치와 설비 모양은 보기용 그림입니다</div>
@@ -73,13 +74,19 @@ const shown=()=>{try{for(let w=window;w!==w.parent;w=w.parent){const f=w.frameEl
    자료는 mes_parts3d.js 가 읽고, 그리기는 stage3d.html 이 한다. 아래 stage3d… 이름은 stage3d.html 이 부르는 것이다 */
 let PV='',PVD=null,pvSeq=0;
 const pvMsg=(t,bad)=>{$('pv').innerHTML=`<div class="m">${E(t)}<br><br>${bad?'<button class="btn" id="pvR">다시 읽기</button> ':''}<button class="btn" id="pvX">🏭 3D 공장으로</button></div>`;$('pvX').onclick=closeView;if(bad)$('pvR').onclick=()=>openView(PV)};
-async function openView(k){const my=++pvSeq;PV=k;PVD=null;$('pv').style.display='block';pvMsg(`🧊 ${k} 부품 3D 를 불러오는 중입니다…`);
- try{const d=await PARTS3D.load(k);if(my!==pvSeq)return;d.jobs.sort((a,b)=>String(a.job).localeCompare(String(b.job),'ko',{numeric:true}));PVD=d;   /* 금형 줄은 제번 순서 */
+async function openView(k){const my=++pvSeq,xr=k.startsWith('X:')&&k.slice(2);PV=k;PVD=null;$('pv').style.display='block';pvMsg(xr?`🩻 ${xr} 금형을 불러오는 중입니다…`:`🧊 ${k} 부품 3D 를 불러오는 중입니다…`);
+ try{if(xr){const d=await PARTS3D.mold(xr);if(my!==pvSeq)return;PVD=d;$('pv').innerHTML='<iframe src="mold3d.html?v=494" title="X-ray 금형 보기"></iframe>';return}
+  const d=await PARTS3D.load(k);if(my!==pvSeq)return;d.jobs.sort((a,b)=>String(a.job).localeCompare(String(b.job),'ko',{numeric:true}));PVD=d;   /* 금형 줄은 제번 순서 */
   $('pv').innerHTML='<iframe src="stage3d.html?v=490" title="부품 3D"></iframe>'}
- catch(e){if(my===pvSeq)pvMsg('부품 3D 를 열지 못했습니다: '+String(e&&e.message||e).slice(0,120),true)}}
+ catch(e){if(my===pvSeq)pvMsg((xr?'X-ray 금형을':'부품 3D 를')+' 열지 못했습니다: '+String(e&&e.message||e).slice(0,120),true)}}
 function closeView(){pvSeq++;PV='';PVD=null;$('pv').style.display='none';$('pv').innerHTML=''}
 window.stage3dData=()=>PVD;window.stage3dClose=closeView;window.stage3dReload=()=>openView(PV);
 window.stage3dPick=(job,part,proc)=>{try{window.parent.MES_GO(PARTS3D.PAGE[PV],{job,part,proc,from:'3D 공장 보기'})}catch(e){}};
+/* v494: X-ray 금형 보기 — 제번 하나의 부품을 자리에 놓고, 끝난 것은 채워서 · 남은 것은 윤곽으로. 그리기는 mold3d.html */
+const hasPL=r=>Number(r.pl_mat)>0||Number(r.pl_pur)>0;
+window.mold3dJobs=()=>(window.FACTORY?FACTORY.rows:[]).filter(hasPL).map(r=>r.job_no);window.mold3dOpen=j=>openView('X:'+j);
+window.mold3dInfo=j=>(window.FACTORY?FACTORY.rows:[]).find(r=>r.job_no===j)||null;
+window.mold3dGo=(page,job,part)=>{try{window.parent.MES_GO(page,{job,part,from:'3D 공장 보기'})}catch(e){}};
 const viewBtns=ns=>ns.map(n=>`<button class="btn go" data-v="${n}">🧊 ${n} 부품 3D</button>`).join('');
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)openView(b.dataset.v)});
 let R;try{R=new THREE.WebGLRenderer({canvas:$('cv'),antialias:true})}catch(e){say('이 기기(브라우저)에서는 3D 화면을 열 수 없습니다.')}
@@ -176,6 +183,8 @@ function main(){
     <div class="s" style="margin:-4px 0 10px">초록 완료 · 주황 진행 · 회색 대기 · 파란 테두리 현재 위치</div>
     ${stateOf(r)==='done'?'':`<div class="n"><b>다음 할 일</b>${r.next_owner?' ('+E(r.next_owner)+')':''}<br>${E(r.next_step||'')}</div>`}
     ${stateOf(r)!=='done'&&r.next_screen?`<button class="btn go" data-s="${E(MESNEXT.of(r))}" data-j="${E(r.job_no)}">↗ ${E(MESNEXT.of(r))}</button>`:''}`}
+  if(u.r)b.insertAdjacentHTML('beforeend',hasPL(u.r)?`<button class="btn go" data-x="${E(u.r.job_no)}">🩻 X-ray 금형 보기</button>`:'<div class="s">X-ray 금형 보기는 PartList 를 등록하면 볼 수 있습니다.</div>');
+  const xb=b.querySelector('[data-x]');if(xb)xb.onclick=()=>openView('X:'+xb.dataset.x);
   b.classList.add('on');if(at)slide(at);b.querySelector('.x').onclick=()=>info(null);
   const go=b.querySelector('.go[data-s]');if(go)go.onclick=()=>{try{window.parent.MES_GO(go.dataset.s,go.dataset.j?{job:go.dataset.j,from:'3D 공장 보기'}:{})}catch(e){}}}
  const ray=new THREE.Raycaster(),mv=new THREE.Vector2();let down=null,tapT=0;
@@ -209,6 +218,7 @@ function main(){
    if(sel){const r=ROWS.find(x=>x.job_no===sel);info(r?{r}:null)}
   }catch(e){const t='자료를 불러오지 못했습니다: '+String(e&&e.message||e).slice(0,120);if(live)$('cnt').textContent=t;else{$('cnt').textContent='연결 안 됨';say(t)}}
   busy=false}
+ $('bXr').onclick=()=>{const j=mold3dJobs();if(j.length)openView('X:'+(j.includes(sel)?sel:j[0]));else say('PartList 가 등록된 금형이 없습니다.')};
  $('bRe').onclick=()=>load(true);load();setInterval(()=>{if(!document.hidden&&innerWidth&&!PV)load(true)},120000);
  window.FACTORY={get rows(){return ROWS},get picks(){return pick.map(p=>{const v=p.position.clone();v.y+=.5;v.project(cam);return {job:p.userData.r&&p.userData.r.job_no,vendor:p.userData.v&&p.userData.v.n,zone:p.isSprite&&p.userData.z?p.userData.z.n:undefined,ghost:!!p.userData.ghost,x:(v.x+1)/2*VW,y:(1-v.y)/2*VH+VT}})}};
  R.setAnimationLoop(()=>{if(!innerWidth||PV||!shown())return;ctl.update();glide();R.render(scene,cam)});

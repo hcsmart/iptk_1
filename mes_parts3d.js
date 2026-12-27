@@ -1,5 +1,6 @@
 /* mes_parts3d.js — v490  「3D 공장 보기」 안에서 여는 부품 3D 의 자료 (DB 는 읽기만 한다)
  *  PARTS3D.load('원재료' | '구매품' | '사내외가공') → stage3d.html 이 그리는 자료 {label, lanes, parts, done, jobs …}
+ *  PARTS3D.mold(제번) → X-ray 금형 보기(mold3d.html)가 그리는 자료 {job, parts} — 끝난 부품까지 전부
  *  PARTS3D.PAGE[구분] → 부품을 두 번 눌렀을 때 열 발주 화면
  *  원재료·구매품: 가로 = 진행 단계(미발주 → 발주 → 입고), 발주가 한 건이라도 나간 금형만. 입고확정까지 끝난 품목은 숨긴다.
  *  사내외가공: 가로 = 공정 번호. 공정·발주·사내실적을 묶는 규칙은 「사내외가공 발주」(outsourcing_order_input.html)의
@@ -75,8 +76,8 @@ function routes(rs,pm,std){
 function agg(a){const rcv=l=>/입고/.test(String(l.status||''));
  const open=a.some(l=>!rcv(l)&&num(l.order_qty)>num(l.receipt_qty)),recv=a.some(l=>!(!rcv(l)&&num(l.order_qty)>num(l.receipt_qty))&&l.status!=='입고확정');
  return {st:open?'출고':recv?'입고':'완료',vendor:String(a[a.length-1].vendor_name||'')}}
-async function loadMac(){
- const jp=await all('job_pool','select=job_no,model&order=row_no'),jobs=jp.map(r=>String(r.job_no)),C='외주가공',D={title:'전체 부품',label:'사내외가공 부품 3D',lanes:[],parts:[],done:0,jobs:[]};
+async function loadMac(only){   /* only = 제번 하나만 (X-ray 금형 보기) — 끝난 부품까지 D.all 에 담는다 */
+ const jp=only?[{job_no:only}]:await all('job_pool','select=job_no,model&order=row_no'),jobs=jp.map(r=>String(r.job_no)),C='외주가공',D={title:'전체 부품',label:'사내외가공 부품 3D',lanes:[],parts:[],done:0,jobs:[],all:[]};
  if(!jobs.length)return D;
  const OL=c=>byJobs('order_lines','line_id,job_no,part_no,vendor_name,machining_process_code,step_no,status,order_qty,receipt_qty'+c,jobs,`&category=eq.${enc(C)}&order=line_id`);
  const DR=c=>byJobs('design_results','job_no,part_no,machining_process_code,work_minutes'+c,jobs,'&work_type=eq.'+enc('가공')+'&order=row_no');
@@ -111,6 +112,8 @@ async function loadMac(){
  D.lanes=[{no:'대기',name:'아직 시작 전',kind:'wait'},...Array.from({length:maxN},(_,k)=>({no:String(k+1),name:k+1===maxN?'마지막 공정':'',kind:'step'}))];
  rows.forEach(r=>{const own=r.steps.length;let cur=-1,s=null;
   for(let i=0;i<own;i++){const h=r.inhouse[i];s=h?null:step(r,i);if(h?(HOUSE[r.job+'|'+okey(r.part,r.steps[i],r.cyc)]||0)>0:(s.st==='입고'||s.st==='완료'))continue;cur=i;break}
+  if(only){const h=cur>=0&&r.inhouse[cur];D.all.push({jo:r.jo,part:r.part,done:cur<0,
+   started:cur!==0||(h?false:!!s.st)||r.steps.some((c,i)=>i>cur&&!r.inhouse[i]&&!!step(r,i).st),n:own,cur:cur+1,name:cur<0?'':pname(r.steps[cur]),st:cur<0?'':h?'사내작업 차례':s.st==='출고'?`업체에 나가 있음${s.vendor?' ('+s.vendor+')':''}`:s.st||'미발주'})}
   if(cur<0){D.done++;return}   /* 마지막 공정까지 끝난 부품은 보이지 않는다 */
   const c=r.steps[cur],h=r.inhouse[cur],k=r.job+'|'+r.part,m=META[k]||{},ns=sizes(m.spec);let lane=Math.max(1,Math.min(maxN,Math.ceil((cur+1)/own*maxN))),state,stateText,where=`공정 ${cur+1}/${own} ${pname(c)}`;
   if(!cur&&(h||!s.st)){lane=0;state='wait';stateText='아직 시작 전 (첫 공정 미발주)';where='대기 → '+where}
@@ -121,5 +124,31 @@ async function loadMac(){
    spec:m.spec||'',shape:m.shape||'',round:isRound(m.shape),dim:ns.length>=2?ns.slice(0,3):null,img:IMG[k]||'',pdf:dw[k]||'',geo:GEO[k]||null})});
  D.jobs=jobList(D.parts,model);return D}
 
-window.PARTS3D={PAGE,async load(kind){if(MESDB.ready)await MESDB.ready;if(!MESDB.online)throw new Error('DB에 연결되지 않았습니다');return kind==='사내외가공'?loadMac():loadBuy(kind)}};
+/* ── X-ray 금형 보기 (v494) — 금형 하나의 PartList 부품 전부와 지금 상태 ──
+ *  state: wait 시작 전 · wip 진행 중 · done 완료.  제작품 = 공정이 모두 끝나면 완료(공정이 없는 부품은 원재료가 들어오면 완료)
+ *  구매품 = 발주한 것이 모두 입고되면 완료.  go = 이어서 할 화면 */
+async function buyState(job,CAT){
+ const Q=x=>`select=line_id,part_no,vendor_name,order_qty,status${x}&job_no=eq.${enc(job)}&category=eq.${enc(CAT)}&order=line_id`;
+ const [ls,cy]=await Promise.all([all('order_lines',Q(',cycle_no')).catch(()=>all('order_lines',Q(''))),cycles([job],CAT)]);
+ return pn=>{const k=job+'|'+String(pn||'').trim(),c=cy.no[k]||1,a=ls.filter(l=>String(l.part_no||'').trim()===String(pn||'').trim()&&(num(l.cycle_no)||1)===c&&['발주','입고','입고확정'].includes(String(l.status||'')));
+  if(cy.ended[k])return {st:'in',t:'입고 끝'};if(!a.length)return {st:'',t:'미발주'};
+  const o=a.filter(l=>l.status==='발주');return o.length?{st:'order',t:`발주 — 입고 기다림${o[0].vendor_name?' ('+o[0].vendor_name+')':''}`}:{st:'in',t:a.every(l=>l.status==='입고확정')?'입고확정':'입고'}}}
+async function loadMold(job){
+ job=String(job);
+ const [mt,pu,mac,mb,pb]=await Promise.all([byJobs('partlist_materials','job_no,part_no,part_name,process_code,material,shape,spec,qty,row_no',[job],'&order=row_no'),
+  byJobs('partlist_purchases','job_no,part_no,part_name,type,spec,qty,row_no',[job],'&order=row_no'),loadMac(job),buyState(job,'원재료'),buyState(job,'구매품')]);
+ const M=new Map();mac.all.forEach(x=>M.set(x.jo+'|'+x.part,x));
+ const parts=[];
+ mt.forEach(r=>{if(!r.part_no)return;const b=mb(r.part_no),x=M.get(joNum(r.process_code)+'|'+r.part_no);let state,text,go='사내외가공',amt=.12;   /* amt = 진행 중인 부품을 얼마나 진하게 칠할지 (0~1) */
+  if(x?x.done:b.st==='in'){state='done';text=x?`공정 ${x.n}개 모두 끝남`:'원재료 '+b.t+' (등록된 공정 없음)'}
+  else if(x&&x.started){state='wip';amt=.3+.6*(x.cur-1)/x.n;text=`공정 ${x.cur}/${x.n} ${x.name} — ${x.st}`}
+  else if(b.st){state='wip';text='원재료 '+b.t+(b.st==='in'?' · 가공 시작 전':'');if(b.st==='order')go='원재료'}
+  else{state='wait';text='원재료 미발주';go='원재료'}
+  parts.push({id:'m'+r.row_no,kind:'제작품',part:String(r.part_no),name:r.part_name||'',mat:r.material||'',spec:r.spec||'',shape:r.shape||'',qty:num(r.qty)||1,state,amt,text,go:PAGE[go]})});
+ pu.forEach(r=>{if(!r.part_no)return;const b=pb(r.part_no);
+  parts.push({id:'p'+r.row_no,kind:'구매품',part:String(r.part_no),name:r.part_name||'',mat:r.type||'',spec:r.spec||'',shape:'',qty:num(r.qty)||1,state:b.st==='in'?'done':b.st?'wip':'wait',amt:.12,text:b.t,go:PAGE['구매품']})});
+ return {job,parts}}
+
+window.PARTS3D={PAGE,async mold(job){if(MESDB.ready)await MESDB.ready;if(!MESDB.online)throw new Error('DB에 연결되지 않았습니다');return loadMold(job)},
+ async load(kind){if(MESDB.ready)await MESDB.ready;if(!MESDB.online)throw new Error('DB에 연결되지 않았습니다');return kind==='사내외가공'?loadMac():loadBuy(kind)}};
 })();
