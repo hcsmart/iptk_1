@@ -12,6 +12,7 @@ body,body *{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-colo
 #lg{display:flex;gap:10px;flex-wrap:wrap}#lg i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:4px;vertical-align:-1px}
 .btn{height:32px;padding:0 12px;border:1px solid #9ba8b4;background:#fff;cursor:pointer;border-radius:5px;font:inherit;color:inherit}
 .btn:hover{background:#eaf1f7}.btn.go{background:#1f5f9e;border-color:#1f5f9e;color:#fff;font-weight:700}
+#lk{display:flex;gap:6px;align-items:center;padding:3px 6px 3px 10px;font-weight:700}#lk .btn{height:28px;font-weight:400}#info .btn+.btn{margin-left:6px}
 #help{position:absolute;left:10px;bottom:8px;max-width:calc(100% - 20px);color:#56646f;font-size:12px;line-height:1.5}
 #info{position:absolute;right:10px;top:56px;width:310px;max-width:calc(100% - 20px);max-height:calc(100% - 120px);overflow:auto;display:none;background:#fff;border:1px solid #9bb3c9;border-radius:10px;box-shadow:0 10px 32px rgba(20,40,60,.25);padding:14px}
 #info h2{margin:0 30px 2px 0;font-size:18px;color:#1f4e79}#info .s{color:#5d6c78;margin-bottom:10px}
@@ -30,9 +31,10 @@ body,body *{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-colo
 </head><body>
 <canvas id="cv"></canvas>
 <div id="bar"><span id="ttl" class="box">🏭 3D 공장 보기<small>시험 화면</small></span><span id="cnt" class="box">불러오는 중…</span><span id="lg" class="box"></span>
+<span id="lk" class="box">🧊 부품 3D<button class="btn" data-v="원재료 입체보기">원재료</button><button class="btn" data-v="구매품 입체보기">구매품</button><button class="btn" data-v="입체보기">사내외가공</button></span>
 <button class="btn" id="bHome">처음 방향</button><button class="btn" id="bTop">위에서</button><button class="btn" id="bRe">새로고침</button></div>
 <div id="info"></div>
-<div id="help" class="box">끌기 = 돌리기 · 휠(두 손가락) = 확대 · 오른쪽 끌기 = 이동 · <b>금형을 누르면 진행 내용</b><br>흐린 금형 = 같은 금형의 다른 작업이 그 구역에서도 진행 중 · 구역 배치와 설비 모양은 보기용 그림입니다</div>
+<div id="help" class="box">끌기 = 돌리기 · 휠(두 손가락) = 확대 · 오른쪽 끌기 = 이동 · <b>금형을 누르면 진행 내용 · 자재창고·가공장·협력업체를 누르면 부품 3D</b><br>흐린 금형 = 같은 금형의 다른 작업이 그 구역에서도 진행 중 · 구역 배치와 설비 모양은 보기용 그림입니다</div>
 <div id="err">자료를 불러오는 중입니다…</div>
 <script type="module">
 import * as THREE from 'three';
@@ -45,8 +47,8 @@ const W=10,D=8,ZX=[-15.6,-5.2,5.2,15.6],ZF=-5.2,ZB=5.2;
 const ZONES=[
  {k:'plan',n:'영업·계획',st:['order','plan'],x:ZX[0],z:ZF,c:'#dfe6f3'},
  {k:'design',n:'설계실',st:['design','partlist'],x:ZX[1],z:ZF,c:'#dcebf5'},
- {k:'buy',n:'자재창고 (구매)',st:['purchase'],x:ZX[2],z:ZF,c:'#efe8d8'},
- {k:'mac',n:'가공장',st:['machining'],x:ZX[3],z:ZF,c:'#f3e2d6'},
+ {k:'buy',n:'자재창고 (구매)',st:['purchase'],v:['원재료 입체보기','구매품 입체보기'],x:ZX[2],z:ZF,c:'#efe8d8'},
+ {k:'mac',n:'가공장',st:['machining'],v:['입체보기'],x:ZX[3],z:ZF,c:'#f3e2d6'},
  {k:'asm',n:'조립장',st:['assembly'],x:ZX[3],z:ZB,c:'#e5e2f2'},
  {k:'insp',n:'검사 · T/O',st:['inspect','tryout'],x:ZX[2],z:ZB,c:'#dcefe9'},
  {k:'ship',n:'출하장',st:['delivery'],x:(ZX[0]+ZX[1])/2,z:ZB,c:'#dff0e2',w:20.4}];
@@ -59,6 +61,13 @@ const hereOf=r=>stOf(r,'delivery')==='done'?'delivery':(STAGES.find(([k])=>stOf(
 const today=()=>new Date().toLocaleDateString('sv-SE');
 const days=(a,b)=>Math.round((new Date(a+'T00:00:00')-new Date(b+'T00:00:00'))/864e5);
 
+/* v488: 부품 3D(입체보기 3개)는 메뉴에서 내리고 여기서 연다 — 꺼 둔 메뉴라 세 번째 값 true 로 강제로 연다. 구매 메뉴 조회 권한이 없으면 단추를 숨긴다 */
+const VIEWS={'원재료 입체보기':['원재료','구매관리/원재료'],'구매품 입체보기':['구매품','구매관리/구매품'],'입체보기':['사내외가공','구매관리/가공']};
+const mayView=n=>{try{const a=window.parent.MES_AUTH;return !a||!a.session||a.can(VIEWS[n][1],'view')}catch(e){return true}};
+const openView=n=>{try{window.parent.MES_GO(n,{},true)}catch(e){}};
+const viewBtns=ns=>ns.filter(mayView).map(n=>`<button class="btn go" data-v="${n}">🧊 ${VIEWS[n][0]} 부품 3D</button>`).join('');
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)openView(b.dataset.v)});
+{let k=0;document.querySelectorAll('#lk button').forEach(b=>{if(mayView(b.dataset.v))k++;else b.style.display='none'});if(!k)$('lk').style.display='none'}
 let R;try{R=new THREE.WebGLRenderer({canvas:$('cv'),antialias:true})}catch(e){say('이 기기(브라우저)에서는 3D 화면을 열 수 없습니다.')}
 if(R)main();
 function main(){
@@ -84,7 +93,7 @@ function main(){
  const wall=mat('#b9c6d1',{transparent:true,opacity:.55});
  box(base,44,2.6,.25,0,1.3,-10.4,wall);box(base,.25,2.6,20.6,-22,1.3,0,wall);
  box(base,.25,2.6,7.8,22,1.3,-6.4,wall);box(base,.25,2.6,7.8,22,1.3,6.4,wall);
- for(const z of ZONES){const w=z.w||W;box(base,w,.06,D,z.x,-.01,z.z,mat(z.c),false)}
+ for(const z of ZONES){const w=z.w||W;z.floor=box(base,w,.06,D,z.x,-.01,z.z,mat(z.c),false);z.floor.userData={z}}
  for(let x=-18;x<=18;x+=6){const s=x>14?null:floorText(text([{t:'▶',s:90,y:64,c:'#a9b6c1'}],128,128),1,1,x,0);if(s){base.add(s);s.position.z=-.55;const q=s.clone();q.rotation.z=Math.PI;q.position.z=.55;base.add(q)}}
  const steel=mat('#7d8b97',{roughness:.6}),white=mat('#eef1f3'),wood=mat('#c49a66'),dark=mat('#46535e');
  {const z=ZF-2.9;
@@ -115,7 +124,8 @@ function main(){
   rows.forEach(r=>{const h=hereOf(r),z=zoneOf(h);slots[z.k].push({r,ghost:false});
    if(stateOf(r)!=='done')ZONES.forEach(q=>{if(q!==z&&q.st.some(k=>stOf(r,k)==='run'))slots[q.k].push({r,ghost:true})})});
   for(const z of ZONES){const a=slots[z.k],w=z.w||W,main=a.filter(x=>!x.ghost).length;
-   live.add(sign([{t:z.n,s:54,y:44,b:1,c:'#1f4e79'},{t:main?`금형 ${main}벌`:'없음',s:36,y:100,c:main?'#405266':'#94a1ab'}],z.x,.5,z.z+(z.z<0?D/2-.6:D/2+.1)));
+   const lk=z.v&&z.v.some(mayView),sg=sign([{t:z.n,s:54,y:44,b:1,c:'#1f4e79'},{t:(main?`금형 ${main}벌`:lk?'금형 없음':'없음')+(lk?' · 부품 3D ▸':''),s:36,y:100,c:lk?'#1f5f9e':main?'#405266':'#94a1ab',b:lk}],z.x,.5,z.z+(z.z<0?D/2-.6:D/2+.1));live.add(sg);z.main=main;
+   if(lk){sg.userData={z};pick.push(sg,z.floor)}
    /* 장식이 있는 뒤쪽 줄을 뺀 자리에 놓고, 많으면 간격을 줄인다 */
    const aw=w-.6,ad=4.1,cz=z.z+(z.z<0?.25:-.25);let k=1,c,n;for(;;k*=.9){c=Math.max(1,Math.floor(aw/(2.9*k)));n=Math.max(1,Math.floor(ad/(2.05*k)));if(c*n>=a.length||k<.2)break}
    a.forEach((it,i)=>{const row=Math.floor(i/c),inRow=Math.min(c,a.length-row*c),rows_=Math.ceil(a.length/c),x=z.x+((i%c)-(inRow-1)/2)*2.9*k,y=cz+(row-(rows_-1)/2)*2.05*k;
@@ -132,9 +142,10 @@ function main(){
  }
  /* ── 누르면 내용 ── */
  function info(u){const b=$('info');if(!u){sel=null;b.style.display='none';refit();return}
-  if(u.v){sel=null;b.innerHTML=`<button class="x" aria-label="닫기">✕</button><h2>${E(u.v.n)}</h2><div class="s">외주가공 나가 있음 ${u.v.a.length}건</div>`+
+  if(u.z){sel=null;const z=u.z;b.innerHTML=`<button class="x" aria-label="닫기">✕</button><h2>${E(z.n)}</h2><div class="s">지금 이 단계인 금형 ${z.main||0}벌</div><div class="n">부품 하나하나가 어디까지 왔는지 3D 로 봅니다.</div>${viewBtns(z.v)}`}
+  else if(u.v){sel=null;b.innerHTML=`<button class="x" aria-label="닫기">✕</button><h2>${E(u.v.n)}</h2><div class="s">외주가공 나가 있음 ${u.v.a.length}건</div>`+
     u.v.a.slice(0,30).map(l=>{const d=l.expected_date||l.required_date,n=d?days(d,today()):null;return `<div class="n"><b>${E(l.job_no)}</b> ${E(l.part_no)} ${E(l.part_name||'')}<br>${d?`들어올 날 ${E(d)} · ${n<0?`<span class="late">${-n}일 늦음</span>`:n===0?'오늘':n+'일 남음'}`:'들어올 날 미정'}</div>`}).join('')+
-    `<button class="btn go" data-s="외주가공 진척현황">↗ 외주가공 진척현황</button>`}
+    `<button class="btn go" data-s="외주가공 진척현황">↗ 외주가공 진척현황</button>${viewBtns(['입체보기'])}`}
   else{const r=u.r,h=hereOf(r),dl=r.delivery_days_left;sel=r.job_no;
    const due=stateOf(r)==='done'?'납품완료 '+E(r.delivery_completed_date||''):dl==null?'납품 예정일 미정':dl<0?`<span class="late">납품 ${-dl}일 지남</span>`:dl==0?'오늘 납품':`납품까지 ${dl}일`;
    b.innerHTML=`<button class="x" aria-label="닫기">✕</button><h2>${E(r.job_no)}</h2><div class="s">${E([r.product_name||r.item_name,r.model,r.customer_name].filter(Boolean).join(' · '))}</div><div>${due}${r.s1_overdue?' · <span class="late">T/O 일정 지남</span>':''} · 진행 ${Number(r.progress_pct)||0}%</div>
@@ -143,9 +154,9 @@ function main(){
     ${stateOf(r)==='done'?'':`<div class="n"><b>다음 할 일</b>${r.next_owner?' ('+E(r.next_owner)+')':''}<br>${E(r.next_step||'')}</div>`}
     ${stateOf(r)!=='done'&&r.next_screen?`<button class="btn go" data-s="${E(MESNEXT.of(r))}" data-j="${E(r.job_no)}">↗ ${E(MESNEXT.of(r))}</button>`:''}`}
   b.style.display='block';refit();b.querySelector('.x').onclick=()=>info(null);
-  const go=b.querySelector('.go');if(go)go.onclick=()=>{try{window.parent.MES_GO(go.dataset.s,go.dataset.j?{job:go.dataset.j,from:'3D 공장 보기'}:{})}catch(e){}}}
+  const go=b.querySelector('.go[data-s]');if(go)go.onclick=()=>{try{window.parent.MES_GO(go.dataset.s,go.dataset.j?{job:go.dataset.j,from:'3D 공장 보기'}:{})}catch(e){}}}
  const ray=new THREE.Raycaster(),mv=new THREE.Vector2();let down=null,tapT=0;
- const hit=e=>{mv.set(e.clientX/VW*2-1,-(e.clientY-VT)/VH*2+1);ray.setFromCamera(mv,cam);let o=(ray.intersectObjects(pick,true)[0]||{}).object;while(o&&!o.userData.r&&!o.userData.v)o=o.parent;return o||null};
+ const hit=e=>{mv.set(e.clientX/VW*2-1,-(e.clientY-VT)/VH*2+1);ray.setFromCamera(mv,cam);let o=(ray.intersectObjects(pick,true)[0]||{}).object;while(o&&!o.userData.r&&!o.userData.v&&!o.userData.z)o=o.parent;return o||null};
  $('cv').addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
  $('cv').addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>7)return;const o=hit(e),t=Date.now();if(t-tapT<500)return;tapT=t;info(o&&o.userData)});   /* 두 번 연달아 눌러도 창이 바로 닫히지 않게 */
  $('cv').addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!e.buttons)$('cv').style.cursor=hit(e)?'pointer':'grab'});
@@ -177,7 +188,7 @@ function main(){
   }catch(e){const t='자료를 불러오지 못했습니다: '+String(e&&e.message||e).slice(0,120);if(live)$('cnt').textContent=t;else{$('cnt').textContent='연결 안 됨';say(t)}}
   busy=false}
  $('bRe').onclick=()=>load(true);load();setInterval(()=>{if(!document.hidden&&innerWidth)load(true)},120000);
- window.FACTORY={get rows(){return ROWS},get picks(){return pick.map(p=>{const v=p.position.clone();v.y+=.5;v.project(cam);return {job:p.userData.r&&p.userData.r.job_no,vendor:p.userData.v&&p.userData.v.n,ghost:!!p.userData.ghost,x:(v.x+1)/2*VW,y:(1-v.y)/2*VH+VT}})}};
+ window.FACTORY={get rows(){return ROWS},get picks(){return pick.map(p=>{const v=p.position.clone();v.y+=.5;v.project(cam);return {job:p.userData.r&&p.userData.r.job_no,vendor:p.userData.v&&p.userData.v.n,zone:p.isSprite&&p.userData.z?p.userData.z.n:undefined,ghost:!!p.userData.ghost,x:(v.x+1)/2*VW,y:(1-v.y)/2*VH+VT}})}};
  R.setAnimationLoop(()=>{if(!innerWidth)return;ctl.update();R.render(scene,cam)});
 }
 </script></body></html>
