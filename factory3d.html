@@ -61,13 +61,13 @@ const hereOf=r=>stOf(r,'delivery')==='done'?'delivery':(STAGES.find(([k])=>stOf(
 const today=()=>new Date().toLocaleDateString('sv-SE');
 const days=(a,b)=>Math.round((new Date(a+'T00:00:00')-new Date(b+'T00:00:00'))/864e5);
 
-/* v488: 부품 3D(입체보기 3개)는 메뉴에서 내리고 여기서 연다 — 꺼 둔 메뉴라 세 번째 값 true 로 강제로 연다. 구매 메뉴 조회 권한이 없으면 단추를 숨긴다 */
-const VIEWS={'원재료 입체보기':['원재료','구매관리/원재료'],'구매품 입체보기':['구매품','구매관리/구매품'],'입체보기':['사내외가공','구매관리/가공']};
-const mayView=n=>{try{const a=window.parent.MES_AUTH;return !a||!a.session||a.can(VIEWS[n][1],'view')}catch(e){return true}};
+/* v488: 다른 탭을 보고 있는 동안은 그리지 않는다 — 가려진 채 계속 그리면 작업이 쌓여, 돌아왔을 때 화면이 멈춘다 */
+const shown=()=>{try{for(let w=window;w!==w.parent;w=w.parent){const f=w.frameElement;if(f&&/^view_/.test(f.id)&&!f.classList.contains('on'))return false}}catch(e){}return true};
+/* v488: 부품 3D(입체보기 3개)는 메뉴에서 내리고 여기서 연다 — 꺼 둔 메뉴라 세 번째 값 true 로 강제로 연다. */
+const VIEWS={'원재료 입체보기':'원재료','구매품 입체보기':'구매품','입체보기':'사내외가공'};
 const openView=n=>{try{window.parent.MES_GO(n,{},true)}catch(e){}};
-const viewBtns=ns=>ns.filter(mayView).map(n=>`<button class="btn go" data-v="${n}">🧊 ${VIEWS[n][0]} 부품 3D</button>`).join('');
+const viewBtns=ns=>ns.map(n=>`<button class="btn go" data-v="${n}">🧊 ${VIEWS[n]} 부품 3D</button>`).join('');
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)openView(b.dataset.v)});
-{let k=0;document.querySelectorAll('#lk button').forEach(b=>{if(mayView(b.dataset.v))k++;else b.style.display='none'});if(!k)$('lk').style.display='none'}
 let R;try{R=new THREE.WebGLRenderer({canvas:$('cv'),antialias:true})}catch(e){say('이 기기(브라우저)에서는 3D 화면을 열 수 없습니다.')}
 if(R)main();
 function main(){
@@ -124,7 +124,7 @@ function main(){
   rows.forEach(r=>{const h=hereOf(r),z=zoneOf(h);slots[z.k].push({r,ghost:false});
    if(stateOf(r)!=='done')ZONES.forEach(q=>{if(q!==z&&q.st.some(k=>stOf(r,k)==='run'))slots[q.k].push({r,ghost:true})})});
   for(const z of ZONES){const a=slots[z.k],w=z.w||W,main=a.filter(x=>!x.ghost).length;
-   const lk=z.v&&z.v.some(mayView),sg=sign([{t:z.n,s:54,y:44,b:1,c:'#1f4e79'},{t:(main?`금형 ${main}벌`:lk?'금형 없음':'없음')+(lk?' · 부품 3D ▸':''),s:36,y:100,c:lk?'#1f5f9e':main?'#405266':'#94a1ab',b:lk}],z.x,.5,z.z+(z.z<0?D/2-.6:D/2+.1));live.add(sg);z.main=main;
+   const lk=!!z.v,sg=sign([{t:z.n,s:54,y:44,b:1,c:'#1f4e79'},{t:(main?`금형 ${main}벌`:lk?'금형 없음':'없음')+(lk?' · 부품 3D ▸':''),s:36,y:100,c:lk?'#1f5f9e':main?'#405266':'#94a1ab',b:lk}],z.x,.5,z.z+(z.z<0?D/2-.6:D/2+.1));live.add(sg);z.main=main;
    if(lk){sg.userData={z};pick.push(sg,z.floor)}
    /* 장식이 있는 뒤쪽 줄을 뺀 자리에 놓고, 많으면 간격을 줄인다 */
    const aw=w-.6,ad=4.1,cz=z.z+(z.z<0?.25:-.25);let k=1,c,n;for(;;k*=.9){c=Math.max(1,Math.floor(aw/(2.9*k)));n=Math.max(1,Math.floor(ad/(2.05*k)));if(c*n>=a.length||k<.2)break}
@@ -189,6 +189,6 @@ function main(){
   busy=false}
  $('bRe').onclick=()=>load(true);load();setInterval(()=>{if(!document.hidden&&innerWidth)load(true)},120000);
  window.FACTORY={get rows(){return ROWS},get picks(){return pick.map(p=>{const v=p.position.clone();v.y+=.5;v.project(cam);return {job:p.userData.r&&p.userData.r.job_no,vendor:p.userData.v&&p.userData.v.n,zone:p.isSprite&&p.userData.z?p.userData.z.n:undefined,ghost:!!p.userData.ghost,x:(v.x+1)/2*VW,y:(1-v.y)/2*VH+VT}})}};
- R.setAnimationLoop(()=>{if(!innerWidth)return;ctl.update();R.render(scene,cam)});
+ R.setAnimationLoop(()=>{if(!innerWidth||!shown())return;ctl.update();R.render(scene,cam)});
 }
 </script></body></html>

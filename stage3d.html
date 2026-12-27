@@ -35,6 +35,11 @@ html,body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout
 import * as THREE from 'three';
 import {OrbitControls} from './lib/three/OrbitControls.js';
 const host=window.parent&&window.parent!==window?window.parent:window.opener;
+/* v488: 3D 공장 보기에서 열린 화면이면 [닫기] 대신 돌아가는 단추 (보여 줄 부품이 없을 때도 되게 맨 먼저 단다) */
+const backBtn=()=>{if(!host||!host.STAGE_VIEW)return;const x=document.getElementById('x');x.textContent='🏭 3D 공장으로';x.title='3D 공장 보기로 돌아갑니다';x.parentNode.style.zIndex=9;x.onclick=()=>{try{(host.parent.MES_GO||host.MES_GO)('3D 공장 보기',{})}catch(e){}}};
+backBtn();
+/* v488: 다른 탭을 보고 있는 동안은 그리지 않는다 — 가려진 채 계속 그리면 작업이 쌓여, 돌아왔을 때 화면이 멈춘다 */
+const shown=()=>{try{for(let w=window;w!==w.parent;w=w.parent){const f=w.frameElement;if(f&&/^view_/.test(f.id)&&!f.classList.contains('on'))return false}}catch(e){}return true};
 const fail=t=>{const e=document.getElementById('err');e.style.display='flex';e.textContent=t};
 const COLORS={wait:['미발주','#a9b3bc'],order:['발주·출고','#257de0'],house:['사내작업','#f47230'],recv:['입고(확정 전)','#2e9e5b']};
 let D=null;try{D=host&&host.stage3dData&&host.stage3dData()}catch(e){}
@@ -152,7 +157,7 @@ function start(){
  cv.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const m=hit(e);if(m)tap(m.userData);else if(zp)zoomHide()});
  zoom.addEventListener('click',()=>{if(zp)tap(zp)});
  window.addEventListener('keydown',e=>{if(e.key==='Escape')zoomHide()});
- if(host.STAGE_VIEW){const x=document.getElementById('x');x.textContent='🏭 3D 공장으로';x.title='3D 공장 보기로 돌아갑니다';x.onclick=()=>{try{(host.parent.MES_GO||host.MES_GO)('3D 공장 보기',{})}catch(e){}}}   /* v488: 3D 공장 보기에서 열리는 화면 */
+ backBtn();   /* v488: 3D 공장 보기에서 열리는 화면 */
  /* 도면 PDF 가 있는 부품 — 첫 장을 그림으로 바꿔 블록 윗면에 붙이고, 마우스를 올리면 크게 보여 준다 (차례로 하나씩) */
  (async()=>{const list=D.parts.filter(p=>p.pdf);if(!list.length||!host.MESDB||!host.MESDB.signedUrl)return;
   const st=document.createElement('span');st.id='pdfSt';st.style.cssText='background:rgba(255,255,255,.92);border:1px solid #c5d0d8;border-radius:6px;padding:5px 10px;color:#56646f';document.getElementById('bar').insertBefore(st,document.getElementById('x'));
@@ -193,6 +198,6 @@ function start(){
    }catch(e){p._pdfErr=true;ng++}}
   st.textContent=`도면 그림 ${ok}개`+(ng?` · 못 불러옴 ${ng}개`:'');window.STAGE.pdf={ok,ng,crop:[...cropCache.values()].filter(x=>!x.whole).length,samples:[...cropCache.values()].slice(0,12).map(x=>x.url)}})();
  window.STAGE={real:D.parts.filter(p=>p._real).length,parts:pick.length,lanes:n,jobs:jobs.length,pickAt:i=>{const p=pick[i].userData;host.stage3dPick(p.job,p.part,p.proc)},tapAt:i=>tap(pick[i].userData),zoomOf:()=>zp&&zp.part};
- R.setAnimationLoop(()=>{ctl.update();R.render(scene,cam)});
+ R.setAnimationLoop(()=>{if(!shown())return;ctl.update();R.render(scene,cam)});
 }
 </script></body></html>
