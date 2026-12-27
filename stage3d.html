@@ -27,7 +27,7 @@ html,body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout
 <canvas id="cv"></canvas>
 <div id="bar"><span id="ttl">입체보기</span><span id="lg"></span>
  <button class="btn" id="bLab" title="품번 이름표를 켜고 끕니다">이름표 끄기</button><button class="btn" id="bTop" title="위에서 내려다봅니다">위에서</button><button class="btn" id="bHome" title="처음 보던 방향으로">처음 방향</button>
- <button class="btn" id="x" title="입체보기를 닫고 발주 화면으로">✕ 닫기</button></div>
+ <button class="btn" id="re" title="자료를 새로 읽습니다">새로고침</button><button class="btn" id="x" title="3D 공장 보기로 돌아갑니다">🏭 3D 공장으로</button></div>
 <div id="zoom"></div>
 <div id="help">가로 = 공정 번호(가장 긴 부품의 공정 수 기준) · 세로 = 금형 · 부품은 자기 공정 수 대비 진행한 만큼 이동 · 마지막 공정까지 끝나면 사라짐 · PDF 도면이 있는 부품은 부품 그림을 윗면에<br>마우스 왼쪽 끌기 = 돌리기 · 휠 = 확대 · 오른쪽 끌기 = 이동 · <b>부품을 한 번 누르면 도면·형상 확대(다시 누르면 닫힘) · 두 번 누르면 발주 화면의 그 부품 줄</b></div>
 <div id="tip"></div><div id="err"></div>
@@ -35,9 +35,8 @@ html,body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout
 import * as THREE from 'three';
 import {OrbitControls} from './lib/three/OrbitControls.js';
 const host=window.parent&&window.parent!==window?window.parent:window.opener;
-/* v488: 3D 공장 보기에서 열린 화면이면 [닫기] 대신 돌아가는 단추 (보여 줄 부품이 없을 때도 되게 맨 먼저 단다) */
-const backBtn=()=>{if(!host||!host.STAGE_VIEW)return;const x=document.getElementById('x');x.textContent='🏭 3D 공장으로';x.title='3D 공장 보기로 돌아갑니다';x.parentNode.style.zIndex=9;x.onclick=()=>{try{(host.parent.MES_GO||host.MES_GO)('3D 공장 보기',{})}catch(e){}}};
-backBtn();
+/* 「3D 공장 보기」 위에 뜨는 창 — 닫으면 공장으로 돌아간다 (보여 줄 부품이 없을 때도 눌리게 맨 먼저 단다) */
+{const x=document.getElementById('x');x.parentNode.style.zIndex=9;x.onclick=()=>{try{host.stage3dClose()}catch(e){window.close()}};document.getElementById('re').onclick=()=>{try{host.stage3dReload()}catch(e){location.reload()}}}
 /* v488: 다른 탭을 보고 있는 동안은 그리지 않는다 — 가려진 채 계속 그리면 작업이 쌓여, 돌아왔을 때 화면이 멈춘다 */
 const shown=()=>{try{for(let w=window;w!==w.parent;w=w.parent){const f=w.frameElement;if(f&&/^view_/.test(f.id)&&!f.classList.contains('on'))return false}}catch(e){}return true};
 const fail=t=>{const e=document.getElementById('err');e.style.display='flex';e.textContent=t};
@@ -124,7 +123,6 @@ function start(){
  document.getElementById('bHome').onclick=home;
  document.getElementById('bTop').onclick=()=>{cam.position.set(0,far()*1.02,.01);ctl.target.set(0,0,.6);ctl.update()};
  const bl=document.getElementById('bLab');bl.onclick=()=>{const on=!labels[0]||!labels[0].visible;labels.forEach(l=>l.visible=on);bl.textContent=on?'이름표 끄기':'이름표 켜기'};
- document.getElementById('x').onclick=()=>{try{host.stage3dClose()}catch(e){window.close()}};
  const fit=()=>{const w=window.innerWidth,h=window.innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};fit();window.addEventListener('resize',fit);
  /* 올리기·누르기 */
  const ray=new THREE.Raycaster(),mv=new THREE.Vector2(),tip=document.getElementById('tip');let hot=null,down=null;
@@ -157,7 +155,6 @@ function start(){
  cv.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const m=hit(e);if(m)tap(m.userData);else if(zp)zoomHide()});
  zoom.addEventListener('click',()=>{if(zp)tap(zp)});
  window.addEventListener('keydown',e=>{if(e.key==='Escape')zoomHide()});
- backBtn();   /* v488: 3D 공장 보기에서 열리는 화면 */
  /* 도면 PDF 가 있는 부품 — 첫 장을 그림으로 바꿔 블록 윗면에 붙이고, 마우스를 올리면 크게 보여 준다 (차례로 하나씩) */
  (async()=>{const list=D.parts.filter(p=>p.pdf);if(!list.length||!host.MESDB||!host.MESDB.signedUrl)return;
   const st=document.createElement('span');st.id='pdfSt';st.style.cssText='background:rgba(255,255,255,.92);border:1px solid #c5d0d8;border-radius:6px;padding:5px 10px;color:#56646f';document.getElementById('bar').insertBefore(st,document.getElementById('x'));

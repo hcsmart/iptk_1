@@ -12,29 +12,35 @@ body,body *{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-colo
 #lg{display:flex;gap:10px;flex-wrap:wrap}#lg i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:4px;vertical-align:-1px}
 .btn{height:32px;padding:0 12px;border:1px solid #9ba8b4;background:#fff;cursor:pointer;border-radius:5px;font:inherit;color:inherit}
 .btn:hover{background:#eaf1f7}.btn.go{background:#1f5f9e;border-color:#1f5f9e;color:#fff;font-weight:700}
-#lk{display:flex;gap:6px;align-items:center;padding:3px 6px 3px 10px;font-weight:700}#lk .btn{height:28px;font-weight:400}#info .btn+.btn{margin-left:6px}
+#lk{display:flex;gap:6px;align-items:center;padding:3px 6px 3px 10px;font-weight:700}#lk .btn{height:28px;font-weight:400}#info .btn{margin:0 6px 6px 0}
 #help{position:absolute;left:10px;bottom:8px;max-width:calc(100% - 20px);color:#56646f;font-size:12px;line-height:1.5}
-#info{position:absolute;right:10px;top:56px;width:310px;max-width:calc(100% - 20px);max-height:calc(100% - 120px);overflow:auto;display:none;background:#fff;border:1px solid #9bb3c9;border-radius:10px;box-shadow:0 10px 32px rgba(20,40,60,.25);padding:14px}
+/* v490: 내용 창 = 3D 위에 겹쳐서 옆(휴대폰은 아래)에서 미끄러져 나온다. 3D 그림 크기는 그대로 */
+#info{position:absolute;z-index:10;right:0;top:0;bottom:0;width:340px;max-width:100%;overflow:auto;background:rgba(255,255,255,.97);border-left:1px solid #9bb3c9;box-shadow:-10px 0 32px rgba(20,40,60,.22);padding:16px;transform:translateX(calc(100% + 40px));visibility:hidden;transition:transform .28s ease-out,visibility 0s .28s}
+#info.on{transform:none;visibility:visible;transition:transform .28s ease-out}
 #info h2{margin:0 30px 2px 0;font-size:18px;color:#1f4e79}#info .s{color:#5d6c78;margin-bottom:10px}
 #info .x{position:absolute;right:8px;top:8px;width:32px;height:32px;border:0;background:none;font-size:16px;cursor:pointer}
 #info .st{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:10px 0}
 #info .st span{text-align:center;padding:4px 0;border-radius:4px;background:#e9edf0;color:#5d6c78;font-size:12px}
 #info .st .done{background:#d5ecdc;color:#1f6b3b}#info .st .run{background:#ffe5c2;color:#8a4f08}#info .st .here{outline:2px solid #1f5f9e}
 #info .n{background:#f1f6fa;border-radius:6px;padding:8px 10px;line-height:1.5;margin-bottom:10px}
+#info .jg{border:1px solid #cfdae3;border-radius:8px;margin-bottom:10px;overflow:hidden}#info .jg h3{margin:0;padding:7px 10px;background:#e3edf6;color:#1f4e79;font-size:14px;display:flex;justify-content:space-between}#info .jg h3 span{font-weight:400;color:#5d6c78;font-size:12px}#info .ln{padding:7px 10px;line-height:1.5}#info .ln+.ln{border-top:1px solid #e6ecf1}
 #info .late{color:#c22f30;font-weight:700}
+#pv{position:absolute;inset:0;z-index:20;display:none;background:#eef2f5}#pv iframe{position:absolute;inset:0;width:100%;height:100%;border:0}#pv .m{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#56646f;font-size:14px;padding:20px}
 #err{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#56646f;font-size:14px;padding:20px;pointer-events:none}
-@media (max-width:700px){#lg,#help{display:none}#info{top:auto;bottom:10px;left:10px;right:10px;width:auto;max-height:55%}}
+@media (max-width:700px){#lg,#help{display:none}#info{top:auto;left:0;width:auto;max-height:55%;border-left:0;border-top:1px solid #9bb3c9;border-radius:14px 14px 0 0;box-shadow:0 -10px 32px rgba(20,40,60,.22);transform:translateY(calc(100% + 40px))}}
+@media (prefers-reduced-motion:reduce){#info,#info.on{transition:none}}
 </style>
 <script src="mes_db.js?v=484"></script>
-<script src="mes_next.js?v=486"></script>
+<script src="mes_next.js?v=486"></script><script src="mes_parts3d.js?v=490"></script>
 <script type="importmap">{"imports":{"three":"./lib/three/three.module.min.js"}}</script>
 </head><body>
 <canvas id="cv"></canvas>
 <div id="bar"><span id="ttl" class="box">🏭 3D 공장 보기<small>시험 화면</small></span><span id="cnt" class="box">불러오는 중…</span><span id="lg" class="box"></span>
-<span id="lk" class="box">🧊 부품 3D<button class="btn" data-v="원재료 입체보기">원재료</button><button class="btn" data-v="구매품 입체보기">구매품</button><button class="btn" data-v="입체보기">사내외가공</button></span>
+<span id="lk" class="box">🧊 부품 3D<button class="btn" data-v="원재료">원재료</button><button class="btn" data-v="구매품">구매품</button><button class="btn" data-v="사내외가공">사내외가공</button></span>
 <button class="btn" id="bHome">처음 방향</button><button class="btn" id="bTop">위에서</button><button class="btn" id="bRe">새로고침</button></div>
 <div id="info"></div>
 <div id="help" class="box">끌기 = 돌리기 · 휠(두 손가락) = 확대 · 오른쪽 끌기 = 이동 · <b>금형을 누르면 진행 내용 · 자재창고·가공장·협력업체를 누르면 부품 3D</b><br>흐린 금형 = 같은 금형의 다른 작업이 그 구역에서도 진행 중 · 구역 배치와 설비 모양은 보기용 그림입니다</div>
+<div id="pv"></div>
 <div id="err">자료를 불러오는 중입니다…</div>
 <script type="module">
 import * as THREE from 'three';
@@ -47,8 +53,8 @@ const W=10,D=8,ZX=[-15.6,-5.2,5.2,15.6],ZF=-5.2,ZB=5.2;
 const ZONES=[
  {k:'plan',n:'영업·계획',st:['order','plan'],x:ZX[0],z:ZF,c:'#dfe6f3'},
  {k:'design',n:'설계실',st:['design','partlist'],x:ZX[1],z:ZF,c:'#dcebf5'},
- {k:'buy',n:'자재창고 (구매)',st:['purchase'],v:['원재료 입체보기','구매품 입체보기'],x:ZX[2],z:ZF,c:'#efe8d8'},
- {k:'mac',n:'가공장',st:['machining'],v:['입체보기'],x:ZX[3],z:ZF,c:'#f3e2d6'},
+ {k:'buy',n:'자재창고 (구매)',st:['purchase'],v:['원재료','구매품'],x:ZX[2],z:ZF,c:'#efe8d8'},
+ {k:'mac',n:'가공장',st:['machining'],v:['사내외가공'],x:ZX[3],z:ZF,c:'#f3e2d6'},
  {k:'asm',n:'조립장',st:['assembly'],x:ZX[3],z:ZB,c:'#e5e2f2'},
  {k:'insp',n:'검사 · T/O',st:['inspect','tryout'],x:ZX[2],z:ZB,c:'#dcefe9'},
  {k:'ship',n:'출하장',st:['delivery'],x:(ZX[0]+ZX[1])/2,z:ZB,c:'#dff0e2',w:20.4}];
@@ -63,10 +69,18 @@ const days=(a,b)=>Math.round((new Date(a+'T00:00:00')-new Date(b+'T00:00:00'))/8
 
 /* v488: 다른 탭을 보고 있는 동안은 그리지 않는다 — 가려진 채 계속 그리면 작업이 쌓여, 돌아왔을 때 화면이 멈춘다 */
 const shown=()=>{try{for(let w=window;w!==w.parent;w=w.parent){const f=w.frameElement;if(f&&/^view_/.test(f.id)&&!f.classList.contains('on'))return false}}catch(e){}return true};
-/* v488: 부품 3D(입체보기 3개)는 메뉴에서 내리고 여기서 연다 — 꺼 둔 메뉴라 세 번째 값 true 로 강제로 연다. */
-const VIEWS={'원재료 입체보기':'원재료','구매품 입체보기':'구매품','입체보기':'사내외가공'};
-const openView=n=>{try{window.parent.MES_GO(n,{},true)}catch(e){}};
-const viewBtns=ns=>ns.map(n=>`<button class="btn go" data-v="${n}">🧊 ${VIEWS[n]} 부품 3D</button>`).join('');
+/* v490: 부품 3D(원재료·구매품·사내외가공) — 발주 화면을 거치지 않고 이 화면 위에 바로 연다.
+   자료는 mes_parts3d.js 가 읽고, 그리기는 stage3d.html 이 한다. 아래 stage3d… 이름은 stage3d.html 이 부르는 것이다 */
+let PV='',PVD=null,pvSeq=0;
+const pvMsg=(t,bad)=>{$('pv').innerHTML=`<div class="m">${E(t)}<br><br>${bad?'<button class="btn" id="pvR">다시 읽기</button> ':''}<button class="btn" id="pvX">🏭 3D 공장으로</button></div>`;$('pvX').onclick=closeView;if(bad)$('pvR').onclick=()=>openView(PV)};
+async function openView(k){const my=++pvSeq;PV=k;PVD=null;$('pv').style.display='block';pvMsg(`🧊 ${k} 부품 3D 를 불러오는 중입니다…`);
+ try{const d=await PARTS3D.load(k);if(my!==pvSeq)return;d.jobs.sort((a,b)=>String(a.job).localeCompare(String(b.job),'ko',{numeric:true}));PVD=d;   /* 금형 줄은 제번 순서 */
+  $('pv').innerHTML='<iframe src="stage3d.html?v=490" title="부품 3D"></iframe>'}
+ catch(e){if(my===pvSeq)pvMsg('부품 3D 를 열지 못했습니다: '+String(e&&e.message||e).slice(0,120),true)}}
+function closeView(){pvSeq++;PV='';PVD=null;$('pv').style.display='none';$('pv').innerHTML=''}
+window.stage3dData=()=>PVD;window.stage3dClose=closeView;window.stage3dReload=()=>openView(PV);
+window.stage3dPick=(job,part,proc)=>{try{window.parent.MES_GO(PARTS3D.PAGE[PV],{job,part,proc,from:'3D 공장 보기'})}catch(e){}};
+const viewBtns=ns=>ns.map(n=>`<button class="btn go" data-v="${n}">🧊 ${n} 부품 3D</button>`).join('');
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)openView(b.dataset.v)});
 let R;try{R=new THREE.WebGLRenderer({canvas:$('cv'),antialias:true})}catch(e){say('이 기기(브라우저)에서는 3D 화면을 열 수 없습니다.')}
 if(R)main();
@@ -140,12 +154,21 @@ function main(){
    const s=new THREE.Sprite(new THREE.SpriteMaterial({map:text([{t:o.n,s:34,y:34,b:1},{t:o.a.length+'건'+(late?` · 늦음 ${late}`:''),s:28,y:78,c:late?'#c22f30':'#405266'}],270,106,'rgba(255,255,255,.95)',c),depthTest:false}));s.scale.set(2.9,1.14,1);s.position.set(x,2.4,z);live.add(s)});
   if(vs.length>show.length)live.add(floorText(text([{t:`외 ${vs.length-show.length}곳`,s:44,y:40,c:'#405266'}],260,80),2.4,.74,28.4,11.2));
  }
+ /* 누른 것이 내용 창에 가려지면 그림을 그만큼 부드럽게 민다 (넓은 화면 = 왼쪽, 휴대폰 = 위). 창을 닫으면 제자리 */
+ const off=[0,0],goal=[0,0];
+ const view=()=>{cam.setViewOffset(VW,VH,off[0],off[1],VW,VH);cam.updateProjectionMatrix()};
+ const glide=()=>{let m=false;for(const i of[0,1]){const d=goal[i]-off[i];if(d){off[i]=Math.abs(d)<.5?goal[i]:off[i]+d*.16;m=true}}if(m)view()};
+ const slide=o=>{goal[0]=goal[1]=0;if(!o)return;const v=o.position.clone().project(cam),x=(v.x+1)/2*VW+off[0],y=(1-v.y)/2*VH+off[1],b=$('info');
+  if(innerWidth<=700)goal[1]=Math.max(0,y+50-(VH-b.offsetHeight));else goal[0]=Math.max(0,x+90-(VW-b.offsetWidth))};
  /* ── 누르면 내용 ── */
- function info(u){const b=$('info');if(!u){sel=null;b.style.display='none';refit();return}
+ /* 업체에 나가 있는 부품을 제번별로 묶는다 — 제번 순서, 그 안은 들어올 날이 빠른 순서 */
+ const due=l=>l.expected_date||l.required_date||'',cmp=(a,b)=>String(a).localeCompare(String(b),'ko',{numeric:true});
+ const byJob=a=>{const m=new Map();[...a].sort((x,y)=>cmp(x.job_no,y.job_no)||cmp(due(x)||'9999',due(y)||'9999')||cmp(x.part_no,y.part_no)).forEach(l=>{if(!m.has(l.job_no))m.set(l.job_no,[]);m.get(l.job_no).push(l)});return [...m]};
+ function info(u,at){const b=$('info');if(!u){sel=null;b.classList.remove('on');slide(null);return}
   if(u.z){sel=null;const z=u.z;b.innerHTML=`<button class="x" aria-label="닫기">✕</button><h2>${E(z.n)}</h2><div class="s">지금 이 단계인 금형 ${z.main||0}벌</div><div class="n">부품 하나하나가 어디까지 왔는지 3D 로 봅니다.</div>${viewBtns(z.v)}`}
-  else if(u.v){sel=null;b.innerHTML=`<button class="x" aria-label="닫기">✕</button><h2>${E(u.v.n)}</h2><div class="s">외주가공 나가 있음 ${u.v.a.length}건</div>`+
-    u.v.a.slice(0,30).map(l=>{const d=l.expected_date||l.required_date,n=d?days(d,today()):null;return `<div class="n"><b>${E(l.job_no)}</b> ${E(l.part_no)} ${E(l.part_name||'')}<br>${d?`들어올 날 ${E(d)} · ${n<0?`<span class="late">${-n}일 늦음</span>`:n===0?'오늘':n+'일 남음'}`:'들어올 날 미정'}</div>`}).join('')+
-    `<button class="btn go" data-s="외주가공 진척현황">↗ 외주가공 진척현황</button>${viewBtns(['입체보기'])}`}
+  else if(u.v){sel=null;b.innerHTML=`<button class="x" aria-label="닫기">✕</button><h2>${E(u.v.n)}</h2><div class="s">외주가공 발주 나가 있음 ${u.v.a.length}건${u.late?` · <span class="late">늦음 ${u.late}건</span>`:''}</div>`+
+    byJob(u.v.a).map(([job,a])=>`<div class="jg"><h3>${E(job)}<span>${a.length}건</span></h3>${a.map(l=>{const d=due(l),n=d?days(d,today()):null;return `<div class="ln"><b>${E(l.part_no)}</b> ${E(l.part_name||'')}<br>${d?`들어올 날 ${E(d)} · ${n<0?`<span class="late">${-n}일 늦음</span>`:n===0?'오늘':n+'일 남음'}`:'들어올 날 미정'}</div>`}).join('')}</div>`).join('')+
+    `<button class="btn go" data-s="외주가공 진척현황">↗ 외주가공 진척현황</button>${viewBtns(['사내외가공'])}`}
   else{const r=u.r,h=hereOf(r),dl=r.delivery_days_left;sel=r.job_no;
    const due=stateOf(r)==='done'?'납품완료 '+E(r.delivery_completed_date||''):dl==null?'납품 예정일 미정':dl<0?`<span class="late">납품 ${-dl}일 지남</span>`:dl==0?'오늘 납품':`납품까지 ${dl}일`;
    b.innerHTML=`<button class="x" aria-label="닫기">✕</button><h2>${E(r.job_no)}</h2><div class="s">${E([r.product_name||r.item_name,r.model,r.customer_name].filter(Boolean).join(' · '))}</div><div>${due}${r.s1_overdue?' · <span class="late">T/O 일정 지남</span>':''} · 진행 ${Number(r.progress_pct)||0}%</div>
@@ -153,22 +176,21 @@ function main(){
     <div class="s" style="margin:-4px 0 10px">초록 완료 · 주황 진행 · 회색 대기 · 파란 테두리 현재 위치</div>
     ${stateOf(r)==='done'?'':`<div class="n"><b>다음 할 일</b>${r.next_owner?' ('+E(r.next_owner)+')':''}<br>${E(r.next_step||'')}</div>`}
     ${stateOf(r)!=='done'&&r.next_screen?`<button class="btn go" data-s="${E(MESNEXT.of(r))}" data-j="${E(r.job_no)}">↗ ${E(MESNEXT.of(r))}</button>`:''}`}
-  b.style.display='block';refit();b.querySelector('.x').onclick=()=>info(null);
+  b.classList.add('on');if(at)slide(at);b.querySelector('.x').onclick=()=>info(null);
   const go=b.querySelector('.go[data-s]');if(go)go.onclick=()=>{try{window.parent.MES_GO(go.dataset.s,go.dataset.j?{job:go.dataset.j,from:'3D 공장 보기'}:{})}catch(e){}}}
  const ray=new THREE.Raycaster(),mv=new THREE.Vector2();let down=null,tapT=0;
  const hit=e=>{mv.set(e.clientX/VW*2-1,-(e.clientY-VT)/VH*2+1);ray.setFromCamera(mv,cam);let o=(ray.intersectObjects(pick,true)[0]||{}).object;while(o&&!o.userData.r&&!o.userData.v&&!o.userData.z)o=o.parent;return o||null};
  $('cv').addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
- $('cv').addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>7)return;const o=hit(e),t=Date.now();if(t-tapT<500)return;tapT=t;info(o&&o.userData)});   /* 두 번 연달아 눌러도 창이 바로 닫히지 않게 */
+ $('cv').addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>7)return;const o=hit(e),t=Date.now();if(t-tapT<500)return;tapT=t;info(o&&o.userData,o)});   /* 두 번 연달아 눌러도 창이 바로 닫히지 않게 */
  $('cv').addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!e.buttons)$('cv').style.cursor=hit(e)?'pointer':'grab'});
- addEventListener('keydown',e=>{if(e.key==='Escape')info(null)});
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&!PV)info(null)});
  /* ── 카메라 ── */
  const dist=()=>{const t=Math.tan(cam.fov*Math.PI/360),nar=innerWidth<=700;return Math.max((nar?35:33)/(t*innerWidth/(innerHeight-VT)),17/t)};
  const home=()=>{const d=Math.min(250,dist());const x=innerWidth<=700?2.6:1.5;cam.position.set(x,d*.8,d*.6);ctl.target.set(x,0,0);ctl.update()};
  $('bHome').onclick=home;$('bTop').onclick=()=>{cam.position.set(1.5,Math.min(250,dist()),.01);ctl.target.set(1.5,0,0);ctl.update()};
- /* 내용 창이 열려 있으면 그만큼 뺀 자리에 그려서 금형·협력업체가 가려지지 않게 한다 (넓은 화면 = 오른쪽, 휴대폰 = 아래) */
- const fit=()=>{if(!innerWidth||!innerHeight)return false;const b=$('info'),on=b.style.display==='block',nar=innerWidth<=700;
-  VW=on&&!nar?innerWidth-b.offsetWidth-20:innerWidth;VT=nar?$('bar').offsetTop+$('bar').offsetHeight+4:0;const full=innerHeight-VT;VH=on&&nar?Math.max(140,full-b.offsetHeight-16):full;
-  $('cv').style.width=VW+'px';$('cv').style.height=VH+'px';$('cv').style.top=VT+'px';R.setSize(VW,VH,false);cam.aspect=VW/VH;cam.zoom=VW/innerWidth*full/VH;cam.updateProjectionMatrix();return true};refit=fit;
+ const fit=()=>{if(!innerWidth||!innerHeight)return false;
+  VW=innerWidth;VT=innerWidth<=700?$('bar').offsetTop+$('bar').offsetHeight+4:0;VH=innerHeight-VT;
+  $('cv').style.width=VW+'px';$('cv').style.height=VH+'px';$('cv').style.top=VT+'px';R.setSize(VW,VH,false);cam.aspect=VW/VH;view();return true};refit=fit;
  let placed=fit();if(placed)home();addEventListener('resize',()=>{if(fit()&&!placed){placed=true;home()}});
  /* ── 자료 읽기 (읽기만) ── */
  async function all(t,q,o){const out=[];for(let i=0;i<20000;i+=1000){const a=await MESDB.table(t).select(`${q}&limit=1000&offset=${i}`,o);out.push(...(a||[]));if(!a||a.length<1000)break}return out}
@@ -187,8 +209,8 @@ function main(){
    if(sel){const r=ROWS.find(x=>x.job_no===sel);info(r?{r}:null)}
   }catch(e){const t='자료를 불러오지 못했습니다: '+String(e&&e.message||e).slice(0,120);if(live)$('cnt').textContent=t;else{$('cnt').textContent='연결 안 됨';say(t)}}
   busy=false}
- $('bRe').onclick=()=>load(true);load();setInterval(()=>{if(!document.hidden&&innerWidth)load(true)},120000);
+ $('bRe').onclick=()=>load(true);load();setInterval(()=>{if(!document.hidden&&innerWidth&&!PV)load(true)},120000);
  window.FACTORY={get rows(){return ROWS},get picks(){return pick.map(p=>{const v=p.position.clone();v.y+=.5;v.project(cam);return {job:p.userData.r&&p.userData.r.job_no,vendor:p.userData.v&&p.userData.v.n,zone:p.isSprite&&p.userData.z?p.userData.z.n:undefined,ghost:!!p.userData.ghost,x:(v.x+1)/2*VW,y:(1-v.y)/2*VH+VT}})}};
- R.setAnimationLoop(()=>{if(!innerWidth||!shown())return;ctl.update();R.render(scene,cam)});
+ R.setAnimationLoop(()=>{if(!innerWidth||PV||!shown())return;ctl.update();glide();R.render(scene,cam)});
 }
 </script></body></html>
