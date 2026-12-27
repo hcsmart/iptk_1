@@ -1,0 +1,94 @@
+/* 3D 공장 보기 자세히: node rec3d.js [s9 s10] — 14장면을 이어서 찍는다 (부품 3D 장면 s9·s10 은 둘만 따로 다시 찍을 수 있다) (앞 장면의 화면 상태가 다음 장면으로 이어지므로 전부 한 번에). 결과 f3d/frames/<id>/, f3d/rec/<id>.json → TOUR_DIR=f3d python asm.py */
+const {open,sleep}=require('./common.js');const fs=require('fs');
+const {tools,alias}=require('./common.js');const N=JSON.parse(fs.readFileSync('f3d/narr.json','utf8'));const PAD=0.8,K=4;const sl=ms=>new Promise(r=>setTimeout(r,ms*K));
+(async()=>{fs.mkdirSync('f3d/rec',{recursive:true});
+ const {b,ctx,p}=await open();
+ /* 촬영용 좌표 도우미 (저장소 파일은 그대로) */
+ /* 도면은 실제 것 대신 임의로 그린 예시 도면을 보여 준다 (mkdwg.js 로 만든 sample_dwg.pdf) */
+ const DWG=fs.readFileSync('sample_dwg.pdf');let dwgOn=false;   /* 부품 3D 장면(s9·s10)에서만 켠다 — X-ray 금형 보기는 그대로 */
+ const ONLY=process.argv.slice(2);
+ await ctx.route(u=>/supabase\.co\/storage\/v1\/object\//.test(u.href)&&/\.pdf(\?|$)/i.test(u.href)&&!/\/object\/sign\/[^?]*$/.test(u.href),async r=>{const q=r.request();if(q.method()!=='GET')return r.fallback();let st=false;try{st=/stage3d\.html/.test(q.frame().url())}catch(e){}if(!st&&!/stage3d\.html/.test(q.headers()['referer']||''))return r.fallback();return r.fulfill({status:200,contentType:'application/pdf',headers:{'access-control-allow-origin':'*'},body:DWG})});
+ /* 부품 3D 화면이 도면 주소를 물으면(임시 주소 요청) 예시 도면 주소를 돌려준다 — 실제 도면은 읽지 않는다 */
+ await ctx.route(u=>/supabase\.co\/storage\/v1\/object\/sign\/[^?]*$/.test(u.href),async r=>{const q=r.request();if(q.method()!=='POST'||!dwgOn)return r.fallback();return r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({signedURL:'/object/sign/sample/sample.pdf?token=sample'})})});
+ await ctx.route(u=>/sample\.pdf\?token=sample/.test(u.href),r=>r.fulfill({status:200,contentType:'application/pdf',headers:{'access-control-allow-origin':'*'},body:DWG}));
+ await ctx.route(/stage3d\.html/,async r=>{const res=await r.fetch();let t=await res.text();
+  t=t.replace("${p.vendor?'\\n업체: '+p.vendor:''}",'');
+  t=t.replace("window.STAGE={","window.STAGE={list:()=>pick.map((m,i)=>{const v=new THREE.Vector3();m.getWorldPosition(v);v.project(cam);const r=cv.getBoundingClientRect(),u=m.userData;return {i,lane:u.lane,state:u.state,job:u.job,part:u.part,pdf:!!u.pdf,x:r.left+(v.x+1)/2*r.width,y:r.top+(1-v.y)/2*r.height}}),");
+  r.fulfill({response:res,body:t})});
+ await ctx.route(/factory3d\.html/,async r=>{const res=await r.fetch();let t=await res.text();
+  t=t.replace("window.FACTORY={","window.FACTORY={get zones(){return ZONES.map(z=>{const v=new THREE.Vector3(z.x,.5,z.z+(z.z<0?D/2-.6:D/2+.1)).project(cam);return {n:z.n,x:(v.x+1)/2*VW,y:(1-v.y)/2*VH+VT}})},");
+  r.fulfill({response:res,body:t})});
+ await p.evaluate(()=>MES_GO('사내외가공 발주'));await sleep(9000);
+ await p.evaluate(()=>MES_GO('3D 공장 보기'));await sleep(12000);await p.evaluate(()=>document.getElementById('tabCloseAll').click());await sleep(800);const TT=tools(p,K);
+ if(ONLY.length&&!ONLY.includes('s1')){await p.evaluate(()=>MES_GO('3D 공장 보기'));await sleep(12000)}   /* 일부 장면만 찍을 때는 3D 공장 화면을 열어 둔다 */
+ const F=()=>p.frames().find(f=>/factory3d\.html/.test(f.url())),St=()=>p.frames().find(f=>/stage3d\.html/.test(f.url())),Mo=()=>p.frames().find(f=>/mold3d\.html/.test(f.url()));
+ const tab=async(n)=>p.evaluate(n=>{const e=[...document.querySelectorAll('*')].find(x=>x.children.length<=1&&x.textContent.replace('×','').trim()===n&&x.getBoundingClientRect().y>55&&x.getBoundingClientRect().y<100&&x.getBoundingClientRect().width>0);if(!e)return null;const b=e.getBoundingClientRect();return [b.left+Math.min(b.width/2,40),b.top+b.height/2]},n);
+ let mx=640,my=430;await p.mouse.move(mx,my);
+ const mv=async(x,y,ms=700)=>{const tot=ms*K,n=Math.max(2,Math.round(tot/250)),x0=mx,y0=my,t0=Date.now();for(let i=1;i<=n;i++){const t=i/n,e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;await p.mouse.move(x0+(x-x0)*e,y0+(y-y0)*e);const w=t0+tot*i/n-Date.now();if(w>0)await sleep(w)}mx=x;my=y};
+ const cl=async()=>{await p.mouse.down();await sleep(60);await p.mouse.up()};
+ const off=async g=>g.evaluate(()=>{let x=0,y=0,w=window;while(w!==w.top){const r=w.frameElement.getBoundingClientRect();x+=r.left;y+=r.top;w=w.parent}return [x,y]});
+ const inG=async(g,sel,k=0,fx=.5,fy=.5)=>{const [ox,oy]=await off(g);const r=await g.evaluate(([s,k,fx,fy])=>{const e=document.querySelectorAll(s)[k];if(!e)return null;const b=e.getBoundingClientRect();return [b.left+b.width*fx,b.top+b.height*fy]},[sel,k,fx,fy]);if(!r)throw new Error('없음 '+sel+' '+k);return [r[0]+ox,r[1]+oy]};
+ const to=async(g,sel,k=0,ms=800,fx=.5,fy=.5)=>{const c=await inG(g,sel,k,fx,fy);await mv(c[0],c[1],ms)};
+ const picks=async()=>{const f=F(),[ox,oy]=await off(f);return (await f.evaluate(()=>FACTORY.picks)).map(q=>Object.assign(q,{x:q.x+ox,y:q.y+oy}))};
+ const zones=async()=>{const f=F(),[ox,oy]=await off(f);return (await f.evaluate(()=>FACTORY.zones)).map(q=>Object.assign(q,{x:q.x+ox,y:q.y+oy}))};
+ const menu=async name=>p.evaluate(n=>{const e=[...document.querySelectorAll('.top-menu .mega *')].find(x=>x.children.length===0&&x.textContent.trim().endsWith(n)&&x.getBoundingClientRect().width>0);if(!e)return null;const b=e.getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]},name);
+ const waitFor=async(fn,ms=20000)=>{const t=Date.now();while(Date.now()-t<ms){try{if(await fn())return true}catch(e){}await sleep(300)}return false};
+ const cdp=await ctx.newCDPSession(p);let sink=null;
+ cdp.on('Page.screencastFrame',async f=>{if(sink){const n=String(sink.i++).padStart(6,'0')+'.jpg';fs.writeFileSync(sink.dir+'/'+n,Buffer.from(f.data,'base64'));sink.meta.push([n,f.metadata.timestamp])}try{await cdp.send('Page.screencastFrameAck',{sessionId:f.sessionId})}catch(e){}});
+ await cdp.send('Page.startScreencast',{format:'jpeg',quality:92,maxWidth:1280,maxHeight:720,everyNthFrame:1});
+ await sleep(1200);
+ const marks={};let T0=0;const at=async t=>{const w=T0+t*K*1000-Date.now();if(w>0)await sleep(w)};
+ const scene=async(k,fn)=>{if(ONLY.length&&!ONLY.includes(k))return;dwgOn=(k==='s9'||k==='s10');const dir='f3d/frames/'+k;fs.rmSync(dir,{recursive:true,force:true});fs.mkdirSync(dir,{recursive:true});sink={dir,i:0,meta:[]};await p.mouse.move(mx+1,my);await sleep(300);T0=Date.now();const a0=T0/1000;try{await fn()}catch(e){console.log(k,'오류',String(e.message||e).slice(0,200))}const late=(Date.now()-T0)/1000/K-N[k].dur;if(late>0)console.log(k,'늦음',late.toFixed(1));await at(N[k].dur+PAD);await p.mouse.move(mx+1,my+1);await sleep(250);const m=sink;sink=null;fs.writeFileSync('f3d/rec/'+k+'.json',JSON.stringify({start:a0,end:Date.now()/1000,K,meta:m.meta}));console.log(k,'장',m.meta.length)};
+ const JOB=(alias.J.get(process.env.F3D_JOB||'')||'')+'A',JOB2=(alias.J.get(process.env.TOUR_JOB||'')||'')+'A';console.log('제번',JOB,JOB2);const myPick=async()=>{const a=(await picks()).filter(q=>q.job&&!q.ghost);return a.find(q=>q.job===JOB)||a[0]};
+ await scene('s1',async()=>{await at(.8);const t=await TT.topPos('보고서');await mv(t[0],t[1],700);await sl(450);const m=await TT.menuPos('3D 공장 보기');await mv(mx,Math.max(72,Math.min(m[1],96)),250);await mv(m[0],m[1],600);await at(3.0);await cl();await sl(400);await mv(640,430,700)});
+ await scene('s2',async()=>{const z=await zones(),g=n=>z.find(q=>q.n.includes(n));
+  for(const [t,n] of [[5.0,'영업'],[6.3,'설계'],[7.4,'자재'],[8.5,'가공'],[11.3,'조립'],[12.4,'검사'],[13.8,'출하']]){await at(t);const q=g(n);await mv(q.x,q.y,750)}
+  await at(15.6);const pk=(await picks()).find(q=>q.job&&!q.ghost);await mv(pk.x,pk.y,900)});
+ await scene('s3',async()=>{const f=F();for(const [t,i] of [[2.3,0],[4.6,1],[9.0,2],[12.6,3]]){await at(t);await to(f,'#lg span',i,800)}
+  await at(16.2);const g=(await picks()).filter(q=>q.ghost);if(g.length){await mv(g[0].x,g[0].y,900);await sl(1500);if(g[1])await mv(g[g.length-1].x,g[g.length-1].y,900)}});
+ await scene('s4',async()=>{const f=F();await at(.6);await to(f,'#cnt',0,800);await at(6.6);await to(f,'#bRe',0,800);await at(8.6);await cl();
+  await at(10.6);await mv(700,460,600);await p.mouse.down();await mv(480,430,2300);await p.mouse.up();
+  await at(14.2);for(let i=0;i<7;i++){await p.mouse.wheel(0,-110);await sl(160)}});
+ await scene('s5',async()=>{const f=F();await to(f,'#bHome',0,500);await cl();await sl(700);
+  const q=await myPick();await mv(q.x,q.y,800);await at(2.0);await cl();
+  await at(4.6);await to(f,'#info .s',0,800,.3,1.9);await at(8.2);await to(f,'#info .st',0,800,.15,.3);await mv(mx+230,my,1800);
+  await at(14.2);await to(f,'#info .st .here',0,700)});
+ await scene('s6',async()=>{const f=F();await at(.6);await to(f,'#info .n',0,800,.3,.5);await at(4.4);await to(f,'#info .go[data-s]',0,800)});
+ await scene('s7',async()=>{const f=F();await at(.2);await to(f,'#info .x',0,600);await cl();await sl(700);
+  const v=(await picks()).filter(q=>q.vendor);await mv(v[0].x,v[0].y-25,900);await at(5.6);if(v[1])await mv(v[1].x,v[1].y-25,900);
+  await at(10.2);await mv(v[0].x,v[0].y,800);await cl();await at(12.6);await to(f,'#info .jg',0,800,.4,.5);await mv(mx,my+150,2300)});
+ await scene('s8',async()=>{const f=F();await at(.2);await to(f,'#info .x',0,500);await cl();await sl(600);
+  const z=(await picks()).find(q=>q.zone&&q.zone.includes('자재'));await mv(z.x,z.y,800);await at(2.2);await cl();
+  await at(4.2);await to(f,'#info button[data-v]',0,700);await sl(700);await to(f,'#info button[data-v]',1,600);
+  await at(7.0);for(const i of [0,1,2]){await to(f,'#lk button',i,650);await sl(600)}});
+ await scene('s9',async()=>{const f=F();try{await to(f,'#info .x',0,400);await cl()}catch(e){}await to(f,'#lk button',0,600);await cl();
+  await waitFor(async()=>St()&&await St().evaluate(()=>window.STAGE&&STAGE.parts>0));await sl(500);
+  const g=St(),[ox,oy]=await off(g),L=(await g.evaluate(()=>STAGE.list())).map(q=>({...q,x:q.x+ox,y:q.y+oy})).filter(q=>q.x>100&&q.x<1200&&q.y>180&&q.y<650);
+  const cx=k=>{const a=L.filter(q=>q.lane===k);return a.length?a.reduce((s,q)=>s+q.x,0)/a.length:null},yb=Math.min(665,Math.max(...L.map(q=>q.y))+50),y0=Math.min(...L.map(q=>q.y)),y1=Math.max(...L.map(q=>q.y));
+  const x1=cx(1)||800,x2=cx(2)||1200;await at(3.2);await mv(x1-(x2-x1),yb,700);await at(4.6);await mv(x1,yb,800);await at(5.8);await mv(x2,yb,800);
+  await at(7.4);await mv(120,y0,700);await mv(120,y1,1300);await at(9.6);await mv(x2,(y0+y1)/2,900)});
+ await scene('s10',async()=>{await to(St(),'#x',0,500);await cl();await sl(500);await to(F(),'#lk button',2,500);await cl();
+  await waitFor(async()=>St()&&await St().evaluate(()=>window.STAGE&&STAGE.parts>0));await sl(400);
+  const g=St(),[ox,oy]=await off(g),L=(await g.evaluate(()=>STAGE.list())).map(q=>({...q,x:q.x+ox,y:q.y+oy})).filter(q=>q.x>170&&q.x<1100&&q.y>200&&q.y<620);
+  const yb=Math.min(665,Math.max(...L.map(q=>q.y))+50),xs=L.map(q=>q.x);
+  await at(3.2);await mv(Math.min(...xs),yb,700);await mv(Math.max(...xs),yb,3200);
+  const q=L.filter(q=>q.pdf)[2]||L.find(q=>q.pdf)||L[0];await at(8.6);await mv(q.x,q.y,900);await at(10.0);await cl();
+  await at(14.2);await cl();await sl(700);await p.mouse.click(mx,my);await sleep(110);await p.mouse.click(mx,my)});
+ await scene('s11',async()=>{const t=await tab('3D 공장 보기');await mv(t[0],t[1],500);await cl();await sl(500);
+  await to(St(),'#x',0,500);await cl();await sl(600);await to(F(),'#bHome',0,400);await cl();await sl(500);
+  const q=await myPick();await mv(q.x,q.y,600);await cl();await sl(900);await to(F(),'#info [data-x]',0,600);await cl();
+  await waitFor(async()=>Mo()&&await Mo().evaluate(()=>document.getElementById('cnt').textContent.length>3));
+  await at(6.4);await mv(680,480,500);await p.mouse.down();await mv(560,460,2200);await p.mouse.up();
+  const m=Mo();await at(9.4);await to(m,'.lg span',3,700);await sl(900);await mv(600,400,900);
+  await at(13.6);await to(m,'.lg span',2,700);await at(16.0);await to(m,'.lg span',0,700);await at(19.4);await to(m,'#cnt',0,700,.2,-.6)});
+ await scene('s12',async()=>{const m=Mo();await at(1.6);await to(m,'#bO',0,700);await at(2.6);await cl();
+  await at(5.6);await cl();await sl(500);await to(m,'#bX',0,400);await cl();
+  await at(9.4);await cl();await sl(500);await to(m,'#bA',0,400);await cl();
+  await at(13.0);await cl();await sl(400);await to(m,'#bS',0,400);await cl();await at(16.4);await cl()});
+ await scene('s13',async()=>{const m=Mo();await at(.6);await to(m,'#left button',0,800);await mv(mx,my+220,1500);
+  await at(4.2);await to(m,'#left button',1,600);await cl();await at(8.0);await to(m,'#info',0,900,.4,.4);
+  await at(11.6);await to(m,'#info button',0,700);await at(16.0);await to(m,'#job',0,800);await sl(500);
+  const o=await m.evaluate(()=>[...document.getElementById('job').options].map(x=>x.value));const cur=await m.evaluate(()=>document.getElementById('job').value);const n=o.find(x=>x===JOB2&&x!==cur)||o.find(x=>x&&x!==cur);await m.selectOption('#job',n)});
+ await scene('s14',async()=>{await waitFor(async()=>Mo()&&await Mo().evaluate(()=>!!document.getElementById('x')),8000);await at(1.0);await to(Mo(),'#x',0,700);await cl();await sl(700);await to(F(),'#bHome',0,500);await cl();await mv(640,430,700)});
+ await sleep(400);await cdp.send('Page.stopScreencast');
+ await b.close()})();
