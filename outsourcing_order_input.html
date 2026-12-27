@@ -236,6 +236,8 @@ html,body{height:auto;min-height:100%}body{overflow:auto;font-size:13px}
 #ctxPop .cf{position:sticky;bottom:0}#ctxPop .cf .btn{height:40px;flex:1 1 40%;font-size:13px;overflow:hidden;text-overflow:ellipsis}
 #ctxPop table.stp td input,#ctxPop table.hist#cxRcv td input{height:32px;font-size:14px}
 #ctxPop table.stp,#ctxPop .hist{display:block;overflow-x:auto}
+/* v496: 표 머리·누계 줄이 아래 단추 줄 위로 겹쳐 올라오지 않게 */
+#ctxPop table.stp th,#ctxPop .hist th{position:static!important}#ctxPop .cf{z-index:3}
 .foot{height:auto;flex-wrap:wrap;padding:6px 8px;gap:6px}.foot .btn{flex:1 1 28%}.msg{flex:1 1 100%;margin:2px 0 0;line-height:1.4}.foot .right{margin-left:0}
 </style>
 <script src="mes_view.js?v=453"></script>
@@ -1041,14 +1043,14 @@ function ctxHouse(ev,ri,i){
   head+
   `<div class="g">
      <label>완료일</label><input id="hxDate" type="date" value="${T0()}">
-     <label>작업자</label><input id="hxWorker" value="${_esc(who)}" placeholder="이름">
+     <label>담당자</label><select id="hxWorker" data-me="${_esc(who)}" title="기준정보 › 사용자정보에 등록된 사람 가운데 고릅니다"><option value="">불러오는 중…</option></select>
      <label>설비</label><input id="hxEquip" placeholder="설비코드 (선택)" onchange="ctxHouseRate()">
      <label>가공시간(분)</label><input id="hxMin" class="r" inputmode="numeric" placeholder="예) 240 (4시간)" onchange="ctxHouseAmt()" oninput="ctxHouseAmt()">
      <label>단가(원/h)</label><input id="hxRate" class="r" inputmode="numeric" onchange="ctxHouseAmt()" title="기준정보 › 단가관리 › 작업단가에서 가져옵니다. 이 건만 다르게 하려면 직접 고치세요.">
      <label>가공비</label><input id="hxCost" class="r" readonly value="0">
    </div>
    <div class="note" id="hxRateSrc" style="margin-top:2px">단가 조회 중…</div>
-   <table class="stp"><thead><tr><th style="width:52px">완료일</th><th>작업자</th><th style="width:70px">설비</th><th style="width:60px">시간</th><th style="width:80px">가공비</th><th style="width:34px"></th></tr></thead>
+   <table class="stp"><thead><tr><th style="width:52px">완료일</th><th>담당자</th><th style="width:70px">설비</th><th style="width:60px">시간</th><th style="width:80px">가공비</th><th style="width:34px"></th></tr></thead>
     <tbody>${rows}</tbody>
     <tfoot><tr><th colspan="3" class="r">누계</th><th class="r">${Hh(hi.min)}h</th><th class="r">${_won(hi.cost)}</th><th></th></tr></tfoot></table>
    <div class="note">이 공정은 <b>사내</b>에서 처리하므로 발주가 아니라 <b>완료 등록</b>을 합니다. 가공시간을 넣고 [✔ 가공완료 등록]을 누르면 <b>가공비가 자동 계산</b>되어 제조원가·금형원가 내역에 사내가공비로 잡힙니다. 단가는 기준정보 › 단가관리 › 작업단가(MCH 또는 설비코드)에서 가져옵니다.</div>`,
@@ -1057,8 +1059,18 @@ function ctxHouse(ev,ri,i){
   `<button class="btn" onclick="ctxWork(${ri},${i})" title="이 부품의 작업도면(PartList 부품 그림)을 A4 로 엽니다">🧾 도면</button>`+
   `<button class="btn" onclick="ctxClose();window.MESROUTE&&MESROUTE.open(null,${ri})">✎ 공정편집</button>`+
   `<button class="btn" onclick="ctxClose()">닫기</button>`);
- ctxHouseRate();
+ ctxHouseRate();ctxHouseWho();
  return false;
+}
+/* v496: 사내가공 담당자 — 손으로 쓰지 않고 사용자정보에 등록된 사람 가운데 고른다 (이름이 다르게 적혀 이력 검색이 갈라지지 않게) */
+let HX_WORKERS=null;
+async function ctxHouseWho(){
+ if(!HX_WORKERS){try{const us=await MESDB.table('users').select('select=user_id,name,is_active&order=name');
+   HX_WORKERS=[...new Set((us||[]).filter(u=>u.name&&u.is_active!==false&&u.user_id!=='hcsmart').map(u=>String(u.name)))]}catch(e){HX_WORKERS=null}}
+ const el=document.getElementById('hxWorker');if(!el)return;
+ const a=HX_WORKERS||[],me=el.dataset.me||'';
+ el.innerHTML='<option value="">— 담당자 선택 —</option>'+a.map(w=>`<option${w===me?' selected':''}>${_esc(w)}</option>`).join('');
+ if(!a.length)el.innerHTML='<option value="">등록된 사용자가 없습니다 (기준정보 › 사용자정보)</option>';
 }
 /* v165: 단가는 기준정보 › 단가관리 › 작업단가에서 — 설비코드 → 공정코드 → MCH(가공 공통) 순 */
 async function ctxHouseRate(){
@@ -1088,6 +1100,7 @@ async function ctxHouseSave(){
  if(!_online())return msg('DB 미연결 - 실적을 저장할 수 없습니다.');
  const m=_n(_v('hxMin'));
  if(!(m>0))return msg('가공시간(분)을 입력하세요.');
+ if(!_v('hxWorker')){const w=document.getElementById('hxWorker');if(w)w.focus();return msg('담당자를 고르세요.')}
  const rt=_n(_v('hxRate'))||30000,cost=Math.round(m/60*rt);
  try{
   const row={work_type:'가공',job_no:j.job,part_no:r.part,
