@@ -30,3 +30,14 @@
   부품 3D 장면만 다시 찍으려면 `node rec3d.js s9 s10`. 조립은 `TOUR_DIR=f3d python asm.py`.
 - 부품 3D 화면의 도면은 실제 도면 대신 예시 도면을 보여 준다 (촬영 때만, 저장소·DB 는 그대로).
 - 본영상에는 3D 공장 한 장면(m14) 자리에 이 14장면을 넣는다.
+
+## 자세히 판 (det/)
+
+메뉴마다 실제 조작(창 열기 · 오른쪽 단추 · 엑셀/도면 끌어다 놓기)까지 보여 주는 30장면짜리 본영상이다. 저장 단추는 누르지 않는다.
+
+1. 예시 파일 만들기: `python3 mkxl.py` (엑셀 2개) · `node mkdwg2.js` (예시 도면 PDF 4개, 하나는 X 표시) → `sample/`
+2. 녹음: `python narr.py <절대경로>/det/script.json <절대경로>/det` — 목소리 실행 환경의 python 으로, 경로는 절대경로로 준다
+3. 촬영: `TOUR_DIR=det node rec.js [장면 id …]` · 조립: `TOUR_DIR=det python3 asm.py [장면 id …]`
+4. 3D 공장 보기(f3d) 조각을 d28 뒤에 끼워 한 개로 잇는다 (`ffmpeg -f concat … -c copy`)
+
+장면 동작은 `det/scenes.js`, 대본은 `det/script.json`. 한 장면만 고치면 그 id 만 다시 찍고 조립한다.

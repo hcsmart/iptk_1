@@ -9,7 +9,7 @@ const want=process.argv.slice(2);const ids=Object.keys(N).filter(k=>!want.length
  await cdp.send('Page.startScreencast',{format:'jpeg',quality:92,maxWidth:W,maxHeight:H,everyNthFrame:1});
  for(const id of ids){const sc=SC[id]||{};const K=sc.K||1;const T=tools(p,K);const dur=N[id].dur;
   /* 장면 준비: 탭을 모두 닫고 홈에서 시작 (장면마다 따로 찍을 수 있게) */
-  await p.evaluate(()=>{document.getElementById('tabCloseAll').click()});await sleep(600);await p.mouse.move(640,430);T.mx=640;T.my=430;
+  await p.keyboard.press('Escape');await p.evaluate(()=>{const e=document.getElementById('__chip');if(e)e.remove();document.getElementById('tabCloseAll').click()});await sleep(600);await p.mouse.move(640,430);T.mx=640;T.my=430;
   let T0=0;const at=async f=>{const w=T0+f*dur*K*1000-Date.now();if(w>0)await sleep(w)};
   const box=async()=>{const c=await T.waitCur(6000);if(!c)throw new Error('화면 없음');return c};
   const h={p,T,JOB,at,sl:T.sl,mv:T.mv,cl:T.cl,dur,
@@ -22,7 +22,19 @@ const want=process.argv.slice(2);const ids=Object.keys(N).filter(k=>!want.length
    txt:async(t,k=0,ms=700)=>{const {f,box:b}=await box();const r=await f.evaluate(([t,k])=>{const e=[...document.querySelectorAll('td,th,button,span,div,a,label,b')].filter(x=>x.children.length===0&&x.textContent.trim()===t&&x.getBoundingClientRect().width>0)[k];if(!e)return null;const q=e.getBoundingClientRect();return [q.left+q.width/2,q.top+q.height/2]},[t,k]);if(!r)throw new Error('글자 없음 '+t);await T.mv(b.x+r[0],b.y+r[1],ms)},
    go:async o=>{const {f}=await box();await f.evaluate(o=>window.MES&&MES.go&&MES.go(o),o)},
    frame:async()=>(await box()).f,
-   type:async(s,ms=140)=>{for(const ch of s){await p.keyboard.type(ch);await T.sl(ms)}}};
+   type:async(s,ms=140)=>{for(const ch of s){await p.keyboard.type(ch);await T.sl(ms)}},
+   /* 자세히 판 도우미: 글자가 든 요소로 이동 · 오른쪽 단추 · 두 번 누르기 · Esc · 휠 · 파일 끌어다 놓기 */
+   elt:async(sel,t,k=0,ms=700,fx=.5,fy=.5)=>{const {f,box:b}=await box();const r=await f.evaluate(([s,t,k,fx,fy])=>{const e=[...document.querySelectorAll(s)].filter(x=>x.getBoundingClientRect().width>0&&x.textContent.trim().includes(t))[k];if(!e)return null;const q=e.getBoundingClientRect();return [q.left+q.width*fx,q.top+q.height*fy]},[sel,t,k,fx,fy]);if(!r)throw new Error('없음 '+sel+' '+t);await T.mv(b.x+r[0],b.y+r[1],ms)},
+   ws:async(sel,ms=12000)=>{const t=Date.now();while(Date.now()-t<ms){try{const {f}=await box();if(await f.evaluate(s=>[...document.querySelectorAll(s)].some(x=>x.getBoundingClientRect().width>0),sel))return true}catch(e){}await sleep(300)}return false},
+   rc:async()=>{await p.mouse.down({button:'right'});await sleep(70);await p.mouse.up({button:'right'})},
+   dc:async()=>{await p.mouse.dblclick(T.mx,T.my)},
+   esc:async()=>{await p.keyboard.press('Escape')},
+   key:async k=>{await p.keyboard.press(k)},
+   wheel:async(dy,n=1,ms=450)=>{for(let i=0;i<n;i++){await p.mouse.wheel(0,dy);await T.sl(ms)}},
+   chip:async t=>{await p.evaluate(t=>{const c=document.getElementById('__cur');if(!c)return;let e=document.getElementById('__chip');if(!t){if(e)e.remove();return}if(!e){e=document.createElement('div');e.id='__chip';e.style.cssText='position:absolute;left:18px;top:20px;white-space:nowrap;background:#fff;border:1.5px solid #2a6191;border-radius:6px;padding:5px 10px;font:600 13px/1.3 sans-serif;color:#123;box-shadow:0 4px 12px rgba(0,0,0,.35)';c.appendChild(e)}e.textContent=t},t)},
+   drop:async(names,dir='sample')=>{const {f}=await box();const fl=names.map(n=>({name:n,b64:fs.readFileSync(path.join(dir,n)).toString('base64')}));await f.evaluate(fl=>{const dt=new DataTransfer();for(const f of fl){const b=atob(f.b64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);dt.items.add(new File([u],f.name))}
+     const t=document.elementFromPoint(innerWidth/2,innerHeight/2)||document.body;for(const ty of ['dragenter','dragover','drop'])t.dispatchEvent(new DragEvent(ty,{bubbles:true,cancelable:true,dataTransfer:dt}))},fl)},
+   q:async fn=>{try{await fn()}catch(e){console.log('  건너뜀',String(e.message||e).slice(0,70))}}};
   if(sc.pre)try{await sc.pre(h)}catch(e){console.log(id,'준비 오류',String(e.message).slice(0,120))}
   const dir=path.join(DIR,'frames',id);fs.rmSync(dir,{recursive:true,force:true});fs.mkdirSync(dir,{recursive:true});
   sink={dir,i:0,meta:[]};await p.mouse.move(T.mx+1,T.my);await sleep(300);T0=Date.now();const a=T0/1000;
