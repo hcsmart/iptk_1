@@ -1,0 +1,184 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>3D 공장 보기</title>
+<!-- 3D 공장 보기 (시험 화면) — 공장 바닥을 구역으로 나누고 금형이 지금 어느 단계에 있는지 보여 준다. DB 는 읽기만 한다.
+     현재 위치 = 아직 끝나지 않은 첫 단계 (수주진척현황과 같은 규칙). 구역 배치와 설비 모양은 실제 공장 배치도가 아니라 보기용 그림이다. -->
+<style>
+html,body{height:100%;margin:0;overflow:hidden;background:#e6ecf1;font-family:"Malgun Gothic","맑은 고딕",Arial,sans-serif;font-size:13px;color:#22303a}
+body,body *{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;box-sizing:border-box}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#bar{position:absolute;left:10px;top:8px;right:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;pointer-events:none}
+#bar>*{pointer-events:auto}
+.box{background:rgba(255,255,255,.93);border:1px solid #c5d0d8;border-radius:6px;padding:6px 10px}
+#ttl{font-size:15px;font-weight:700}#ttl small{font-weight:400;color:#8a4f08;margin-left:6px;font-size:12px}
+#lg{display:flex;gap:10px;flex-wrap:wrap}#lg i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.btn{height:32px;padding:0 12px;border:1px solid #9ba8b4;background:#fff;cursor:pointer;border-radius:5px;font:inherit;color:inherit}
+.btn:hover{background:#eaf1f7}.btn.go{background:#1f5f9e;border-color:#1f5f9e;color:#fff;font-weight:700}
+#help{position:absolute;left:10px;bottom:8px;max-width:calc(100% - 20px);color:#56646f;font-size:12px;line-height:1.5}
+#info{position:absolute;right:10px;top:56px;width:310px;max-width:calc(100% - 20px);max-height:calc(100% - 120px);overflow:auto;display:none;background:#fff;border:1px solid #9bb3c9;border-radius:10px;box-shadow:0 10px 32px rgba(20,40,60,.25);padding:14px}
+#info h2{margin:0 30px 2px 0;font-size:18px;color:#1f4e79}#info .s{color:#5d6c78;margin-bottom:10px}
+#info .x{position:absolute;right:8px;top:8px;width:32px;height:32px;border:0;background:none;font-size:16px;cursor:pointer}
+#info .st{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:10px 0}
+#info .st span{text-align:center;padding:4px 0;border-radius:4px;background:#e9edf0;color:#5d6c78;font-size:12px}
+#info .st .done{background:#d5ecdc;color:#1f6b3b}#info .st .run{background:#ffe5c2;color:#8a4f08}#info .st .here{outline:2px solid #1f5f9e}
+#info .n{background:#f1f6fa;border-radius:6px;padding:8px 10px;line-height:1.5;margin-bottom:10px}
+#info .late{color:#c22f30;font-weight:700}
+#err{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#56646f;font-size:14px;padding:20px;pointer-events:none}
+@media (max-width:700px){#lg,#help{display:none}#info{top:auto;bottom:10px;left:10px;right:10px;width:auto;max-height:55%}}
+</style>
+<script src="mes_db.js?v=484"></script>
+<script type="importmap">{"imports":{"three":"./lib/three/three.module.min.js"}}</script>
+</head><body>
+<canvas id="cv"></canvas>
+<div id="bar"><span id="ttl" class="box">🏭 3D 공장 보기<small>시험 화면</small></span><span id="cnt" class="box">불러오는 중…</span><span id="lg" class="box"></span>
+<button class="btn" id="bHome">처음 방향</button><button class="btn" id="bTop">위에서</button><button class="btn" id="bRe">새로고침</button></div>
+<div id="info"></div>
+<div id="help" class="box">끌기 = 돌리기 · 휠(두 손가락) = 확대 · 오른쪽 끌기 = 이동 · <b>금형을 누르면 진행 내용</b><br>흐린 금형 = 같은 금형의 다른 작업이 그 구역에서도 진행 중 · 구역 배치와 설비 모양은 보기용 그림입니다</div>
+<div id="err">자료를 불러오는 중입니다…</div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from './lib/three/OrbitControls.js';
+const $=i=>document.getElementById(i),E=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const say=t=>{$('err').style.display=t?'flex':'none';$('err').textContent=t||''};
+const STAGES=[['order','수주'],['plan','계획'],['design','설계'],['partlist','PartList'],['purchase','구매'],['machining','가공'],['assembly','조립'],['inspect','검사'],['tryout','T/O'],['delivery','납품']];
+/* 구역: 위쪽 줄은 왼쪽→오른쪽, 아래쪽 줄은 오른쪽→왼쪽으로 흐른다 (가운데 통로) */
+const W=10,D=8,ZX=[-15.6,-5.2,5.2,15.6],ZF=-5.2,ZB=5.2;
+const ZONES=[
+ {k:'plan',n:'영업·계획',st:['order','plan'],x:ZX[0],z:ZF,c:'#dfe6f3'},
+ {k:'design',n:'설계실',st:['design','partlist'],x:ZX[1],z:ZF,c:'#dcebf5'},
+ {k:'buy',n:'자재창고 (구매)',st:['purchase'],x:ZX[2],z:ZF,c:'#efe8d8'},
+ {k:'mac',n:'가공장',st:['machining'],x:ZX[3],z:ZF,c:'#f3e2d6'},
+ {k:'asm',n:'조립장',st:['assembly'],x:ZX[3],z:ZB,c:'#e5e2f2'},
+ {k:'insp',n:'검사 · T/O',st:['inspect','tryout'],x:ZX[2],z:ZB,c:'#dcefe9'},
+ {k:'ship',n:'출하장',st:['delivery'],x:(ZX[0]+ZX[1])/2,z:ZB,c:'#dff0e2',w:20.4}];
+const zoneOf=k=>ZONES.find(z=>z.st.includes(k));
+const COL={ok:['정상','#257de0'],soon:['납품 7일 이내','#f0962e'],late:['일정 지남','#dc3c3d'],done:['납품완료','#2e9e5b']};
+$('lg').innerHTML=Object.values(COL).map(([n,c])=>`<span><i style="background:${c}"></i>${n}</span>`).join('');
+const stOf=(r,k)=>r['st_'+k]||'wait';
+const stateOf=r=>stOf(r,'delivery')==='done'?'done':(r.delivery_overdue||r.s1_overdue)?'late':(r.delivery_days_left!=null&&Number(r.delivery_days_left)<=7)?'soon':'ok';
+const hereOf=r=>stOf(r,'delivery')==='done'?'delivery':(STAGES.find(([k])=>stOf(r,k)!=='done')||['delivery'])[0];
+/* 꺼 둔 메뉴는 열리지 않으므로, 그 일을 실제로 처리하는 화면으로 바꿔 연다 */
+const GO={'원재료 입고확정':'원재료 발주','외주가공 입고확정':'사내외가공 발주','가공계획등록':'사내외가공 발주'},goName=n=>GO[n]||n;
+const today=()=>new Date().toLocaleDateString('sv-SE');
+const days=(a,b)=>Math.round((new Date(a+'T00:00:00')-new Date(b+'T00:00:00'))/864e5);
+
+let R;try{R=new THREE.WebGLRenderer({canvas:$('cv'),antialias:true})}catch(e){say('이 기기(브라우저)에서는 3D 화면을 열 수 없습니다.')}
+if(R)main();
+function main(){
+ R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+ const scene=new THREE.Scene();scene.background=new THREE.Color('#e6ecf1');
+ const cam=new THREE.PerspectiveCamera(40,1,.5,600),ctl=new OrbitControls(cam,$('cv'));ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI/2-.06;ctl.minDistance=8;ctl.maxDistance=260;
+ scene.add(new THREE.HemisphereLight('#ffffff','#b3bec8',1.7));
+ const sun=new THREE.DirectionalLight('#fff7ea',1.9);sun.position.set(-16,32,20);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-36,right:36,top:26,bottom:-26,far:90});sun.shadow.bias=-.0005;scene.add(sun);
+ const mat=(c,o)=>new THREE.MeshStandardMaterial({color:c,roughness:.8,metalness:0,...o});
+ const box=(p,w,h,d,x,y,z,m,sh=true)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.castShadow=sh;b.receiveShadow=true;p.add(b);return b};
+ const text=(lines,w,h,bg,line)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
+  if(bg){g.fillStyle=bg;g.beginPath();g.roundRect(3,3,w-6,h-6,14);g.fill();if(line){g.strokeStyle=line;g.lineWidth=5;g.stroke()}}
+  g.textAlign='center';g.textBaseline='middle';
+  lines.forEach(L=>{g.font=`${L.b?'700 ':''}${L.s}px "Malgun Gothic","맑은 고딕",sans-serif`;g.fillStyle=L.c||'#22303a';let t=String(L.t);while(g.measureText(t).width>w-20&&t.length>2)t=t.slice(0,-2)+'…';g.fillText(t,w/2,L.y)});
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t};
+ const floorText=(tex,w,h,x,z)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex,transparent:true}));m.rotation.x=-Math.PI/2;m.position.set(x,.03,z);return m};
+
+ const sign=(lines,x,y,z)=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:text(lines,480,132,'rgba(255,255,255,.95)','#9bb3c9'),depthTest:false}));m.scale.set(5.6,1.54,1);m.position.set(x,y,z);m.renderOrder=1;return m};
+ /* ── 움직이지 않는 공장 (장식) ── */
+ const base=new THREE.Group();scene.add(base);
+ box(base,120,.2,80,0,-.32,0,mat('#cfd8df'),false);
+ box(base,44,.2,20.6,0,-.12,0,mat('#f2f4f6'),false);
+ const wall=mat('#b9c6d1',{transparent:true,opacity:.55});
+ box(base,44,2.6,.25,0,1.3,-10.4,wall);box(base,.25,2.6,20.6,-22,1.3,0,wall);
+ box(base,.25,2.6,7.8,22,1.3,-6.4,wall);box(base,.25,2.6,7.8,22,1.3,6.4,wall);
+ for(const z of ZONES){const w=z.w||W;box(base,w,.06,D,z.x,-.01,z.z,mat(z.c),false)}
+ for(let x=-18;x<=18;x+=6){const s=x>14?null:floorText(text([{t:'▶',s:90,y:64,c:'#a9b6c1'}],128,128),1,1,x,0);if(s){base.add(s);s.position.z=-.55;const q=s.clone();q.rotation.z=Math.PI;q.position.z=.55;base.add(q)}}
+ const steel=mat('#7d8b97',{roughness:.6}),white=mat('#eef1f3'),wood=mat('#c49a66'),dark=mat('#46535e');
+ {const z=ZF-2.9;
+  for(let i=0;i<3;i++){const x=ZX[1]-3+i*3;box(base,2,.08,.9,x,.8,z,white);box(base,.08,.8,.8,x-.9,.4,z,steel);box(base,.08,.8,.8,x+.9,.4,z,steel);box(base,.9,.55,.05,x,1.2,z-.2,dark)}
+  box(base,2.6,.08,1,ZX[0],.8,z,white);box(base,2.2,.75,.8,ZX[0],.4,z,steel);
+  for(let i=0;i<2;i++){const x=ZX[2]-2.3+i*4.6;for(const y of[.5,1.3,2.1])box(base,4,.07,.9,x,y,z,steel);for(const dx of[-1.95,1.95])box(base,.08,2.3,.9,x+dx,1.15,z,dark);
+   for(let j=0;j<6;j++)box(base,.8,.45,.6,x-1.4+(j%3)*1.4,.78+(j>2?.8:0),z,j%2?wood:steel)}
+  for(let i=0;i<3;i++){const x=ZX[3]-3.2+i*3.2;box(base,2,.7,1.3,x,.35,z,dark);box(base,1.9,.14,1,x,.8,z+.1,steel);box(base,.8,2.3,.6,x,1.5,z-.5,white);box(base,.6,.7,.8,x,1.9,z+.05,white);box(base,.14,.45,.14,x,1.35,z+.1,steel)}}
+ {const z=ZB+2.9,yel=mat('#e5b22c');
+  for(const dx of[-4,4])box(base,.3,3.6,.3,ZX[3]+dx,1.8,z,yel);box(base,8.6,.35,.4,ZX[3],3.6,z,yel);box(base,.06,1.3,.06,ZX[3]+1,2.8,z,dark);
+  box(base,3,.8,1.2,ZX[2]-2,.4,z,mat('#59636c'));box(base,.3,1.7,.3,ZX[2]-3,1.6,z,white);box(base,2.2,.25,.3,ZX[2]-2,2.4,z,white);
+  for(const dx of[1.4,3.4])box(base,.4,2.9,1,ZX[2]+dx,1.45,z,mat('#4f86a8'));box(base,2.5,.6,1.2,ZX[2]+2.4,2.9,z,mat('#4f86a8'));box(base,1.6,.5,1,ZX[2]+2.4,.4,z,steel);
+  const tx=-24.6,tz=ZB;box(base,.1,.05,5,-22.1,.05,tz,yel,false);box(base,4,.25,2.2,tx-1,.75,tz,dark);box(base,1.5,1.7,2.1,tx-3.9,1.2,tz,mat('#3f7fc1'));
+  for(const dx of[-4,-2,.3])for(const dz of[-.95,.95]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.3,18),dark);w.rotation.x=Math.PI/2;w.position.set(tx+dx,.35,tz+dz);w.castShadow=true;base.add(w)}}
+
+ /* ── 자료로 그리는 부분 ── */
+ let VW=innerWidth,VH=innerHeight,VT=0,refit=()=>{};
+ let live=null,pick=[],sel=null,ROWS=[];
+ const G={};const geo=(w,h,d)=>G[[w,h,d]]||(G[[w,h,d]]=new THREE.BoxGeometry(w,h,d));
+ function die(color,ghost){const g=new THREE.Group(),o=ghost?{transparent:true,opacity:.32,depthWrite:false}:{};
+  const m=mat(color,o),s=mat('#8796a3',o),put=(w,h,d,x,y,z,mm)=>{const b=new THREE.Mesh(geo(w,h,d),mm);b.position.set(x,y,z);b.castShadow=!ghost;g.add(b)};
+  put(1.5,.24,1.1,0,.14,0,m);put(.95,.22,.65,0,.37,0,s);put(1.5,.24,1.1,0,.92,0,m);put(.85,.16,.55,0,.72,0,s);
+  for(const x of[-.62,.62])for(const z of[-.42,.42])put(.11,.6,.11,x,.55,z,s);return g}
+ function free(g){g.traverse(o=>{if(o.geometry&&!Object.values(G).includes(o.geometry))o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}})}
+ function draw(rows,outs){
+  if(live){scene.remove(live);free(live)}live=new THREE.Group();scene.add(live);pick=[];
+  const slots=Object.fromEntries(ZONES.map(z=>[z.k,[]]));
+  rows.forEach(r=>{const h=hereOf(r),z=zoneOf(h);slots[z.k].push({r,ghost:false});
+   if(stateOf(r)!=='done')ZONES.forEach(q=>{if(q!==z&&q.st.some(k=>stOf(r,k)==='run'))slots[q.k].push({r,ghost:true})})});
+  for(const z of ZONES){const a=slots[z.k],w=z.w||W,main=a.filter(x=>!x.ghost).length;
+   live.add(sign([{t:z.n,s:54,y:44,b:1,c:'#1f4e79'},{t:main?`금형 ${main}벌`:'없음',s:36,y:100,c:main?'#405266':'#94a1ab'}],z.x,.5,z.z+(z.z<0?D/2-.6:D/2+.1)));
+   /* 장식이 있는 뒤쪽 줄을 뺀 자리에 놓고, 많으면 간격을 줄인다 */
+   const aw=w-.6,ad=4.1,cz=z.z+(z.z<0?.25:-.25);let k=1,c,n;for(;;k*=.9){c=Math.max(1,Math.floor(aw/(2.9*k)));n=Math.max(1,Math.floor(ad/(2.05*k)));if(c*n>=a.length||k<.2)break}
+   a.forEach((it,i)=>{const row=Math.floor(i/c),inRow=Math.min(c,a.length-row*c),rows_=Math.ceil(a.length/c),x=z.x+((i%c)-(inRow-1)/2)*2.9*k,y=cz+(row-(rows_-1)/2)*2.05*k;
+    const g=die(COL[stateOf(it.r)][1],it.ghost);g.scale.setScalar(k*1.15);g.position.set(x,.02,y);g.userData={r:it.r,ghost:it.ghost};live.add(g);pick.push(g);
+    if(!it.ghost){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:text([{t:it.r.job_no,s:36,y:34,b:1}],250,68,'rgba(255,255,255,.95)',COL[stateOf(it.r)][1]),depthTest:false}));s.scale.set(2.8*Math.max(.5,k),.76*Math.max(.5,k),1);s.position.set(x,1.6*k+.15,y);live.add(s)}})}
+  /* 공장 밖 협력업체 — 외주가공 발주가 나가 아직 안 들어온 것 */
+  const v=new Map();outs.forEach(l=>{const n=l.vendor_name||'업체 미지정',o=v.get(n)||{n,a:[]};o.a.push(l);v.set(n,o)});
+  const vs=[...v.values()].sort((a,b)=>b.a.length-a.a.length),show=vs.slice(0,8);
+  live.add(sign([{t:'협력업체',s:54,y:44,b:1,c:'#1f4e79'},{t:vs.length?`외주가공 ${outs.length}건 나가 있음`:'나가 있는 것 없음',s:34,y:100,c:'#405266'}],28.4,1.2,-9.6));
+  show.forEach((o,i)=>{const x=26+(i%2)*4.8,z=-5.6+Math.floor(i/2)*4.6,late=o.a.filter(l=>{const d=l.expected_date||l.required_date;return d&&d<today()}).length,c=late?COL.late[1]:'#7fa3c4';
+   const g=new THREE.Group();g.position.set(x,-.2,z);box(g,2.6,1.4,2,0,.7,0,mat('#f4f6f8'));box(g,2.9,.22,2.3,0,1.5,0,mat(c));box(g,.8,.9,.05,0,.45,1.02,mat('#6d7f8f'));g.userData={v:o,late};live.add(g);pick.push(g);
+   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:text([{t:o.n,s:34,y:34,b:1},{t:o.a.length+'건'+(late?` · 늦음 ${late}`:''),s:28,y:78,c:late?'#c22f30':'#405266'}],270,106,'rgba(255,255,255,.95)',c),depthTest:false}));s.scale.set(2.9,1.14,1);s.position.set(x,2.4,z);live.add(s)});
+  if(vs.length>show.length)live.add(floorText(text([{t:`외 ${vs.length-show.length}곳`,s:44,y:40,c:'#405266'}],260,80),2.4,.74,28.4,11.2));
+ }
+ /* ── 누르면 내용 ── */
+ function info(u){const b=$('info');if(!u){sel=null;b.style.display='none';refit();return}
+  if(u.v){sel=null;b.innerHTML=`<button class="x" aria-label="닫기">✕</button><h2>${E(u.v.n)}</h2><div class="s">외주가공 나가 있음 ${u.v.a.length}건</div>`+
+    u.v.a.slice(0,30).map(l=>{const d=l.expected_date||l.required_date,n=d?days(d,today()):null;return `<div class="n"><b>${E(l.job_no)}</b> ${E(l.part_no)} ${E(l.part_name||'')}<br>${d?`들어올 날 ${E(d)} · ${n<0?`<span class="late">${-n}일 늦음</span>`:n===0?'오늘':n+'일 남음'}`:'들어올 날 미정'}</div>`}).join('')+
+    `<button class="btn go" data-s="외주가공 진척현황">↗ 외주가공 진척현황</button>`}
+  else{const r=u.r,h=hereOf(r),dl=r.delivery_days_left;sel=r.job_no;
+   const due=stateOf(r)==='done'?'납품완료 '+E(r.delivery_completed_date||''):dl==null?'납품 예정일 미정':dl<0?`<span class="late">납품 ${-dl}일 지남</span>`:dl==0?'오늘 납품':`납품까지 ${dl}일`;
+   b.innerHTML=`<button class="x" aria-label="닫기">✕</button><h2>${E(r.job_no)}</h2><div class="s">${E([r.product_name||r.item_name,r.model,r.customer_name].filter(Boolean).join(' · '))}</div><div>${due}${r.s1_overdue?' · <span class="late">T/O 일정 지남</span>':''} · 진행 ${Number(r.progress_pct)||0}%</div>
+    <div class="st">${STAGES.map(([k,n])=>`<span class="${stOf(r,k)}${k===h?' here':''}" title="${{done:'완료',run:'진행',wait:'대기'}[stOf(r,k)]||''}">${n}</span>`).join('')}</div>
+    <div class="s" style="margin:-4px 0 10px">초록 완료 · 주황 진행 · 회색 대기 · 파란 테두리 현재 위치</div>
+    ${stateOf(r)==='done'?'':`<div class="n"><b>다음 할 일</b>${r.next_owner?' ('+E(r.next_owner)+')':''}<br>${E(r.next_step||'')}</div>`}
+    ${stateOf(r)!=='done'&&r.next_screen?`<button class="btn go" data-s="${E(goName(r.next_screen))}" data-j="${E(r.job_no)}">↗ ${E(goName(r.next_screen))}</button>`:''}`}
+  b.style.display='block';refit();b.querySelector('.x').onclick=()=>info(null);
+  const go=b.querySelector('.go');if(go)go.onclick=()=>{try{window.parent.MES_GO(go.dataset.s,go.dataset.j?{job:go.dataset.j,from:'3D 공장 보기'}:{})}catch(e){}}}
+ const ray=new THREE.Raycaster(),mv=new THREE.Vector2();let down=null,tapT=0;
+ const hit=e=>{mv.set(e.clientX/VW*2-1,-(e.clientY-VT)/VH*2+1);ray.setFromCamera(mv,cam);let o=(ray.intersectObjects(pick,true)[0]||{}).object;while(o&&!o.userData.r&&!o.userData.v)o=o.parent;return o||null};
+ $('cv').addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
+ $('cv').addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>7)return;const o=hit(e),t=Date.now();if(t-tapT<500)return;tapT=t;info(o&&o.userData)});   /* 두 번 연달아 눌러도 창이 바로 닫히지 않게 */
+ $('cv').addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!e.buttons)$('cv').style.cursor=hit(e)?'pointer':'grab'});
+ addEventListener('keydown',e=>{if(e.key==='Escape')info(null)});
+ /* ── 카메라 ── */
+ const dist=()=>{const t=Math.tan(cam.fov*Math.PI/360),nar=innerWidth<=700;return Math.max((nar?35:33)/(t*innerWidth/(innerHeight-VT)),17/t)};
+ const home=()=>{const d=Math.min(250,dist());const x=innerWidth<=700?2.6:1.5;cam.position.set(x,d*.8,d*.6);ctl.target.set(x,0,0);ctl.update()};
+ $('bHome').onclick=home;$('bTop').onclick=()=>{cam.position.set(1.5,Math.min(250,dist()),.01);ctl.target.set(1.5,0,0);ctl.update()};
+ /* 내용 창이 열려 있으면 그만큼 뺀 자리에 그려서 금형·협력업체가 가려지지 않게 한다 (넓은 화면 = 오른쪽, 휴대폰 = 아래) */
+ const fit=()=>{if(!innerWidth||!innerHeight)return false;const b=$('info'),on=b.style.display==='block',nar=innerWidth<=700;
+  VW=on&&!nar?innerWidth-b.offsetWidth-20:innerWidth;VT=nar?$('bar').offsetTop+$('bar').offsetHeight+4:0;const full=innerHeight-VT;VH=on&&nar?Math.max(140,full-b.offsetHeight-16):full;
+  $('cv').style.width=VW+'px';$('cv').style.height=VH+'px';$('cv').style.top=VT+'px';R.setSize(VW,VH,false);cam.aspect=VW/VH;cam.zoom=VW/innerWidth*full/VH;cam.updateProjectionMatrix();return true};refit=fit;
+ let placed=fit();if(placed)home();addEventListener('resize',()=>{if(fit()&&!placed){placed=true;home()}});
+ /* ── 자료 읽기 (읽기만) ── */
+ async function all(t,q,o){const out=[];for(let i=0;i<20000;i+=1000){const a=await MESDB.table(t).select(`${q}&limit=1000&offset=${i}`,o);out.push(...(a||[]));if(!a||a.length<1000)break}return out}
+ let busy=false;
+ async function load(fresh){if(busy)return;busy=true;
+  try{if(MESDB.ready)await MESDB.ready;
+   if(!MESDB.online)throw new Error('DB에 연결되지 않았습니다');
+   const o=fresh?{fresh:true}:undefined;
+   const [rs,outs]=await Promise.all([all('job_progress_view','select=*&order=job_no',o),
+    all('order_lines','select=line_id,job_no,part_no,part_name,vendor_name,required_date,expected_date&category=eq.'+encodeURIComponent('외주가공')+'&status=eq.'+encodeURIComponent('발주')+'&order=line_id',o)]);
+   /* 납품한 지 30일이 지난 금형은 숨긴다 */
+   ROWS=rs.filter(r=>stateOf(r)!=='done'||(r.delivery_completed_date&&days(today(),r.delivery_completed_date)<=30));
+   const hid=rs.length-ROWS.length,c=ROWS.reduce((a,r)=>(a[stateOf(r)]=(a[stateOf(r)]||0)+1,a),{});
+   draw(ROWS,outs);setTimeout(refit);say(ROWS.length?'':'보여 줄 금형이 없습니다.');
+   $('cnt').textContent=`진행 중 ${ROWS.length-(c.done||0)}벌`+(c.late?` · 일정 지남 ${c.late}`:'')+(c.done?` · 최근 납품 ${c.done}`:'')+(hid?` · 납품 30일 지난 ${hid}벌 숨김`:'')+` · ${new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})} 기준`;
+   if(sel){const r=ROWS.find(x=>x.job_no===sel);info(r?{r}:null)}
+  }catch(e){const t='자료를 불러오지 못했습니다: '+String(e&&e.message||e).slice(0,120);if(live)$('cnt').textContent=t;else{$('cnt').textContent='연결 안 됨';say(t)}}
+  busy=false}
+ $('bRe').onclick=()=>load(true);load();setInterval(()=>{if(!document.hidden&&innerWidth)load(true)},120000);
+ window.FACTORY={get rows(){return ROWS},get picks(){return pick.map(p=>{const v=p.position.clone();v.y+=.5;v.project(cam);return {job:p.userData.r&&p.userData.r.job_no,vendor:p.userData.v&&p.userData.v.n,ghost:!!p.userData.ghost,x:(v.x+1)/2*VW,y:(1-v.y)/2*VH+VT}})}};
+ R.setAnimationLoop(()=>{if(!innerWidth)return;ctl.update();R.render(scene,cam)});
+}
+</script></body></html>
