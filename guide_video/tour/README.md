@@ -41,3 +41,9 @@
 4. 3D 공장 보기(f3d) 조각을 d28 뒤에 끼워 한 개로 잇는다 (`ffmpeg -f concat … -c copy`)
 
 장면 동작은 `det/scenes.js`, 대본은 `det/script.json`. 한 장면만 고치면 그 id 만 다시 찍고 조립한다.
+
+## 새 인트로 (모델 없음) — `intro3/`
+
+- 기존 금형 인트로 영상에서 왼쪽 인물과 옛 글자를 잘라내고, 새 대본(`intro3/script.json`)을 입힌다. 끝 화면 글자는 `intro3/build.py` 의 `CARD`.
+- 순서: `narr.py intro3/script.json intro3` → `python3 intro3/build.py` → `intro3/인트로.mp4`.
+- 듣기 지적으로 고친 읽는 법은 `narr.py` 의 `SAY` 끝에 있다 (작업단가 → 된소리, 「보고 때, 쓰기」 띄어 읽기).
