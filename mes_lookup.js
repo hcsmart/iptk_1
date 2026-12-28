@@ -87,8 +87,13 @@ const KINDS={
  vendor_outsourcing:{title:'협력업체(외주가공)', table:'vendors', order:'vendor_name',
             cols:['코드','업체명'], map:r=>[r.vendor_code,r.vendor_name], filter:r=>hasType(r,'협력업체')&&r.outsourcing_flag===true,
             fallback:r=>hasType(r,'협력업체'), crud:VENDOR_CRUD},
- design_partner:{title:'협력업체(외주설계)', table:'outsourced_design_partners', order:'seq',
-            cols:['No','업체명'], map:r=>[r.seq,r.partner_name], code:r=>r.partner_name, name:r=>r.partner_name},
+ /* v499: 설계 협력업체 = 기준정보 › 업체 관리에서 취급구분 「설계」에 체크한 업체 (구분 상관없음 — 협력업체·자사 모두).
+    예전 별도 표(outsourced_design_partners)는 화면에서 고칠 수 없어 업체 관리로 일원화했다.
+    partner_name 은 예전 표를 읽던 화면과 맞추려고 함께 넣어 준다. */
+ design_partner:{title:'협력업체(설계)', table:'vendors', order:'vendor_name',
+            cols:['코드','업체명','구분'], map:r=>[r.vendor_code,r.vendor_name,r.vendor_type||''],
+            filter:r=>r.design_flag===true, code:r=>r.vendor_name, name:r=>r.vendor_name,
+            prep:r=>{if(r.partner_name==null)r.partner_name=r.vendor_name;return r}},
  /* v230: SET외주 협력업체 — SET외주제작등록(조립외주)의 협력업체 마스터(set_order_partners)를 같이 쓴다 */
  set_partner:{title:'협력업체(SET외주)', table:'set_order_partners', order:'row_no',
             cols:['No','업체명'], map:r=>[r.row_no,r.partner_vendor_name], code:r=>r.partner_vendor_name, name:r=>r.partner_vendor_name},
@@ -138,7 +143,7 @@ async function rows(kind,extraFilter){
  const K=KINDS[kind]; if(!K)throw new Error('unknown lookup: '+kind);
  if(!online()&&window.MESDB&&MESDB.ready){try{await MESDB.ready}catch(e){}}
  if(!online())throw new Error('DB 미연결');
- if(!CACHE[kind])CACHE[kind]=await MESDB.table(K.table).select('select=*&order='+K.order);
+ if(!CACHE[kind]){const rs=await MESDB.table(K.table).select('select=*&order='+K.order);CACHE[kind]=K.prep?(rs||[]).map(K.prep):rs}
  let out=CACHE[kind];
  if(K.filter){
   const f=out.filter(K.filter);

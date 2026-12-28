@@ -265,7 +265,7 @@ renderJobs();renderPool();renderVendors();renderOrd();window.MES={search,save,ex
    복원되면 예전 발주행이 살아남아 다른 제번·공정으로 발주가 나갔다. (MESDB.bind 제거) */
 try{ORD.length=0;renderOrd()}catch(e){}</script>
 <script src="mes_ctx.js?v=306"></script>
-<script src="mes_lookup.js?v=299"></script>
+<script src="mes_lookup.js?v=499"></script>
 <script>
 /* 협력업체 목록: 하드코딩 → 마스터 직결 */
 (async function loadVendors(){
@@ -280,6 +280,8 @@ try{ORD.length=0;renderOrd()}catch(e){}</script>
   if(m)m.textContent='협력업체 마스터 조회 실패: '+String(e.message||e).slice(0,100);
  }
 })();
+/* v499: 업체 관리에서 「설계」 체크를 바꾸면 이 화면의 협력업체리스트도 바로 다시 읽는다 */
+(function(){let n=0;const iv=setInterval(()=>{if(window.MESDB&&MESDB.onChange){clearInterval(iv);MESDB.onChange(['vendors'],()=>{try{window.MESLOOK_RELOAD_VENDORS&&MESLOOK_RELOAD_VENDORS()}catch(e){}})}else if(++n>40)clearInterval(iv)},150)})();
 window.MESLOOK_RELOAD_VENDORS=async()=>{MESLOOK.invalidate('design_partner');
  VENDORS.length=0;VENDORS.push(...await MESLOOK.names('design_partner'));
  if(typeof venView!=='undefined')venView=[...VENDORS];
