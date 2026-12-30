@@ -77,7 +77,7 @@ async function load(){
    price:N(r.order_price),target:N(r.target_price),cost:N(r.manufacturing_cost),
    mat:N(r.raw_material_cost)+N(r.purchase_item_cost),raw:N(r.raw_material_cost),buy:N(r.purchase_item_cost),
    mex:N(r.machining_cost_external),min:N(r.machining_cost_internal),des:N(r.design_cost_external)+N(r.design_cost_internal),
-   asm:N(r.assembly_cost_internal)+N(r.inspection_cost_internal),etc:N(r.expense_cost)+N(r.set_outsourcing_cost),exp:N(r.expense_cost),setx:N(r.set_outsourcing_cost),loss:dj.get(r.job_no)||0}));
+   asm:N(r.assembly_cost_internal)+N(r.inspection_cost_internal)+N(r.tryout_cost_internal),etc:N(r.expense_cost)+N(r.set_outsourcing_cost),exp:N(r.expense_cost),setx:N(r.set_outsourcing_cost),loss:dj.get(r.job_no)||0}));
   draw();msg(`제번 ${JOBS.length}건 · 불량 기록 ${DEF.length}건을 읽었습니다.`);
  }catch(e){msg('조회 실패: '+String(e.message||e).slice(0,120))}
 }
@@ -156,7 +156,7 @@ function draw(){
  vbars(c1,ms,sr,'날짜가 있는 제번이 없습니다 — 기준일을 바꾸거나 「전체」를 눌러 보세요.');
  lineChart(c2,ms,ms.map(m=>{const a=dated.filter(j=>dateOf(j).slice(0,7)===m&&j.price>0),p=a.reduce((s,j)=>s+j.price,0),c=a.reduce((s,j)=>s+j.cost,0);return p?(p-c)/p*100:null}),'수주금액이 있는 제번이 없습니다.');
  /* 원가 구성 */
- const comp=[['원재료',sum('raw')],['구매품',sum('buy')],['외주가공',sum('mex')],['사내가공',sum('min')],['설계 (사내+외주)',sum('des')],['조립·검사',sum('asm')],['SET외주',sum('setx')],['경비',sum('exp')]].filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+ const comp=[['원재료',sum('raw')],['구매품',sum('buy')],['외주가공',sum('mex')],['사내가공',sum('min')],['설계 (사내+외주)',sum('des')],['조립·T/O·검사',sum('asm')],['SET외주',sum('setx')],['경비',sum('exp')]].filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
  hbars(c3,comp.map(([k,v])=>({label:k,vals:[{v,color:'#257de0'}],text:`${S(v)} · ${P(cost?v/cost*100:0)}`,tip:`${k}\n${F(v)}원 · 제조원가의 ${P(cost?v/cost*100:0)}`})),{note:'제조원가가 아직 없습니다.',valW:104});
  /* 제번별 이익률 */
  const jr=pc.map(j=>({j,r:(j.price-j.cost)/j.price*100})).sort((a,b)=>a.r-b.r).slice(0,25);
@@ -180,7 +180,7 @@ const tipEl=document.getElementById('tip');
 document.addEventListener('mousemove',e=>{const g=e.target.closest&&e.target.closest('[data-tip]');if(!g){tipEl.style.display='none';return}
  tipEl.textContent=g.dataset.tip;tipEl.style.display='block';const w=tipEl.offsetWidth,h=tipEl.offsetHeight;
  tipEl.style.left=Math.min(window.innerWidth-w-8,e.clientX+14)+'px';tipEl.style.top=Math.min(window.innerHeight-h-8,e.clientY+14)+'px'});
-function csv(){const h=['제번','모델','품명','수주일','납기일','수주금액','목표가','제조원가','이익금','이익률(%)','재료비','가공비','설계비','조립·검사','경비·SET외주','불량 손실'];
+function csv(){const h=['제번','모델','품명','수주일','납기일','수주금액','목표가','제조원가','이익금','이익률(%)','재료비','가공비','설계비','조립·T/O·검사','경비·SET외주','불량 손실'];
  const rows=VIEW.map(j=>[j.job,j.model,j.item,j.order,j.done,j.price,j.target,j.cost,j.price?j.price-j.cost:'',j.price?((j.price-j.cost)/j.price*100).toFixed(1):'',j.mat,j.mex+j.min,j.des,j.asm,j.etc,j.loss]);
  const t='\ufeff'+[h,...rows].map(a=>a.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv;charset=utf-8'}));a.download=`cost_kpi_${T0()}.csv`;a.click();URL.revokeObjectURL(a.href);msg(`${rows.length}행을 엑셀로 내보냈습니다.`)}

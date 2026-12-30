@@ -101,7 +101,7 @@ async function load(){
   const byVen=[...L.reduce((m,l)=>{const v=String(l.vendor_name||'(업체없음)').trim();const o=m.get(v)||{ven:v,n:0,amt:0};o.n++;o.amt+=confAmt(l);m.set(v,o);return m},new Map()).values()].sort((a,b)=>b.amt-a.amt);
   /* 사내 공수 */
   const Dm=(dr||[]).filter(r=>okJ(r.job_no)&&YM(r.work_date)===ym);
-  const WT=['설계','가공','조립','검사'];
+  const WT=['설계','가공','조립','T/O','검사'];
   const byWork=WT.map(w=>{const a=Dm.filter(r=>(r.work_type||'가공')===w);return {wt:w,n:a.length,min:sum(a,r=>r.work_minutes),amt:sum(a,r=>r.labor_cost!=null&&r.labor_cost!==''?r.labor_cost:Math.round(N(r.work_minutes)/60*30000)),ppl:new Set(a.map(r=>r.worker_name).filter(Boolean)).size}});
   /* v381·v382: 조립·검사 금액 — 부품별이 아니라 제번별 */
   const byJobWt=w=>[...Dm.filter(r=>r.work_type===w).reduce((m,r)=>{const k=String(r.job_no||'').trim()||'(제번없음)';const o=m.get(k)||{job:k,n:0,min:0,amt:0,ppl:new Set()};o.n++;o.min+=N(r.work_minutes);o.amt+=(r.labor_cost!=null&&r.labor_cost!==''?N(r.labor_cost):Math.round(N(r.work_minutes)/60*30000));if(r.worker_name)o.ppl.add(r.worker_name);m.set(k,o);return m},new Map()).values()].map(o=>(o.ppl=o.ppl.size,o)).sort((a,b)=>String(a.job).localeCompare(String(b.job)));
