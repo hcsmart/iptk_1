@@ -283,7 +283,7 @@ function hxOpen(ev,part){
    <label style="margin-right:10px"><input type="radio" name="hxSplit" value="split" checked> 넣은 시간을 ${others.length+1}개 부품에 나눠 등록</label><label><input type="radio" name="hxSplit" value="same"> 각 부품에 같은 시간으로 등록</label></div>`:''}
   ${a.length?`<table class="ln"><thead><tr><th style="width:78px">작업일</th><th>작업자</th><th style="width:36px">인원</th><th style="width:56px">시간</th><th style="width:64px">단가</th><th style="width:74px">${WORK.cost}</th><th style="width:28px"></th></tr></thead><tbody>${rows}</tbody></table>`:'<div class="note">아직 등록된 실적이 없습니다.</div>'}
   <div class="note">${WORK.cost} = 시간(분) ÷ 60 × 인원 × 단가. 단가는 기준정보 › 작업단가(${esc([PROC.code,...WORK.rateKeys].join(' → '))} 순)에서 가져오며 직접 고칠 수 있습니다.</div>`;
- $('hxFoot').innerHTML=`<button class="btn go" id="hxGo" onclick="hxSave()">✔ 실적 등록${others.length?` (+${others.length}개 부품)`:''}</button>${a.length?`<button class="btn warn" onclick="hxUndo()">↺ 전체 취소 (${a.length}건)</button>`:''}<button class="btn" onclick="hxClose()">닫기</button>`;
+ $('hxFoot').innerHTML=`<button class="btn go" id="hxGo" onclick="hxSave()">✔ 등록(저장)${others.length?` (+${others.length}개 부품)`:''}</button>${a.length?`<button class="btn warn" onclick="hxUndo()">↺ 전체 취소 (${a.length}건)</button>`:''}<button class="btn" onclick="hxClose()">닫기</button>`;
  $('hxMask').classList.add('on');const pop=$('hxPop');pop.classList.add('on');
  pop.style.left='0px';pop.style.top='0px';const Wd=pop.offsetWidth||540,Ht=pop.offsetHeight||300;
  let x=(ev&&ev.clientX!=null?ev.clientX:60)+6,y=(ev&&ev.clientY!=null?ev.clientY:60)+6;
@@ -320,7 +320,7 @@ async function hxSave(){
   try{MESDB.notify&&MESDB.notify(['design_results'])}catch(e){}
   hxClose();await loadSums();renderJobs();await loadParts();
   msg(`${job.job} ${p.part===ALL?'제번 전체':p.part} ${PROC.name} 실적 ${each}분 × ${hc}명 × ${W(rt)}원/h = ${W(Math.round(each/60*hc*rt))}원 등록`+(others.length?` · 함께 ${others.length}개 부품 (${split?'나눠서':'같은 시간'})`:''));
- }catch(e){msg('등록 실패: '+String(e.message||e).slice(0,120));if(b){b.disabled=false;b.textContent='✔ 실적 등록'}}
+ }catch(e){msg('등록 실패: '+String(e.message||e).slice(0,120));if(b){b.disabled=false;b.textContent='✔ 등록(저장)'}}
 }
 async function hxDel(row){
  if(!HX||!online())return;
