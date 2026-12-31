@@ -118,7 +118,7 @@ async function load(){
   const byExp=[...Em.reduce((m,e)=>{const k=e.reason_name||'기타';const o=m.get(k)||{k,n:0,amt:0};o.n++;o.amt+=N(e.amount);m.set(k,o);return m},new Map()).values()].sort((a,b)=>b.amt-a.amt);
   /* 진행 중 금형 (job_progress_view) */
   const JP=(jp||[]).filter(r=>okJ(r.job_no)&&!LEG.has(r.job_no)&&r.order_status!=='취소'&&r.order_status!=='완료');
-  const prog=[...JP.reduce((m,r)=>{const b=baseOf(r.job_no);const g=m.get(b)||{base:b,cust:r.customer_name||CU(r.job_no),model:r.model||'',type:r.order_type||'',due:D(r.delivery_planned_date),pct:0,n:0,next:r.next_step||'',owner:r.next_owner||'',left:null,over:false};g.n++;g.pct+=N(r.progress_pct);if(r.delivery_days_left!=null&&(g.left==null||N(r.delivery_days_left)<g.left))g.left=N(r.delivery_days_left);if(r.delivery_overdue||r.s1_overdue)g.over=true;if(!g.due&&r.delivery_planned_date)g.due=D(r.delivery_planned_date);m.set(b,g);return m},new Map()).values()].map(g=>(g.pct=Math.round(g.pct/g.n),g))
+  const prog=[...JP.reduce((m,r)=>{const b=baseOf(r.job_no);const g=m.get(b)||{base:b,cust:r.customer_name||CU(r.job_no),model:r.model||'',type:r.order_type||'',due:D(r.delivery_planned_date),pct:0,n:0,next:NX(r.next_step),owner:r.next_owner||'',left:null,over:false};g.n++;g.pct+=N(r.progress_pct);if(r.delivery_days_left!=null&&(g.left==null||N(r.delivery_days_left)<g.left))g.left=N(r.delivery_days_left);if(r.delivery_overdue||r.s1_overdue)g.over=true;if(!g.due&&r.delivery_planned_date)g.due=D(r.delivery_planned_date);m.set(b,g);return m},new Map()).values()].map(g=>(g.pct=Math.round(g.pct/g.n),g))
    .filter(g=>g.pct<100).sort((a,b)=>(b.over-a.over)||((a.left??9999)-(b.left??9999)));
   const late=prog.filter(g=>g.over||(g.left!=null&&g.left<0));
   /* 고객사별 */
@@ -235,6 +235,8 @@ const LINE=(title,labs,series)=>{const all=series.flatMap(z=>z.v);if(!labs.lengt
  labs.forEach((t,i)=>{g+=`<text x="${X(i)}" y="${Hh-8}" text-anchor="middle" font-size="11" fill="#6b7885">${esc(t)}</text>`});
  series.forEach(z=>{g+=`<polyline fill="none" stroke="${z.c}" stroke-width="2" points="${z.v.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/>`+z.v.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="4" fill="${z.c}" stroke="#fff" stroke-width="1.5"><title>${esc(labs[i])} ${esc(z.n)} : ${F(v)}원</title></circle>`).join('')});
  return `<div class="bc" style="margin-top:8px"><div class="bct">${esc(title)} (단위: 만원)</div><div class="lg">${series.map(z=>`<span><i style="background:${z.c}"></i>${esc(z.n)}</span>`).join('')}</div><svg viewBox="0 0 ${W} ${Hh}" style="width:100%;max-width:${W}px;display:block;margin:0 auto" role="img" aria-label="${esc(title)}">${g}</svg></div>`};
+/* 다음 단계 문구를 보고서 말투로 — 「…을 등록하세요.」 → 「… 등록 필요」 */
+function NX(t){return String(t||'').replace(/[을를]\s*만드세요\.?/g,' 만들기 필요').replace(/[을를]\s*([^\s.]+?)(?:하세요|해 주세요)\.?/g,' $1 필요').replace(/([^\s.]+?)(?:하세요|해 주세요)\.?/g,'$1 필요').replace(/\s{2,}/g,' ').trim()}
 const SIDE=(t,c)=>c?`<div class="tc"><div>${t}</div>${c}</div>`:t;
 const T=(h,rows,cls)=>rows.length?`<table><thead><tr>${h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((v,i)=>`<td class="${(cls||[])[i]||''}">${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'<div class="none">해당 없음</div>';
 function render(){
