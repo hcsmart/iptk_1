@@ -16,6 +16,7 @@ th{position:sticky;top:0;z-index:2;text-align:center;background:linear-gradient(
 tbody tr:nth-child(even) td{background:#fafcfd}tbody tr:hover td{background:#edf6fd}tbody tr.sel td{background:#2d75b7;color:#fff}tbody tr{cursor:pointer}
 .c{text-align:center}.num{text-align:right}.gtot td{background:#dfe9f2;font-weight:700}
 .bar{display:inline-block;height:12px;background:#3f7fbf;vertical-align:middle;border-radius:2px}
+.chk label{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;cursor:pointer}.chk input{margin:0;width:15px;height:15px;cursor:pointer}.chk .fgrp{gap:5px 12px;flex-wrap:wrap}.chkout{color:#b3541e;font-weight:700}
 .foot{height:42px;display:flex;align-items:center;padding:5px 14px;border-top:1px solid var(--line);background:#eef2f5;gap:5px}.msg{margin-left:8px;color:#687784}.right{margin-left:auto;color:#7c8993}
 </style><script src="mes_view.js?v=453" data-base></script><!-- v415: 모바일 보기 -->
 </head><body><div class="screen">
@@ -30,11 +31,17 @@ tbody tr:nth-child(even) td{background:#fafcfd}tbody tr:hover td{background:#edf
  <span class="fgrp"><span class="lb">제번</span><input id="jq" class="field" style="width:120px" placeholder="제번/관리제번" oninput="search()"></span>
  <span class="fgrp"><button class="btn" onclick="setMonth(0)">이번 달</button><button class="btn" onclick="setMonth(-1)">지난 달</button><button class="btn" onclick="setYear()">올해</button></span>
 </section>
+<!-- v507: 경리용 체크 — 하나도 체크하지 않으면 종전과 같다 -->
+<section class="filt chk">
+ <span class="fgrp"><span class="lb" title="하나라도 체크하면 위의 구분 대신 체크한 것만 함께 봅니다">구분 함께 보기</span><label><input type="checkbox" name="kc" value="원재료" onchange="onKc()">원재료</label><label><input type="checkbox" name="kc" value="구매품" onchange="onKc()">구매품</label><label><input type="checkbox" name="kc" value="외주가공" onchange="onKc()">외주가공</label><label><input type="checkbox" name="kc" value="외주설계" onchange="onKc()">외주설계</label></span>
+ <span class="fgrp"><span class="lb">경리 확인</span><label title="입고됐지만 아직 입고확정하지 않은 발주만 봅니다. 체크한 동안 위의 상태는 쓰지 않습니다"><input type="checkbox" id="ckUnc" onchange="onUnc()">미확정만</label><label title="확정가가 비어 있어 견적가 × (1 − 네고율)로 계산되는 발주만 봅니다"><input type="checkbox" id="ckNop" onchange="search()">확정가 빈 것만</label><label title="견적금액·확정금액에 부가세 10%를 더해 보여 줍니다 (저장된 금액은 바뀌지 않습니다)"><input type="checkbox" id="ckVat" onchange="onVat()">부가세 10% 포함</label></span>
+ <span class="chkout" id="chkOut"></span>
+</section>
 <div class="panes">
  <div class="pane"><div class="ph">합계 <span class="sp" id="sumInfo"></span></div>
-  <div class="pb"><table style="min-width:900px"><thead><tr><th style="width:44px">No</th><th style="width:200px">협력업체</th><th style="width:90px" id="thKey">월</th><th style="width:70px">건수</th><th style="width:70px">제번수</th><th style="width:120px">견적금액</th><th style="width:120px">확정금액</th><th style="width:90px">네고율</th><th style="width:80px">비중</th><th>비중 그래프</th></tr></thead><tbody id="body"></tbody><tfoot><tr class="gtot"><td colspan="10" class="c" id="totline">조회 0건</td></tr></tfoot></table></div></div>
+  <div class="pb"><table style="min-width:900px"><thead><tr><th style="width:44px">No</th><th style="width:200px">협력업체</th><th style="width:90px" id="thKey">월</th><th style="width:70px">건수</th><th style="width:70px">제번수</th><th style="width:120px" data-vat="견적금액">견적금액</th><th style="width:120px" data-vat="확정금액">확정금액</th><th style="width:90px">네고율</th><th style="width:80px">비중</th><th>비중 그래프</th></tr></thead><tbody id="body"></tbody><tfoot><tr class="gtot"><td colspan="10" class="c" id="totline">조회 0건</td></tr></tfoot></table></div></div>
  <div class="pane"><div class="ph">발주 내역 <span id="detTitle" style="font-weight:400;color:#2f5f8a"></span><span class="sp" id="detInfo"></span></div>
-  <div class="pb"><table style="min-width:1000px"><thead><tr><th style="width:44px">No</th><th style="width:100px">제번</th><th style="width:110px">품번</th><th style="width:160px">품명</th><th style="width:80px">공정</th><th style="width:70px">상태</th><th style="width:90px">발주일</th><th style="width:90px">입고확정일</th><th style="width:60px">수량</th><th style="width:110px">견적금액</th><th style="width:110px">확정금액</th><th>비고</th></tr></thead><tbody id="dbody"></tbody></table></div></div>
+  <div class="pb"><table style="min-width:1000px"><thead><tr><th style="width:44px">No</th><th style="width:100px">제번</th><th style="width:110px">품번</th><th style="width:160px">품명</th><th style="width:80px">공정</th><th style="width:70px">상태</th><th style="width:90px">발주일</th><th style="width:90px">입고확정일</th><th style="width:60px">수량</th><th style="width:110px" data-vat="견적금액">견적금액</th><th style="width:110px" data-vat="확정금액">확정금액</th><th>비고</th></tr></thead><tbody id="dbody"></tbody></table></div></div>
 </div>
 <footer class="foot"><button class="btn" onclick="load()">⌕ 조회</button><button class="btn" onclick="csv()">▤ EXCEL</button><button class="btn" onclick="window.parent?.closeActive?.()">⊠ 닫기</button><span class="msg" id="message">기간과 구분을 정하고 [조회]를 누르세요.</span><span class="right" id="countText"></span></footer>
 </div>
@@ -42,9 +49,17 @@ tbody tr:nth-child(even) td{background:#fafcfd}tbody tr:hover td{background:#edf
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const msg=t=>message.textContent=t;const online=()=>!!(window.MESDB&&MESDB.online);
 const N=v=>Number(v)||0,F=v=>Math.round(N(v)).toLocaleString('ko-KR');
-let LINES=[],GROUPS=[],sel=-1;
+let LINES=[],GROUPS=[],sel=-1,loadNo=0;
 /* 확정금액: 제조원가조회와 같은 규칙 — confirm_price 가 있으면 그 값, 없으면 견적가 × (1 − 네고율) */
 const confAmt=l=>{const q=N(l.quote_price),c=l.confirm_price==null||l.confirm_price===''?null:N(l.confirm_price),n=N(l.nego_rate);return c!=null?c:Math.round(q*(1-n/100))};
+/* v507: 경리용 체크 (구분 여러 개 · 미확정만 · 확정가 빈 것만 · 부가세 10% 포함) — 보기만 바꾸고 저장하지 않는다 */
+const noConf=l=>l.confirm_price==null||l.confirm_price==='';
+const kcs=()=>[...document.querySelectorAll('input[name="kc"]:checked')].map(c=>c.value);
+const catName=()=>kcs().join('+')||cat.value;
+const VT=v=>ckVat.checked?N(v)*11/10:N(v),vatNm=t=>t+(ckVat.checked?'(부가세 포함)':'');
+function onKc(){cat.disabled=kcs().length>0;load()}
+function onUnc(){st_.disabled=ckUnc.checked;search()}
+function onVat(){sel>=0?pick(sel):search()}
 const ym=d=>d?String(d).slice(0,7):'';
 function setMonth(off){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()+off);const y=d.getFullYear(),m=d.getMonth();
  d1.value=`${y}-${String(m+1).padStart(2,'0')}-01`;const e=new Date(y,m+1,0);d2.value=`${y}-${String(m+1).padStart(2,'0')}-${String(e.getDate()).padStart(2,'0')}`;load()}
@@ -53,12 +68,16 @@ async function load(){
  for(let i=0;i<80&&!window.MESDB;i++)await new Promise(r=>setTimeout(r,50));
  if(window.MESDB&&MESDB.ready){try{await Promise.race([MESDB.ready,new Promise(r=>setTimeout(r,3000))])}catch(e){}}
  if(!online()){msg('DB 미연결 상태입니다.');return}
+ const no=++loadNo;   /* v507: 체크를 빠르게 여러 번 눌러도 마지막 조회 결과만 쓴다 */
  try{
+  const ks=kcs();
   let q='select=line_id,category,status,job_no,item_name,vendor_name,part_no,part_name,process_code,process_name,order_qty,quote_price,confirm_price,nego_rate,order_date,receipt_date,confirm_date,remark&order=vendor_name,confirm_date';
-  if(cat.value)q+=`&category=eq.${encodeURIComponent(cat.value)}`;
-  LINES=await MESDB.table('order_lines').select(q);
-  fillBase();search();msg(`${cat.value||'전체'} 발주 ${LINES.length}건을 읽었습니다.`);
- }catch(e){msg('조회 실패: '+String(e.message||e).slice(0,120))}
+  if(ks.length)q+=`&category=in.(${ks.map(encodeURIComponent).join(',')})`;
+  else if(cat.value)q+=`&category=eq.${encodeURIComponent(cat.value)}`;
+  const rs=await MESDB.table('order_lines').select(q);if(no!==loadNo)return;
+  LINES=rs;
+  fillBase();search();msg(`${catName()||'전체'} 발주 ${LINES.length}건을 읽었습니다.`);
+ }catch(e){if(no!==loadNo)return;msg('조회 실패: '+String(e.message||e).slice(0,120))}
 }
 function baseOf(j){try{return MESDB.jobSplit(j).base}catch(e){return String(j||'')}}
 /* v196: 관리제번 드롭 — 읽어 온 발주의 제번을 관리제번(A~F 공정 묶음)으로 */
@@ -70,14 +89,18 @@ function fillBase(){const sel=document.getElementById('bq');if(!sel)return;const
 function search(){
  const a=d1.value,b=d2.value,st=st_.value,by=by_.value,vq=(vq_.value||'').trim().toLowerCase(),jq=(jq_.value||'').trim().toUpperCase(),bqv=(document.getElementById('bq')||{}).value||'';
  const dateOf=l=>l.confirm_date||l.receipt_date||l.order_date||'';
+ const unc=ckUnc.checked,nop=ckNop.checked;let out=0;
  const rows=LINES.filter(l=>{
-  if(st==='입고확정'&&l.status!=='입고확정')return false;
-  if(st==='입고'&&!['입고','입고확정'].includes(l.status))return false;
-  const d=String(dateOf(l)).slice(0,10);if(a&&d&&d<a)return false;if(b&&d&&d>b)return false;if((a||b)&&!d)return false;
+  if(unc){if(l.status!=='입고')return false}
+  else if(st==='입고확정'&&l.status!=='입고확정')return false;
+  if(!unc&&st==='입고'&&!['입고','입고확정'].includes(l.status))return false;
+  if(nop&&!noConf(l))return false;
   if(vq&&!String(l.vendor_name||'').toLowerCase().includes(vq))return false;
   if(bqv&&baseOf(l.job_no)!==bqv)return false;
   if(jq&&!String(l.job_no||'').toUpperCase().includes(jq))return false;
+  const d=String(dateOf(l)).slice(0,10);if((a&&d&&d<a)||(b&&d&&d>b)||((a||b)&&!d)){out++;return false}
   return true});
+ chkOut.textContent=(unc||nop)&&out?`⚠ 기간 밖에 ${out}건 더 있습니다 — 기간을 넓혀 보세요`:'';
  thKey.textContent=by==='month'?'월':by==='job'?'제번':'';thKey.style.display=by==='vendor'?'none':'';
  const mp=new Map();
  rows.forEach(l=>{const v=l.vendor_name||'(업체 미지정)';const k=by==='month'?ym(dateOf(l)):by==='job'?(l.job_no||''):'';
@@ -88,32 +111,33 @@ function search(){
  sel=-1;render(tot,totQ,rows.length);renderDet(null);
 }
 function render(tot,totQ,n){
- const by=by_.value;
+ const by=by_.value;document.querySelectorAll('th[data-vat]').forEach(t=>{const h=vatNm(t.dataset.vat);if(t.textContent!==h)t.textContent=h});
  body.innerHTML=GROUPS.length?GROUPS.map((g,i)=>{const pct=tot?g.amt/tot*100:0;
-  return `<tr class="${i===sel?'sel':''}" onclick="pick(${i})"><td class="c">${i+1}</td><td>${esc(g.vendor)}</td><td class="c" style="${by==='vendor'?'display:none':''}">${esc(g.key)}</td><td class="num">${g.n}</td><td class="num">${g.jobs.size}</td><td class="num">${F(g.quote)}</td><td class="num"><b>${F(g.amt)}</b></td><td class="num">${g.quote?(100-g.amt/g.quote*100).toFixed(1)+'%':''}</td><td class="num">${pct.toFixed(1)}%</td><td><span class="bar" style="width:${Math.max(2,Math.round(pct*2))}px"></span></td></tr>`}).join('')
+  return `<tr class="${i===sel?'sel':''}" onclick="pick(${i})"><td class="c">${i+1}</td><td>${esc(g.vendor)}</td><td class="c" style="${by==='vendor'?'display:none':''}">${esc(g.key)}</td><td class="num">${g.n}</td><td class="num">${g.jobs.size}</td><td class="num">${F(VT(g.quote))}</td><td class="num"><b>${F(VT(g.amt))}</b></td><td class="num">${g.quote?(100-g.amt/g.quote*100).toFixed(1)+'%':''}</td><td class="num">${pct.toFixed(1)}%</td><td><span class="bar" style="width:${Math.max(2,Math.round(pct*2))}px"></span></td></tr>`}).join('')
   :'<tr><td colspan="10" class="c" style="height:90px;color:#8a97a2">조건에 맞는 발주가 없습니다.</td></tr>';
  const vendors=new Set(GROUPS.map(g=>g.vendor)).size;
- totline.textContent=GROUPS.length?`업체 ${vendors}곳 · 발주 ${n}건 · 견적 ${F(totQ)} · 확정금액 합계 ${F(tot)}원`:'조회된 자료가 없습니다.';
- sumInfo.textContent=`${d1.value||'…'} ~ ${d2.value||'…'} · ${cat.value||'전체'} · ${st_.value||'전체 상태'}`;
+ totline.textContent=GROUPS.length?`업체 ${vendors}곳 · 발주 ${n}건 · 견적 ${F(VT(totQ))} · 확정금액 합계 ${F(VT(tot))}원${ckVat.checked?' (부가세 10% 포함)':''}`:'조회된 자료가 없습니다.';
+ sumInfo.textContent=`${d1.value||'…'} ~ ${d2.value||'…'} · ${catName()||'전체'} · ${ckUnc.checked?'입고(미확정)':st_.value||'전체 상태'}${ckNop.checked?' · 확정가 빈 것':''}${ckVat.checked?' · 부가세 포함':''}`;
  countText.textContent=`${GROUPS.length}행`;
 }
 function pick(i){sel=i;render(GROUPS.reduce((s,g)=>s+g.amt,0),GROUPS.reduce((s,g)=>s+g.quote,0),GROUPS.reduce((s,g)=>s+g.n,0));renderDet(GROUPS[i])}
 function renderDet(g){
  detTitle.textContent=g?`— ${g.vendor}${g.key?' · '+g.key:''}`:'';
  const ls=g?g.lines.slice().sort((x,y)=>String(x.job_no).localeCompare(String(y.job_no))||N(x.line_id)-N(y.line_id)):[];
- dbody.innerHTML=ls.length?ls.map((l,i)=>`<tr><td class="c">${i+1}</td><td>${esc(l.job_no)}</td><td>${esc(l.part_no||'')}</td><td>${esc(l.part_name||l.item_name||'')}</td><td class="c">${esc(l.process_name||l.process_code||'')}</td><td class="c">${esc(l.status)}</td><td class="c">${esc(String(l.order_date||'').slice(0,10))}</td><td class="c">${esc(String(l.confirm_date||l.receipt_date||'').slice(0,10))}</td><td class="num">${l.order_qty??''}</td><td class="num">${F(l.quote_price)}</td><td class="num">${F(confAmt(l))}</td><td>${esc(l.remark||'')}</td></tr>`).join('')
+ dbody.innerHTML=ls.length?ls.map((l,i)=>`<tr><td class="c">${i+1}</td><td>${esc(l.job_no)}</td><td>${esc(l.part_no||'')}</td><td>${esc(l.part_name||l.item_name||'')}</td><td class="c">${esc(l.process_name||l.process_code||'')}</td><td class="c">${esc(l.status)}</td><td class="c">${esc(String(l.order_date||'').slice(0,10))}</td><td class="c">${esc(String(l.confirm_date||l.receipt_date||'').slice(0,10))}</td><td class="num">${l.order_qty??''}</td><td class="num">${F(VT(l.quote_price))}</td><td class="num">${F(VT(confAmt(l)))}</td><td>${esc(l.remark||'')}</td></tr>`).join('')
   :'<tr><td colspan="12" class="c" style="height:70px;color:#8a97a2">위 합계 행을 클릭하면 발주 내역이 나옵니다.</td></tr>';
- detInfo.textContent=ls.length?`${ls.length}건 · 확정금액 ${F(ls.reduce((s,l)=>s+confAmt(l),0))}원`:'';
+ detInfo.textContent=ls.length?`${ls.length}건 · 확정금액 ${F(VT(ls.reduce((s,l)=>s+confAmt(l),0)))}원${ckVat.checked?' (부가세 포함)':''}`:'';
 }
 function csv(){
- const by=by_.value,h=['협력업체',by==='month'?'월':by==='job'?'제번':'','건수','제번수','견적금액','확정금액','네고율','비중'].filter(Boolean);
+ const by=by_.value,h=['협력업체',by==='month'?'월':by==='job'?'제번':'','건수','제번수',vatNm('견적금액'),vatNm('확정금액'),'네고율','비중'].filter(Boolean);
  const tot=GROUPS.reduce((s,g)=>s+g.amt,0);
- const rows=GROUPS.map(g=>[g.vendor,...(by==='vendor'?[]:[g.key]),g.n,g.jobs.size,Math.round(g.quote),Math.round(g.amt),g.quote?(100-g.amt/g.quote*100).toFixed(1):'',tot?(g.amt/tot*100).toFixed(1):'']);
+ const rows=GROUPS.map(g=>[g.vendor,...(by==='vendor'?[]:[g.key]),g.n,g.jobs.size,Math.round(VT(g.quote)),Math.round(VT(g.amt)),g.quote?(100-g.amt/g.quote*100).toFixed(1):'',tot?(g.amt/tot*100).toFixed(1):'']);
  const t='﻿'+[h,...rows].map(a=>a.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n');
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv;charset=utf-8'}));a.download=`vendor_cost_${cat.value||'all'}_${d1.value||''}_${d2.value||''}.csv`;a.click();URL.revokeObjectURL(a.href);msg(`${GROUPS.length}행을 엑셀로 내보냈습니다.`)}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv;charset=utf-8'}));a.download=`vendor_cost_${catName()||'all'}_${d1.value||''}_${d2.value||''}${ckUnc.checked?'_미확정':''}${ckNop.checked?'_확정가없음':''}${ckVat.checked?'_부가세포함':''}.csv`;a.click();URL.revokeObjectURL(a.href);msg(`${GROUPS.length}행을 엑셀로 내보냈습니다.`)}
 const st_=document.getElementById('st'),by_=document.getElementById('by'),vq_=document.getElementById('vq'),jq_=document.getElementById('jq');
 d1.addEventListener('change',search);d2.addEventListener('change',search);
 window.MES={search:load,csv,setMessage:msg,reload:load};
+cat.disabled=kcs().length>0;st_.disabled=ckUnc.checked;   /* 새로고침 때 브라우저가 체크를 되살린 경우에도 맞춘다 */
 (function(){const d=new Date();d1.value=`${d.getFullYear()}-01-01`;d2.value=d.toLocaleDateString('sv-SE')})();
 renderDet(null);load();
 </script>
