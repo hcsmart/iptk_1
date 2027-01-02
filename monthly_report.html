@@ -11,12 +11,17 @@
 .filters{padding:7px 14px;border-bottom:1px solid var(--line2);background:#fafbfc;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.label{font-weight:700}.field{height:26px;border:1px solid #b7c2cb;background:#fff;padding:0 6px;outline:none}.field:focus{border-color:#4e88bb}
 .btn{height:28px;min-width:70px;border:1px solid #9ca9b5;background:linear-gradient(#fff,#dfe6eb);cursor:pointer;padding:0 10px}.btn:hover{background:#fff}.btn.primary{background:linear-gradient(#f9ffff,#d2e7f6);color:#1e5e91;font-weight:700}.btn:disabled{opacity:.5;cursor:default}
 .body{flex:1;min-height:0;overflow:auto;padding:10px 14px;background:#eef2f5}
-.tc{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px;align-items:start}.tc>div:first-child{overflow:auto}
-.bc{border:1px solid var(--line2);padding:6px 10px 8px;background:#fff}.bc+table,.in>table+.bc{margin-top:8px}.bct{font-size:11px;color:#405266;font-weight:600;text-align:center;margin-bottom:5px}
-.br{display:grid;grid-template-columns:96px minmax(0,1fr) 96px;gap:6px;align-items:center;height:19px;font-size:11px}.bk{color:#405266;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
-.bb{height:11px;border-left:1px solid #9aa7b3}.bb i{display:block;height:100%;background:#4472C4;min-width:1px}.bv{color:#33424f;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bc{border:1px solid var(--line2);padding:6px 10px 8px;background:#fff}.bct{font-size:11px;color:#405266;font-weight:600;text-align:center;margin-bottom:5px}
+/* v509: 보고 항목 체크 줄 · 그래프(위) + 표(아래) */
+.filt{padding:6px 14px;background:#fafbfc;border-bottom:1px solid var(--line2);display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap}.fgrp{display:flex;align-items:center;gap:5px}.lb{font-weight:700;white-space:nowrap}
+.chk label{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;cursor:pointer}.chk input{margin:0;width:15px;height:15px;cursor:pointer}.chk .fgrp{gap:5px 12px;flex-wrap:wrap}.chk .bar2{border-left:1px solid #b7c2cb;padding-left:14px}
+.in>.bc,.sub>.bc,.gr{margin-bottom:8px}.gr{display:flex;flex-wrap:wrap;gap:10px}.gr>.bc{flex:1 1 460px;min-width:0}.gr>.pie{flex:0 1 500px}.pie{display:flex;flex-direction:column;align-items:center}
+.hb{max-width:900px;margin:0 auto}.br{display:grid;grid-template-columns:110px minmax(0,1fr) 92px;gap:6px;align-items:center;height:18px;font-size:11px}.bk{color:#405266;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}.bb{height:11px;border-left:1px solid #9aa7b3}.bb i{display:block;height:100%;background:#4472C4}.bv{color:#33424f;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sub b{display:block;margin-bottom:4px}.cols3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:10px 14px;align-items:start}.neg{color:#b3261e;font-weight:700}
+.vc{display:flex;justify-content:center;border-bottom:1px solid #9aa7b3;height:138px;align-items:flex-end}.vg{flex:1 1 0;min-width:0;max-width:210px;display:flex;justify-content:center;align-items:flex-end;gap:2px;height:100%}
+.vb{flex:1 1 0;min-width:0;max-width:46px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}.vb span{font-size:10.5px;line-height:14px;color:#33424f;white-space:nowrap;font-variant-numeric:tabular-nums}.vb i{display:block;width:100%}
+.vl{display:flex;justify-content:center;font-size:11px;color:#405266;margin-top:3px}.vl span{flex:1 1 0;min-width:0;max-width:210px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
 .lg{display:flex;gap:14px;justify-content:center;font-size:11px;color:#405266;margin-bottom:2px}.lg i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:4px}
-@media(max-width:1000px){.tc{grid-template-columns:1fr}}
 .sumt td{font-size:13px}.sumt tbody th{font-weight:600}
 .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:10px}
 .kpi{background:#fff;border:1px solid var(--line2);border-left:4px solid var(--blue);padding:8px 10px}.kpi small{display:block;color:#6b7885;font-size:11px}.kpi b{display:block;font-size:18px;margin-top:2px;color:#1f3a56}.kpi i{font-style:normal;color:#8795a1;font-size:11px}
@@ -40,8 +45,13 @@ textarea{width:100%;min-height:70px;border:1px solid #b7c2cb;padding:6px;resize:
     <span class="label">고객사</span><select id="custQ" class="field" style="width:160px" title="수주등록의 고객사. 비우면 전체"><option value="">전체</option></select>
     <span class="label">관리제번</span><select id="baseQ" class="field" style="width:210px" onchange="load()" title="관리제번을 고르면 그 금형(공정 A·B·C… 전체)의 자료만 모읍니다. 비우면 전체"><option value="">전체</option></select>
     <button class="btn" onclick="load()">⌕ 조회</button>
-    <button class="btn primary" id="btnPpt" onclick="makePpt()" title="아래 미리보기 내용을 PowerPoint 파일로 내려받습니다">▤ PPT 내려받기</button>
+    <button class="btn primary" id="btnPpt" onclick="makePpt()" title="체크한 보고 항목을 PowerPoint 파일로 내려받습니다">▤ PPT 내려받기</button>
     <span style="color:#6b7885;font-size:11px;margin-left:8px">※ 수주일·납품완료일·입고확정일·작업일·사유일이 보고 월에 속한 자료를 모읍니다. 특이사항은 아래 칸에 적으면 마지막 장에 들어갑니다.</span>
+  </section>
+  <section class="filt chk">
+    <span class="fgrp"><span class="lb" title="체크한 항목만 화면과 PPT 에 나옵니다. 맨 위 월간 실적표는 항상 나옵니다">보고 항목</span><label><input type="checkbox" id="ckAll" onchange="pickAll(this.checked)" checked>전체</label></span>
+    <span class="fgrp bar2" id="rgBox"></span>
+    <span class="fgrp bar2"><label title="「해당 없음」인 표를 화면과 PPT 에서 뺍니다"><input type="checkbox" id="ckEmpty" onchange="render()">빈 항목 숨김</label></span>
   </section>
   <div class="body" id="body"><div class="none">보고 월을 고르고 [조회]를 누르세요.</div></div>
   <footer class="foot"><button class="btn" onclick="load()">⌕ 조회</button><button class="btn primary" onclick="makePpt()">▤ PPT 내려받기</button><button class="btn" onclick="window.parent?.closeActive?.()">⊠ 닫 기</button><span class="msg" id="message">준비</span></footer>
@@ -56,6 +66,20 @@ const baseOf=j=>{const m=/^(.*\d)([A-Z])$/.exec(String(j||'').trim());return m?m
 const confAmt=l=>{const q=N(l.quote_price),c=(l.confirm_price==null||l.confirm_price==='')?null:N(l.confirm_price),n=N(l.nego_rate);return c!=null?c:Math.round(q*(1-n/100))};
 const COMPANY='IPTK';
 let R=null;   /* 집계 결과 */
+/* v509: 보고 항목 묶음 — 체크한 묶음만 화면·PPT 에 나온다 */
+const GRPS=[['ord','수주·납품','1. 신규 수주 · 2. 납품·완료 금형 · 7. 수리·개조 수주'],['prog','진행 현황','3. 진행 중 금형 · 8. 다음 달 납기 예정'],['buy','매입·외주','4. 매입 현황 · 업체별 매입 상위 · 10. 가공비 정산 마감 · 12. 동일부품 단가비교'],
+ ['work','사내 공수·경비','5. 사내 공수 · 경비 · 5-1. 조립 · 5-2. T/O · 5-3. 검사'],['cust','고객사별','6. 고객사별 · 15. 고객사 금형비 정산'],['cost','제조원가','11. 부품제작원가 정산 · 11-2. 품번별 · 11-3. 월별 추이 · 13. 금형유지비용 · 14. 신작 금형 제조원가'],['memo','특이사항','16. 특이사항 · 다음 달 계획']];
+/* 항목 → [묶음, 자료가 있는지] */
+const SECS={leg:['ord',r=>r.legN],s1:['ord',r=>r.newOrd.length],s2:['ord',r=>r.doneM.length],s7:['ord',r=>r.repair.length],s3:['prog',r=>r.prog.length],s8:['prog',r=>r.nextDue.length],
+ s4:['buy',r=>sum(r.byCat,x=>x.n)],s4v:['buy',r=>r.byVen.length],s10:['buy',r=>r.close.inN+r.close.confN+r.close.unN+r.close.openN+r.close.houseN],s12:['buy',r=>r.cmp.length],
+ s5:['work',r=>sum(r.byWork,x=>x.n)],s5e:['work',r=>r.byExp.length],s51:['work',r=>r.byAsm.length],s52:['work',r=>r.byTo.length],s53:['work',r=>r.byInsp.length],
+ s6:['cust',r=>r.byCust.length],s15:['cust',r=>r.custSettle.length],
+ s11:['cost',r=>r.byEq.length+r.byOutProc.length+r.outVen.length],s112:['cost',r=>r.byModel.length],s113:['cost',r=>r.trend.some(t=>t.tot)],s13:['cost',r=>r.maint.length],s14:['cost',r=>r.newCost.length],s16:['memo',()=>1]};
+rgBox.innerHTML=GRPS.map(([k,t,d])=>`<label title="${d}"><input type="checkbox" name="rg" value="${k}" onchange="pickOne()" checked>${t}</label>`).join('');
+const RG=()=>[...document.querySelectorAll('input[name=rg]')];
+const on=k=>{const [g,has]=SECS[k];return RG().some(c=>c.checked&&c.value===g)&&(!ckEmpty.checked||!!has(R))};
+function pickAll(v){RG().forEach(c=>c.checked=v);pickOne()}
+function pickOne(){const n=RG().filter(c=>c.checked).length;ckAll.checked=n===GRPS.length;ckAll.indeterminate=n>0&&n<GRPS.length;render()}
 async function waitDB(){for(let i=0;i<80&&!window.MESDB;i++)await new Promise(r=>setTimeout(r,50));if(window.MESDB&&MESDB.ready){try{await Promise.race([MESDB.ready,new Promise(r=>setTimeout(r,3000))])}catch(e){}}}
 function nextYM(ym){const [y,m]=ym.split('-').map(Number);const d=new Date(y,m,1);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`}
 function prevYM(ym){const [y,m]=ym.split('-').map(Number);const d=new Date(y,m-2,1);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`}
@@ -94,17 +118,19 @@ async function load(){
   /* 기존 양산 금형(일괄등록 · 수리 유형인데 원 금형·수주일이 없는 건)은 수주·납품·진행 목록에서 뺀다. 매입·공수·경비는 그대로 (IPTK 는 보통 해당 없음) */
   const LEG=new Set((so||[]).filter(r=>/^기존금형 일괄등록/.test(String(r.remark||''))||(r.order_type==='수리'&&!r.origin_base&&!r.order_date)).map(r=>r.job_no));
   const S=(so||[]).filter(r=>okJ(r.job_no)&&!LEG.has(r.job_no));
+  /* v509: 완료일이 오늘보다 뒤로 미리 적힌 건은 아직 완료가 아니다 — 「3. 진행 중 금형」(job_progress_view)과 같은 기준 */
+  const TD=new Date().toLocaleDateString('sv-SE'),past=v=>{const d=D(v);return d&&d<=TD?d:''},DC=r=>past(r.delivery_completed_date)||past(r.completion_date);
   /* 관리제번 단위로 묶기 (A·B·C 공정 제번은 한 금형) */
-  const grp=rows=>{const m=new Map();rows.forEach(r=>{const b=baseOf(r.job_no);let g=m.get(b);if(!g){g={base:b,jobs:[],cust:CU(r.job_no),model:r.model||'',name:r.product_name||r.item_name||'',type:r.order_type||'',odate:D(r.order_date),due:D(r.delivery_planned_date),s1:D(r.s1_planned_date),done:D(r.delivery_completed_date)||D(r.completion_date),price:0,sale:0,quote:0,origin:r.origin_base||'',dev:r.development_type||'',mp:r.mass_production_vendor_name||'',status:r.order_status||''};m.set(b,g)}g.jobs.push(r.job_no);g.price+=N(r.order_price);g.sale+=N(r.sales_price);g.quote+=N(r.quotation_price);if(!g.model&&r.model)g.model=r.model;if(!g.due&&r.delivery_planned_date)g.due=D(r.delivery_planned_date)});return [...m.values()]};
+  const grp=rows=>{const m=new Map();rows.forEach(r=>{const b=baseOf(r.job_no);let g=m.get(b);if(!g){g={base:b,jobs:[],cust:CU(r.job_no),model:r.model||'',name:r.product_name||r.item_name||'',type:r.order_type||'',odate:D(r.order_date),due:D(r.delivery_planned_date),s1:D(r.s1_planned_date),done:DC(r),price:0,sale:0,quote:0,origin:r.origin_base||'',dev:r.development_type||'',mp:r.mass_production_vendor_name||'',status:r.order_status||''};m.set(b,g)}g.jobs.push(r.job_no);g.price+=N(r.order_price);g.sale+=N(r.sales_price);g.quote+=N(r.quotation_price);if(!g.model&&r.model)g.model=r.model;if(!g.due&&r.delivery_planned_date)g.due=D(r.delivery_planned_date)});return [...m.values()]};
   const newOrd=grp(S.filter(r=>YM(r.order_date)===ym)).sort((a,b)=>a.odate.localeCompare(b.odate)||a.base.localeCompare(b.base));
-  const doneM=grp(S.filter(r=>YM(r.delivery_completed_date)===ym||(!r.delivery_completed_date&&YM(r.completion_date)===ym))).sort((a,b)=>a.done.localeCompare(b.done));
-  const nextDue=grp(S.filter(r=>YM(r.delivery_planned_date)===nextYM(ym)&&!r.delivery_completed_date&&r.order_status!=='취소')).sort((a,b)=>a.due.localeCompare(b.due));
+  const doneM=grp(S.filter(r=>YM(DC(r))===ym)).sort((a,b)=>a.done.localeCompare(b.done));
+  const futN=grp(S.filter(r=>{const d=D(r.delivery_completed_date)||D(r.completion_date);return !DC(r)&&YM(d)===ym})).length;   /* 완료일만 미리 적힌 금형 */
+  const nextDue=grp(S.filter(r=>YM(r.delivery_planned_date)===nextYM(ym)&&!past(r.delivery_completed_date)&&r.order_status!=='취소')).sort((a,b)=>a.due.localeCompare(b.due));
   const repair=newOrd.filter(g=>/수리|개조/.test(g.type));
   /* 매입(입고확정) */
   const L=(ol||[]).filter(l=>okJ(l.job_no)&&YM(l.confirm_date)===ym);
   const CATS=['원재료','구매품','외주가공','외주설계','외주SET'];
   const byCat=CATS.map(c=>({cat:c==='외주SET'?'SET외주':c,n:L.filter(l=>l.category===c).length,amt:sum(L.filter(l=>l.category===c),confAmt)}));
-  const prevL=(ol||[]).filter(l=>okJ(l.job_no)&&YM(l.confirm_date)===prevYM(ym));
   const byVen=[...L.reduce((m,l)=>{const v=String(l.vendor_name||'(업체없음)').trim();const o=m.get(v)||{ven:v,n:0,amt:0};o.n++;o.amt+=confAmt(l);m.set(v,o);return m},new Map()).values()].sort((a,b)=>b.amt-a.amt);
   /* 사내 공수 */
   const Dm=(dr||[]).filter(r=>okJ(r.job_no)&&YM(r.work_date)===ym);
@@ -206,7 +232,7 @@ async function load(){
   const nC=agg(OLc.filter(l=>isNew(l.job_no)),DRc.filter(r=>isNew(r.job_no)),EXc.filter(e=>isNew(e.job_no)));
   const nb=new Set([...nM.keys()]);doneM.filter(g=>g.type==='신작').forEach(g=>nb.add(g.base));prog.filter(g=>g.type==='신작').forEach(g=>nb.add(g.base));
   const newCost=[...nb].map(b=>{const c=nC.get(b)||{mat:0,out:0,dex:0,lab:0,min:0,exp:0,tot:0};const rows=(so||[]).filter(r=>baseOf(r.job_no)===b);const r0=rows[0]||{};
-   const price=sum(rows,r=>r.order_price),done=rows.map(r=>D(r.delivery_completed_date)).filter(Boolean).sort().pop()||'';
+   const price=sum(rows,r=>r.order_price),done=rows.map(r=>past(r.delivery_completed_date)).filter(Boolean).sort().pop()||'';
    return {base:b,cust:CU(r0.job_no),model:r0.model||'',mold:r0.mold_type_name||'',mat:c.mat,out:c.out,dex:c.dex,lab:c.lab,min:c.min,exp:c.exp,tot:c.tot,mon:(nM.get(b)||{}).tot||0,
      price,rate:price?Math.round(c.tot/price*1000)/10:null,st:done?(YM(done)===ym?'이달 납품':'납품'):'진행'}})
    .filter(o=>{const r=(so||[]).find(x=>baseOf(x.job_no)===o.base);return !r||okJ(r.job_no)})
@@ -216,75 +242,105 @@ async function load(){
   doneM.forEach(g=>{ca(g.cust,'doneN',1);ca(g.cust,'mold',g.price);ca(g.cust,'sale',g.sale)});
   nM.forEach(o=>ca(o.cust,'newC',o.tot));mM.forEach(o=>ca(o.cust,'maint',o.tot));
   const custSettle=[...CS.values()].map(o=>(o.cost=o.newC+o.maint,o)).filter(o=>o.doneN||o.cost).sort((a,b)=>(b.mold+b.cost)-(a.mold+a.cost));
-  R={ym,cu,bq,newOrd,doneM,nextDue,repair,byCat,byVen,byWork,byAsm,byInsp,byTo,model:j=>MODEL.get(j)||'',byExp,prog,late,byCust,legBuy,legN,
+  /* v509: 월간 실적표 — 이번 달 · 전월 · 올해 누계와 최근 6개월. 이번 달 칸은 아래 1~5 항목의 합계와 같은 기준 */
+  const stat=k=>{const o=grp(S.filter(r=>YM(r.order_date)===k)),d=grp(S.filter(r=>YM(DC(r))===k)),b=ol.filter(l=>okJ(l.job_no)&&CATS.includes(l.category)&&YM(l.confirm_date)===k),
+    w=(dr||[]).filter(r=>okJ(r.job_no)&&WT.includes(r.work_type||'가공')&&YM(r.work_date)===k),e=(ex||[]).filter(x=>okJ(x.job_no)&&YM(x.reason_date||x.reg_date)===k);
+   return {ym:k,ordN:o.length,ordAmt:sum(o,g=>g.price),doneN:d.length,doneAmt:sum(d,g=>g.price),buyN:b.length,buyAmt:sum(b,confAmt),workMin:sum(w,r=>r.work_minutes),workAmt:sum(w,LAB),expK:[...new Set(e.map(x=>x.reason_name||'기타'))],expAmt:sum(e,x=>x.amount)}};
+  const hist=[];for(let k=ym,i=0;i<6;i++,k=prevYM(k))hist.unshift(stat(k));
+  const ytd=trend.map(t=>stat(t.ym)).reduce((a,x)=>{for(const k in x)if(typeof x[k]==='number')a[k]=(a[k]||0)+x[k];a.expK=[...new Set([...(a.expK||[]),...x.expK])];return a},{});
+  R={ym,cu,bq,futN,hist,cur:hist[5],prv:hist[4],ytd,thisYr:yr===TD.slice(0,4),newOrd,doneM,nextDue,repair,byCat,byVen,byWork,byAsm,byInsp,byTo,model:j=>MODEL.get(j)||'',byExp,prog,late,byCust,legBuy,legN,
      close,unconf,byProc,procTot,outVen,byEq,eqTot,byOutProc,outTot,byModel,pcTot,trend,pc,cmp,maint,maintTot:sum(maint,x=>x.tot),newCost,newMonTot:sum(newCost,x=>x.mon),custSettle,
-     buyTot:sum(byCat,x=>x.amt),buyPrev:sum(prevL,confAmt),laborTot:sum(byWork,x=>x.amt),laborMin:sum(byWork,x=>x.min),expTot:sum(Em,e=>e.amount),
+     buyTot:sum(byCat,x=>x.amt),buyPrev:hist[4].buyAmt,laborTot:sum(byWork,x=>x.amt),laborMin:sum(byWork,x=>x.min),expTot:sum(Em,e=>e.amount),
      ordAmt:sum(newOrd,g=>g.price),doneAmt:sum(doneM,g=>g.price),progN:prog.length,lateN:late.length};
   render();msg(`${ym} 집계 — 신규 수주 ${newOrd.length}건 · 납품 ${doneM.length}건 · 매입 ${L.length}건 · 진행 중 ${prog.length}건`);
  }catch(e){msg('집계 실패: '+String(e.message||e).slice(0,120))}
 }
 
 /* ── 미리보기 ── */
-/* 표 옆 그래프 — 단색 가로 막대 · 꺾은선 */
-const BAR=(title,items,o={})=>{items=items.filter(x=>x.k!=null);if(!items.some(x=>x.v>0))return '';const mx=o.max||Math.max(...items.map(x=>x.v));const fv=o.fv||(v=>F(v));
- return `<div class="bc"><div class="bct">${esc(title)}</div>${items.map(x=>`<div class="br" title="${esc(x.k)} : ${esc(fv(x.v))}"><span class="bk">${esc(x.k)}</span><span class="bb"><i style="width:${Math.max(0,Math.min(100,x.v/mx*100)).toFixed(1)}%${x.c?';background:'+x.c:''}"></i></span><span class="bv">${esc(fv(x.v))}</span></div>`).join('')}</div>`};
-const LINE=(title,labs,series)=>{const all=series.flatMap(z=>z.v);if(!labs.length||!all.some(v=>v>0))return '';
- const W=900,Hh=210,L=62,Rr=16,Tp=10,B=26,raw=Math.max(...all)/4,p=Math.pow(10,Math.floor(Math.log10(raw))),st=[1,2,2.5,5,10].map(m=>m*p).find(v=>v>=raw),mx=st*4;
- const X=i=>labs.length===1?(L+W-Rr)/2:L+(W-L-Rr)*i/(labs.length-1),Y=v=>Tp+(Hh-Tp-B)*(1-v/mx);
- let g='';for(let i=0;i<=4;i++){const y=Y(st*i);g+=`<line x1="${L}" x2="${W-Rr}" y1="${y}" y2="${y}" stroke="${i?'#e3e8ed':'#9aa7b3'}"/><text x="${L-6}" y="${y+4}" text-anchor="end" font-size="11" fill="#6b7885">${F(Math.round(st*i/10000))}</text>`}
- labs.forEach((t,i)=>{g+=`<text x="${X(i)}" y="${Hh-8}" text-anchor="middle" font-size="11" fill="#6b7885">${esc(t)}</text>`});
+/* 표 위 그래프 — 월별·비교는 세로 막대, 순위는 가로 막대, 비중은 원형, 추이는 꺾은선 */
+/* v509: 세로 막대. 금액은 만원으로 줄여 적고 정확한 값은 아래 표와 마우스 올림에. VBAR(제목, 이름들, [{n,c,v}]) · BAR 는 값이 하나일 때 */
+const C1='#4472C4',C2='#ED7D31',C3='#2E9E8F';   /* 수주 · 매입/원가 · 납품 */
+const LG=sers=>sers.length>1?`<div class="lg">${sers.map(z=>`<span><i style="background:${z.c}"></i>${esc(z.n)}</span>`).join('')}</div>`:'';
+const UNIT=m=>m>=100000?{u:10000,n:'만원',d:m<10000000?1:0}:{u:1,n:'원',d:0};
+const VBAR=(title,keys,sers,o={})=>{const m=Math.max(0,...sers.flatMap(z=>z.v));if(!(m>0))return '';const U=UNIT(m),mx=o.pct?100:m,lab=v=>o.pct?v+'%':(v/U.u).toLocaleString('ko-KR',{maximumFractionDigits:U.d}),full=v=>o.pct?v+'%':F(v)+'원';
+ return `<div class="bc"><div class="bct">${esc(title)}${o.pct?'':` (단위: ${U.n})`}</div>${LG(sers)}<div class="vc">${keys.map((k,i)=>`<div class="vg">${sers.map(z=>{const v=z.v[i];return `<div class="vb" title="${esc(k)}${z.n?' '+esc(z.n):''} : ${full(v)}"><span>${v>0||o.pct?lab(v):''}</span>${v>0?`<i style="height:${Math.max(1,Math.min(1,v/mx)*120).toFixed(1)}px;background:${(z.cs||[])[i]||z.c}"></i>`:''}</div>`}).join('')}</div>`).join('')}</div><div class="vl">${keys.map(k=>`<span title="${esc(k)}">${esc(k)}</span>`).join('')}</div></div>`};
+/* 순위는 가로 막대 (HBAR) */
+const HBAR=(title,items)=>{const m=Math.max(0,...items.map(x=>x.v));if(!(m>0))return '';
+ return `<div class="bc"><div class="bct">${esc(title)} (단위: 원)</div><div class="hb">${items.map(x=>`<div class="br" title="${esc(x.k)} : ${F(x.v)}원"><span class="bk">${esc(x.k)}</span><span class="bb">${x.v>0?`<i style="width:${(x.v/m*100).toFixed(1)}%"></i>`:''}</span><span class="bv">${F(x.v)}</span></div>`).join('')}</div></div>`};
+/* 비중은 원형 (PIE) — 금액이 있는 부분이 둘 이상일 때만. 3% 미만이거나 작은 것이 많으면 「그 외」로 묶는다. 색은 표의 줄 순서를 따른다 */
+const PC=['#4472C4','#ED7D31','#2E9E8F','#8E5BB5','#D9A300','#C2497A'],PGR='#9AA5B1',PB=['#2F5597','#5B84CF','#8FABE0','#B4C7EB','#D3DEF4'];   /* PB: 수주 비중 — 옆 막대의 수주(파랑)와 같은 계열 */
+const PARTS=(items,pal=PC)=>{const a=items.map((x,i)=>({k:String(x.k),v:N(x.v),c:pal[i]}));if(a.some(x=>x.v<0))return [];const p=a.filter(x=>x.v>0),tot=sum(p,x=>x.v);if(p.length<2)return [];
+ const big=new Set([...p].sort((x,y)=>y.v-x.v).slice(0,p.length>pal.length?pal.length-1:pal.length).filter(x=>x.v/tot>=.03)),rest=p.filter(x=>!big.has(x));if(rest.length===1)big.add(rest[0]);
+ const out=p.filter(x=>big.has(x)),used=new Set(out.map(x=>x.c).filter(Boolean));out.forEach(x=>{if(!x.c){x.c=pal.find(c=>!used.has(c))||PGR;used.add(x.c)}});
+ if(rest.length>1)out.push({k:`그 외 ${rest.length}개`,v:sum(rest,x=>x.v),c:PGR});return out.map(x=>({...x,p:Math.round(x.v/tot*1000)/10}))};
+const PIE=(title,items,pal)=>{const a=PARTS(items,pal);if(!a.length)return '';const tot=sum(a,x=>x.v),W=480,Hh=172,cx=W/2,cy=Hh/2,r=66,pt=(q,d)=>[cx+d*Math.sin(q),cy-d*Math.cos(q)];let q=0,g='';
+ const lb=a.map(x=>{const q0=q,q1=q+=x.v/tot*2*Math.PI,m=(q0+q1)/2,[x0,y0]=pt(q0,r),[x1,y1]=pt(q1,r);
+  g+=`<path d="M${cx},${cy}L${x0.toFixed(2)},${y0.toFixed(2)}A${r},${r} 0 ${q1-q0>Math.PI?1:0} 1 ${x1.toFixed(2)},${y1.toFixed(2)}Z" fill="${x.c}" stroke="#fff" stroke-width="2"><title>${esc(x.k)} : ${F(x.v)}원 (${x.p}%)</title></path>`;
+  return {x,m,R:m<=Math.PI,y:pt(m,r+12)[1]}});
+ /* 이름표가 겹치지 않게 좌우로 나눠 위아래로 벌린다 */
+ [true,false].forEach(S=>{const z=lb.filter(l=>l.R===S).sort((u,v)=>u.y-v.y);z.forEach((l,i)=>l.y=Math.max(l.y,i?z[i-1].y+15:9));for(let i=z.length-1;i>=0;i--)z[i].y=Math.min(z[i].y,i===z.length-1?Hh-8:z[i+1].y-15)});
+ lb.forEach(({x,m,R:S,y})=>{const [ax,ay]=pt(m,r+1),ex=S?cx+r+16:cx-r-16,nm=x.k.length>10?x.k.slice(0,9)+'…':x.k;g+=`<polyline points="${ax.toFixed(1)},${ay.toFixed(1)} ${ex},${y.toFixed(1)}" fill="none" stroke="#9aa7b3"/><text x="${S?ex+4:ex-4}" y="${(y+4).toFixed(1)}" text-anchor="${S?'start':'end'}" font-size="12" fill="#33424f">${esc(nm)} <tspan font-weight="700">${x.p}%</tspan></text>`});
+ return `<div class="bc pie"><div class="bct">${esc(title)}</div><svg viewBox="0 0 ${W} ${Hh}" style="width:100%;max-width:${W}px;display:block;margin:0 auto" role="img" aria-label="${esc(title)}">${g}</svg></div>`};
+const ROW=(...a)=>{a=a.filter(Boolean);return a.length>1?`<div class="gr">${a.join('')}</div>`:a.join('')};
+const BAR=(title,items,o)=>VBAR(title,items.map(x=>x.k),[{c:C1,cs:items.map(x=>x.c),v:items.map(x=>x.v)}],o);
+const MBAR=(title,keys,sers)=>VBAR(title,keys,sers);
+const LINE=(title,labs,series)=>{const m=Math.max(0,...series.flatMap(z=>z.v));if(!labs.length||!(m>0))return '';
+ const W=1200,Hh=180,L=70,Rr=30,Tp=12,B=24,U=UNIT(m),raw=m/4,p=Math.pow(10,Math.floor(Math.log10(raw))),st=[1,2,2.5,5,10].map(x=>x*p).find(v=>v>=raw),mx=st*4,X=i=>labs.length===1?(L+W-Rr)/2:L+30+(W-L-Rr-60)*i/(labs.length-1),Y=v=>Tp+(Hh-Tp-B)*(1-v/mx);
+ let g='';for(let i=0;i<=4;i++){const y=Y(st*i);g+=`<line x1="${L}" x2="${W-Rr}" y1="${y}" y2="${y}" stroke="${i?'#e3e8ed':'#9aa7b3'}"/><text x="${L-6}" y="${y+4}" text-anchor="end" font-size="11" fill="#6b7885">${(st*i/U.u).toLocaleString('ko-KR',{maximumFractionDigits:1})}</text>`}
+ labs.forEach((t,i)=>{g+=`<text x="${X(i)}" y="${Hh-7}" text-anchor="middle" font-size="11" fill="#6b7885">${esc(t)}</text>`});
  series.forEach(z=>{g+=`<polyline fill="none" stroke="${z.c}" stroke-width="2" points="${z.v.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/>`+z.v.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="4" fill="${z.c}" stroke="#fff" stroke-width="1.5"><title>${esc(labs[i])} ${esc(z.n)} : ${F(v)}원</title></circle>`).join('')});
- return `<div class="bc" style="margin-top:8px"><div class="bct">${esc(title)} (단위: 만원)</div><div class="lg">${series.map(z=>`<span><i style="background:${z.c}"></i>${esc(z.n)}</span>`).join('')}</div><svg viewBox="0 0 ${W} ${Hh}" style="width:100%;max-width:${W}px;display:block;margin:0 auto" role="img" aria-label="${esc(title)}">${g}</svg></div>`};
+ return `<div class="bc"><div class="bct">${esc(title)} (단위: ${U.n})</div>${LG(series)}<svg viewBox="0 0 ${W} ${Hh}" style="width:100%;max-width:${W}px;display:block;margin:0 auto" role="img" aria-label="${esc(title)}">${g}</svg></div>`};
 /* 다음 단계 문구를 보고서 말투로 — 「…을 등록하세요.」 → 「… 등록 필요」 */
 function NX(t){return String(t||'').replace(/[을를]\s*만드세요\.?/g,' 만들기 필요').replace(/[을를]\s*([^\s.]+?)(?:하세요|해 주세요)\.?/g,' $1 필요').replace(/([^\s.]+?)(?:하세요|해 주세요)\.?/g,'$1 필요').replace(/\s{2,}/g,' ').trim()}
-const SIDE=(t,c)=>c?`<div class="tc"><div>${t}</div>${c}</div>`:t;
+const GT=(c,t)=>c+t;   /* 그래프 위 · 표 아래 */
 const T=(h,rows,cls)=>rows.length?`<table><thead><tr>${h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((v,i)=>`<td class="${(cls||[])[i]||''}">${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'<div class="none">해당 없음</div>';
+/* v509: 월간 실적표 줄 — 화면·PPT 가 같이 쓴다. [구분, 이번 달 건수·금액, 전월 건수·금액, 증감 금액·비율, 누계 건수·금액] */
+const SGN=v=>(v>0?'+':'')+F(v);
+const sumRows=()=>{const c=R.cur,p=R.prv,y=R.ytd,row=(t,n,a)=>{const d=c[a]-p[a];return [t,n(c),F(c[a]),n(p),F(p[a]),SGN(d),p[a]?(d>0?'+':'')+(d/p[a]*100).toFixed(1)+'%':'-',n(y),F(y[a])]};
+ return [row('신규 수주',x=>x.ordN+'건','ordAmt'),row('납품·완료 금형',x=>x.doneN+'건','doneAmt'),row('매입 (입고확정)',x=>x.buyN+'건','buyAmt'),row('사내 공수',x=>H(x.workMin)+'h','workAmt'),row('경비',x=>x.expK.length+'항목','expAmt'),
+  ['진행 중 금형 (오늘 기준)',R.progN+'건',`납기 지연 ${R.lateN}건`,'-','-','-','-','-','-']]};
+const mLab=k=>Number(k.slice(5))+'월',sumHead=()=>[`이번 달 (${mLab(R.ym)})`,`전월 (${R.prv.ym.slice(0,4)}년 ${mLab(R.prv.ym)})`,'전월 대비 증감',`${R.thisYr?'올해':R.ym.slice(0,4)+'년'} 누계 (${R.ym.slice(5)==='01'?'1월':'1~'+mLab(R.ym)})`];
+const doneNote=()=>`납품완료일(없으면 정산완료일) 기준 · 오늘까지 완료분 · ${R.doneM.length}건 · ${F(R.doneAmt)}원${R.futN?` · 완료일이 아직 안 된 ${R.futN}건 제외`:''}`;
 function render(){
  if(!R)return;const b=document.getElementById('body');const ymK=`${R.ym.slice(0,4)}년 ${Number(R.ym.slice(5))}월`;
- b.innerHTML=`
- <div style="display:flex;justify-content:flex-end;margin-bottom:8px"><table style="width:auto;background:#fff"><tr><th rowspan="3" style="width:28px">결<br>재</th>${['작성','검토','확인','승인'].map(t=>`<th style="width:78px">${t}</th>`).join('')}</tr><tr>${'<td style="height:44px"></td>'.repeat(4)}</tr><tr>${'<td class="c" style="color:#9aa4b5;font-size:10px">/</td>'.repeat(4)}</tr></table></div>
- <div class="sec"><h3>월간 요약 <span>아래 1~16 항목의 이달 합계</span></h3><div class="in"><table class="sumt">
-  <thead><tr><th style="width:110px">구분</th><th>신규 수주</th><th>납품·완료 금형</th><th>매입 (입고확정)</th><th>사내 공수</th><th>경비</th><th>진행 중 금형</th></tr></thead>
-  <tbody><tr><th>건수·시간</th><td class="c">${R.newOrd.length}건</td><td class="c">${R.doneM.length}건</td><td class="c">${sum(R.byCat,x=>x.n)}건</td><td class="c">${H(R.laborMin)}h</td><td class="c">${R.byExp.length}항목</td><td class="c">${R.progN}건</td></tr>
-  <tr><th>금액 (원)</th><td class="r">${F(R.ordAmt)}</td><td class="r">${F(R.doneAmt)}</td><td class="r">${F(R.buyTot)}</td><td class="r">${F(R.laborTot)}</td><td class="r">${F(R.expTot)}</td><td class="c">-</td></tr>
-  <tr><th>비고</th><td></td><td></td><td class="c">전월 ${F(R.buyPrev)}</td><td></td><td></td><td class="c"${R.lateN?' style="color:#b3261e;font-weight:700"':''}>납기 지연 ${R.lateN}건</td></tr></tbody></table></div></div>
- ${R.legN?`<div class="sec" style="border-left:4px solid #8a4f08"><h3>기존 양산 금형 <span>일괄등록 ${R.legN}개 — 수주·납품·진행 목록에서는 뺐고, 이달 수리 매입 ${F(R.legBuy)}원은 매입에 포함</span></h3></div>`:''}
- <div class="sec"><h3>1. 신규 수주 <span>${ymK} 수주일 기준 · ${R.newOrd.length}건 · ${F(R.ordAmt)}원</span></h3><div class="in">${T(['관리제번','고객사','품번','품명','유형','수주일','납기예정','수주가'],R.newOrd.map(g=>[g.base,g.cust,g.model,g.name,g.type,g.odate,g.due,F(g.price)]),['','','','','c','c','c','r'])}</div></div>
- <div class="sec"><h3>2. 납품·완료 금형 <span>납품완료일(없으면 정산완료일) 기준 · ${R.doneM.length}건 · ${F(R.doneAmt)}원</span></h3><div class="in">${T(['관리제번','고객사','품번','유형','수주일','완료일','수주가'],R.doneM.map(g=>[g.base,g.cust,g.model,g.type,g.odate,g.done,F(g.price)]),['','','','c','c','c','r'])}</div></div>
- <div class="sec"><h3>3. 진행 중 금형 <span>지연 → 납기 임박 순 · ${R.progN}건 (지연 ${R.lateN}건)</span></h3><div class="in">${SIDE(T(['관리제번','고객사','품번','유형','진척률','다음 단계','담당','납기예정','잔여일'],R.prog.slice(0,40).map(g=>[g.base,g.cust,g.model,g.type,g.pct+'%',g.next,g.owner,g.due,g.left==null?'':(g.left<0?`${-g.left}일 지연`:g.left+'일')]),['','','','c','c','','','c','c']),BAR('진척률 (%) — 빨강은 납기 지연',R.prog.slice(0,14).map(g=>({k:g.base,v:g.pct,c:(g.over||(g.left!=null&&g.left<0))?'#C0504D':''})),{max:100,fv:v=>v+'%'}))}</div></div>
- <div class="two">
-  <div class="sec"><h3>4. 매입 현황 <span>입고확정일 기준 · ${F(R.buyTot)}원</span></h3><div class="in">${T(['구분','건수','금액'],R.byCat.map(x=>[x.cat,x.n,F(x.amt)]).concat([['합계',sum(R.byCat,x=>x.n),F(R.buyTot)]]),['','c','r'])}${BAR('구분별 매입 금액 (원)',R.byCat.map(x=>({k:x.cat,v:x.amt})))}</div></div>
-  <div class="sec"><h3>업체별 매입 상위 <span>${R.byVen.length}개 업체</span></h3><div class="in">${T(['협력업체','건수','금액'],R.byVen.slice(0,10).map(x=>[x.ven,x.n,F(x.amt)]),['','c','r'])}${BAR('업체별 매입 금액 (원)',R.byVen.slice(0,10).map(x=>({k:x.ven,v:x.amt})))}</div></div>
- </div>
- <div class="two">
-  <div class="sec"><h3>5. 사내 공수 <span>작업일 기준</span></h3><div class="in">${T(['구분','건수','인원','시간(h)','금액'],R.byWork.map(x=>[x.wt,x.n,x.ppl,H(x.min),F(x.amt)]).concat([['합계',sum(R.byWork,x=>x.n),'',H(R.laborMin),F(R.laborTot)]]),['','c','c','r','r'])}${BAR('구분별 사내 인건비 (원)',R.byWork.map(x=>({k:x.wt,v:x.amt})))}</div></div>
-  <div class="sec"><h3>경비 <span>사유일 기준 · ${F(R.expTot)}원</span></h3><div class="in">${T(['사유','건수','금액'],R.byExp.slice(0,10).map(x=>[x.k,x.n,F(x.amt)]),['','c','r'])}</div></div>
- </div>
-  <div class="sec"><h3>5-1. 조립 금액 (제번별) <span>조립실적등록 · 작업일 기준 — 부품별로 나누지 않고 제번별 합계</span></h3><div class="in">${T(['제번','품번','건수','인원','시간(h)','조립 금액'],R.byAsm.map(x=>[x.job,R.model(x.job),x.n,x.ppl,H(x.min),F(x.amt)]).concat(R.byAsm.length?[['합계','',sum(R.byAsm,x=>x.n),'',H(sum(R.byAsm,x=>x.min)),F(sum(R.byAsm,x=>x.amt))]]:[]),['','','c','c','r','r'])||'<div style="color:#8a97a2;padding:4px">이달 조립실적이 없습니다.</div>'}</div></div>
-  <div class="sec"><h3>5-2. T/O 금액 (제번별) <span>T/O실적등록 · 작업일 기준 — 부품별로 나누지 않고 제번별 합계</span></h3><div class="in">${T(['제번','품번','건수','인원','시간(h)','T/O 금액'],R.byTo.map(x=>[x.job,R.model(x.job),x.n,x.ppl,H(x.min),F(x.amt)]).concat(R.byTo.length?[['합계','',sum(R.byTo,x=>x.n),'',H(sum(R.byTo,x=>x.min)),F(sum(R.byTo,x=>x.amt))]]:[]),['','','c','c','r','r'])||'<div style="color:#8a97a2;padding:4px">이달 T/O실적이 없습니다.</div>'}</div></div>
-  <div class="sec"><h3>5-3. 검사 금액 (제번별) <span>검사실적등록 · 작업일 기준 — 부품별로 나누지 않고 제번별 합계</span></h3><div class="in">${T(['제번','품번','건수','인원','시간(h)','검사 금액'],R.byInsp.map(x=>[x.job,R.model(x.job),x.n,x.ppl,H(x.min),F(x.amt)]).concat(R.byInsp.length?[['합계','',sum(R.byInsp,x=>x.n),'',H(sum(R.byInsp,x=>x.min)),F(sum(R.byInsp,x=>x.amt))]]:[]),['','','c','c','r','r'])||'<div style="color:#8a97a2;padding:4px">이달 검사실적이 없습니다.</div>'}</div></div>
- <div class="sec"><h3>6. 고객사별 <span>수주 · 납품 · 매입</span></h3><div class="in">${SIDE(T(['고객사','수주 건','수주 금액','납품 건','납품 금액','매입 금액'],R.byCust.map(x=>[x.cust,x.ordN,F(x.ordAmt),x.doneN,F(x.doneAmt),F(x.buy)]),['','c','r','c','r','r']),BAR('고객사별 수주 금액 (원)',R.byCust.slice(0,10).map(x=>({k:x.cust,v:x.ordAmt}))))}</div></div>
- <div class="two">
-  <div class="sec"><h3>7. 수리·개조 수주 <span>${R.repair.length}건</span></h3><div class="in">${T(['관리제번','원 금형','고객사','품번','유형','수주일','수주가'],R.repair.map(g=>[g.base,g.origin,g.cust,g.model,g.type,g.odate,F(g.price)]),['','','','','c','c','r'])}</div></div>
-  <div class="sec"><h3>8. 다음 달 납기 예정 <span>${nextYM(R.ym)} · ${R.nextDue.length}건</span></h3><div class="in">${T(['관리제번','고객사','품번','유형','납기예정','수주가'],R.nextDue.map(g=>[g.base,g.cust,g.model,g.type,g.due,F(g.price)]),['','','','c','c','r'])}</div></div>
- </div>
- <div class="sec" style="border-left:4px solid #1d5da3"><h3>10. 가공비 정산 마감 현황 <span>외주가공 · 사내가공 — 이달 마감 전 확인용</span></h3><div class="in">${T(['구분','건수','금액','비고'],[
+ const SEC=(k,title,note,inner,mark)=>on(k)?`<div class="sec"${mark?` style="border-left:4px solid ${mark}"`:''}><h3>${title} <span>${note}</span></h3>${inner?`<div class="in">${inner()}</div>`:''}</div>`:'';
+ const TWO=(...a)=>{a=a.filter(Boolean);return a.length>1?`<div class="two">${a.join('')}</div>`:a.join('')};
+ const SUB=(n,t,html)=>ckEmpty.checked&&!n?'':`<div class="sub"><b>${t}</b>${html()}</div>`;
+ const jobT=(k,no,nm,src,a)=>SEC(k,`${no}. ${nm} 금액 (제번별)`,`${src} · 작업일 기준 — 부품별로 나누지 않고 제번별 합계`,()=>T(['제번','품번','건수','인원','시간(h)',nm+' 금액'],a.map(x=>[x.job,R.model(x.job),x.n,x.ppl,H(x.min),F(x.amt)]).concat(a.length?[['합계','',sum(a,x=>x.n),'',H(sum(a,x=>x.min)),F(sum(a,x=>x.amt))]]:[]),['','','c','c','r','r']));
+ const hd=sumHead(),secs=[
+ on('leg')&&R.legN?SEC('leg','기존 양산 금형',`일괄등록 ${R.legN}개 — 수주·납품·진행 목록에서는 뺐고, 이달 수리 매입 ${F(R.legBuy)}원은 매입에 포함`,null,'#8a4f08'):'',
+ SEC('s1','1. 신규 수주',`${ymK} 수주일 기준 · ${R.newOrd.length}건 · ${F(R.ordAmt)}원`,()=>T(['관리제번','고객사','품번','품명','유형','수주일','납기예정','수주가'],R.newOrd.map(g=>[g.base,g.cust,g.model,g.name,g.type,g.odate,g.due,F(g.price)]),['','','','','c','c','c','r'])),
+ SEC('s2','2. 납품·완료 금형',doneNote(),()=>T(['관리제번','고객사','품번','유형','수주일','완료일','수주가'],R.doneM.map(g=>[g.base,g.cust,g.model,g.type,g.odate,g.done,F(g.price)]),['','','','c','c','c','r'])),
+ SEC('s3','3. 진행 중 금형',`지연 → 납기 임박 순 · ${R.progN}건 (지연 ${R.lateN}건)`,()=>GT(BAR('진척률 (%) — 빨강은 납기 지연',R.prog.slice(0,14).map(g=>({k:g.base,v:g.pct,c:(g.over||(g.left!=null&&g.left<0))?'#C0504D':''})),{pct:1}),T(['관리제번','고객사','품번','유형','진척률','다음 단계','담당','납기예정','잔여일'],R.prog.slice(0,40).map(g=>[g.base,g.cust,g.model,g.type,g.pct+'%',g.next,g.owner,g.due,g.left==null?'':(g.left<0?`${-g.left}일 지연`:g.left+'일')]),['','','','c','c','','','c','c']))),
+ TWO(SEC('s4','4. 매입 현황',`입고확정일 기준 · ${F(R.buyTot)}원`,()=>GT(PIE('구분별 매입 비중',R.byCat.map(x=>({k:x.cat,v:x.amt}))),T(['구분','건수','금액'],R.byCat.map(x=>[x.cat,x.n,F(x.amt)]).concat([['합계',sum(R.byCat,x=>x.n),F(R.buyTot)]]),['','c','r']))),
+  SEC('s4v','업체별 매입 상위',`${R.byVen.length}개 업체`,()=>GT(HBAR('업체별 매입 금액',R.byVen.slice(0,10).map(x=>({k:x.ven,v:x.amt}))),T(['협력업체','건수','금액'],R.byVen.slice(0,10).map(x=>[x.ven,x.n,F(x.amt)]),['','c','r'])))),
+ TWO(SEC('s5','5. 사내 공수','작업일 기준',()=>GT(PIE('구분별 사내 인건비 비중',R.byWork.map(x=>({k:x.wt,v:x.amt}))),T(['구분','건수','인원','시간(h)','금액'],R.byWork.map(x=>[x.wt,x.n,x.ppl,H(x.min),F(x.amt)]).concat([['합계',sum(R.byWork,x=>x.n),'',H(R.laborMin),F(R.laborTot)]]),['','c','c','r','r']))),
+  SEC('s5e','경비',`사유일 기준 · ${F(R.expTot)}원`,()=>GT(PIE('사유별 경비 비중',R.byExp.map(x=>({k:x.k,v:x.amt}))),T(['사유','건수','금액'],R.byExp.slice(0,10).map(x=>[x.k,x.n,F(x.amt)]),['','c','r'])))),
+ jobT('s51','5-1','조립','조립실적등록',R.byAsm),jobT('s52','5-2','T/O','T/O실적등록',R.byTo),jobT('s53','5-3','검사','검사실적등록',R.byInsp),
+ SEC('s6','6. 고객사별','수주 · 납품 · 매입',()=>{const a=R.byCust.slice(0,8);return GT(ROW(MBAR('고객사별 금액',a.map(x=>x.cust),[{n:'수주',c:C1,v:a.map(x=>x.ordAmt)},{n:'납품',c:C3,v:a.map(x=>x.doneAmt)},{n:'매입',c:C2,v:a.map(x=>x.buy)}]),PIE('고객사별 수주 비중',[...R.byCust].sort((x,y)=>y.ordAmt-x.ordAmt).map(x=>({k:x.cust,v:x.ordAmt})),PB)),T(['고객사','수주 건','수주 금액','납품 건','납품 금액','매입 금액'],R.byCust.map(x=>[x.cust,x.ordN,F(x.ordAmt),x.doneN,F(x.doneAmt),F(x.buy)]),['','c','r','c','r','r']))}),
+ TWO(SEC('s7','7. 수리·개조 수주',`${R.repair.length}건`,()=>T(['관리제번','원 금형','고객사','품번','유형','수주일','수주가'],R.repair.map(g=>[g.base,g.origin,g.cust,g.model,g.type,g.odate,F(g.price)]),['','','','','c','c','r'])),
+  SEC('s8','8. 다음 달 납기 예정',`${nextYM(R.ym)} · ${R.nextDue.length}건`,()=>T(['관리제번','고객사','품번','유형','납기예정','수주가'],R.nextDue.map(g=>[g.base,g.cust,g.model,g.type,g.due,F(g.price)]),['','','','c','c','r']))),
+ SEC('s10','10. 가공비 정산 마감 현황','외주가공 · 사내가공 — 이달 마감 전 확인용',()=>T(['구분','건수','금액','비고'],[
    ['이달 외주가공 입고',R.close.inN,'',`그중 확정 ${R.close.inConfN}건`],['이달 외주가공 확정(정산)',R.close.confN,F(R.close.confAmt),'입고확정일 기준'],
    ['입고됐으나 미확정 (이달까지 누적)',R.close.unN,F(R.close.unAmt),R.close.unN?'견적가 기준 — 마감 전 확정 필요':'없음'],['발주 후 미입고',R.close.openN,F(R.close.openAmt),'견적가 기준'],
-   ['이달 사내가공 실적',R.close.houseN,F(R.close.houseAmt),`${H(R.close.houseMin)}h`]],['','c','r',''])}
-   ${R.unconf.length?`<div style="margin-top:6px;font-weight:700;color:#8a4f08">미확정 목록 (오래된 순)</div>`+T(['입고일','제번','부품','공정','업체','견적가'],R.unconf.slice(0,30).map(l=>[D(l.receipt_date),l.job_no,l.part_no||'',l.machining_process_name||l.machining_process_code||'',l.vendor_name||'',F(l.quote_price)]),['c','','','','','r']):''}</div></div>
- <div class="sec" style="border-left:4px solid #1d5da3"><h3>11. 부품제작원가 정산 <span>정산기준 : 외주 = 입고확정일 · 사내 = 작업일 — 외주 ${F(R.pc.out)} + 사내 ${F(R.pc.inn)} = ${F(R.pc.tot)}원</span></h3>
- <div class="in two" style="gap:10px">
-  <div><b>사내가공비 · 설비별</b>${T(['설비','건수','시간(h)','금액','비중'],R.byEq.map(x=>[x.eq,x.n,H(x.min),F(x.amt),x.pct+'%']).concat(R.byEq.length?[['합계',sum(R.byEq,x=>x.n),H(sum(R.byEq,x=>x.min)),F(R.eqTot),'100%']]:[]),['','c','r','r','r'])}</div>
-  <div><b>외주가공비 · 공정별 (소재 포함)</b>${T(['공정','건수','금액','비중'],R.byOutProc.map(x=>[x.name,x.n,F(x.amt),x.pct+'%']).concat(R.byOutProc.length?[['합계',sum(R.byOutProc,x=>x.n),F(R.outTot),'100%']]:[]),['','c','r','r'])}</div>
- </div><div class="in"><b>외주가공 업체별</b>${T(['업체','건수','부품 수','금액'],R.outVen.slice(0,15).map(x=>[x.ven,x.n,x.parts,F(x.amt)]),['','c','c','r'])}</div></div>
- <div class="sec"><h3>11-2. 품번별 가공비 <span>외주(소재+외주가공) · 사내 — ${R.byModel.length}개 품번 · ${F(R.pcTot)}원</span></h3><div class="in">${T(['품번','고객사','관리제번','외주가공비','사내가공비','합계','비중'],R.byModel.map(x=>[x.model,x.cust,x.jobs,F(x.out),F(x.inn),F(x.tot),x.pct+'%']),['','','','r','r','r','r'])}</div></div>
- <div class="sec"><h3>11-3. ${R.ym.slice(0,4)}년 월별 부품제작원가 추이 <span>외주 · 사내 · 합계 · 전월 대비</span></h3><div class="in">${T(['구분',...R.trend.map(t=>t.lab),'누계'],[['외주',...R.trend.map(t=>F(t.out)),F(sum(R.trend,t=>t.out))],['사내',...R.trend.map(t=>F(t.inn)),F(sum(R.trend,t=>t.inn))],['합계',...R.trend.map(t=>F(t.tot)),F(sum(R.trend,t=>t.tot))],['전월 대비',...R.trend.map(t=>t.diff==null?'-':(t.diff>0?'+':'')+F(t.diff)),'']],['',...R.trend.map(()=>'r'),'r'])}${LINE(R.ym.slice(0,4)+'년 월별 부품제작원가',R.trend.map(t=>t.lab),[{n:'외주',c:'#4472C4',v:R.trend.map(t=>t.out)},{n:'사내',c:'#ED7D31',v:R.trend.map(t=>t.inn)}])}</div></div>
- <div class="sec"><h3>12. 동일부품 단가비교 <span>이달 확정 ${R.cmp.length}건 — 같은 제번·같은 금형부품의 이전 확정 단가(이전 차수·재발주)와 비교 · 변동 큰 순</span></h3><div class="in">${T(['제번','구분','부품','부품명','공정/규격','이달 업체','이달 단가','직전 단가','직전 업체','차이','이력 최저','이력 최고','이력'],R.cmp.slice(0,40).map(x=>[x.job,x.cat,x.part,x.name,x.what,x.ven,F(x.cur)+(x.curMax>x.curMin?` (${F(x.curMin)}~${F(x.curMax)})`:''),x.last==null?'-':F(x.last),x.lastVen,x.diff==null?'첫 발주':(x.diff>0?'+':'')+x.diff+'%',x.min==null?'':F(x.min),x.max==null?'':F(x.max),x.n]),['','c','','','','','r','r','','r','r','r','c'])}</div></div>
- <div class="sec"><h3>13. 금형유지비용 <span>양산 금형·수리·개조 — 이달 ${F(R.maintTot)}원 · ${R.maint.length}개 금형</span></h3><div class="in">${T(['관리제번','고객사','품번','구분','재료·구매','외주가공','외주설계·SET','사내공수','경비','이달 합계','누계'],R.maint.slice(0,40).map(x=>[x.base,x.cust,x.model,x.type,F(x.mat),F(x.out),F(x.dex),F(x.lab),F(x.exp),F(x.tot),F(x.cum)]),['','','','c','r','r','r','r','r','r','r'])}</div></div>
- <div class="sec"><h3>14. 신작(PRO·PROTO) 금형 제조원가 <span>누계 원가 vs 수주가 — 이달 발생 ${F(R.newMonTot)}원</span></h3><div class="in">${T(['관리제번','고객사','품번','금형타입','상태','재료·구매','외주가공','외주설계·SET','사내공수','경비','누계 원가','이달 발생','수주가','원가율'],R.newCost.map(x=>[x.base,x.cust,x.model,x.mold,x.st,F(x.mat),F(x.out),F(x.dex),F(x.lab),F(x.exp),F(x.tot),F(x.mon),F(x.price),x.rate==null?'':x.rate+'%']),['','','','','c','r','r','r','r','r','r','r','r','r'])}</div></div>
- <div class="sec"><h3>15. 고객사 금형비 정산 <span>이달 납품 금형비 · 신작 제작비 · 유지·수리비 (제품비는 MES 자료 없음 — 특이사항에 기입)</span></h3><div class="in">${T(['고객사','납품 금형','금형비(수주가)','판매가','이달 신작 제작비','이달 유지·수리비','이달 발생원가'],R.custSettle.map(x=>[x.cust,x.doneN,F(x.mold),F(x.sale),F(x.newC),F(x.maint),F(x.cost)]).concat(R.custSettle.length?[['합계',sum(R.custSettle,x=>x.doneN),F(sum(R.custSettle,x=>x.mold)),F(sum(R.custSettle,x=>x.sale)),F(sum(R.custSettle,x=>x.newC)),F(sum(R.custSettle,x=>x.maint)),F(sum(R.custSettle,x=>x.cost))]]:[]),['','c','r','r','r','r','r'])}</div></div>
- <div class="sec"><h3>16. 특이사항 · 다음 달 계획 <span>직접 입력 — 줄마다 한 항목</span></h3><div class="in"><textarea id="memo" placeholder="예) 26RDE606 T/O 2차 완료, 10월 납품 예정&#10;예) 외주가공 단가 재협의 진행 중">${esc(window.__memo||'')}</textarea></div></div>`;
+   ['이달 사내가공 실적',R.close.houseN,F(R.close.houseAmt),`${H(R.close.houseMin)}h`]],['','c','r',''])
+   +(R.unconf.length?`<div style="margin-top:6px;font-weight:700;color:#8a4f08">미확정 목록 (오래된 순)</div>`+T(['입고일','제번','부품','공정','업체','견적가'],R.unconf.slice(0,30).map(l=>[D(l.receipt_date),l.job_no,l.part_no||'',l.machining_process_name||l.machining_process_code||'',l.vendor_name||'',F(l.quote_price)]),['c','','','','','r']):''),'#1d5da3'),
+ SEC('s11','11. 부품제작원가 정산',`정산기준 : 외주 = 입고확정일 · 사내 = 작업일 — 외주 ${F(R.pc.out)} + 사내 ${F(R.pc.inn)} = ${F(R.pc.tot)}원`,()=>'<div class="cols3">'+SUB(R.byEq.length,'사내가공비 · 설비별',()=>GT(PIE('설비별 사내가공비 비중',R.byEq.map(x=>({k:x.eq.replace('(설비 미지정) ','미지정·'),v:x.amt}))),T(['설비','건수','시간(h)','금액','비중'],R.byEq.map(x=>[x.eq,x.n,H(x.min),F(x.amt),x.pct+'%']).concat(R.byEq.length?[['합계',sum(R.byEq,x=>x.n),H(sum(R.byEq,x=>x.min)),F(R.eqTot),'100%']]:[]),['','c','r','r','r'])))
+  +SUB(R.byOutProc.length,'외주가공비 · 공정별 (소재 포함)',()=>GT(PIE('공정별 외주가공비 비중',R.byOutProc.map(x=>({k:x.name,v:x.amt}))),T(['공정','건수','금액','비중'],R.byOutProc.map(x=>[x.name,x.n,F(x.amt),x.pct+'%']).concat(R.byOutProc.length?[['합계',sum(R.byOutProc,x=>x.n),F(R.outTot),'100%']]:[]),['','c','r','r'])))
+  +SUB(R.outVen.length,'외주가공 업체별',()=>GT(HBAR('업체별 외주가공비',R.outVen.slice(0,14).map(x=>({k:x.ven,v:x.amt}))),T(['업체','건수','부품 수','금액'],R.outVen.slice(0,15).map(x=>[x.ven,x.n,x.parts,F(x.amt)]),['','c','c','r'])))+'</div>','#1d5da3'),
+ SEC('s112','11-2. 품번별 가공비',`외주(소재+외주가공) · 사내 — ${R.byModel.length}개 품번 · ${F(R.pcTot)}원`,()=>{const a=R.byModel.slice(0,10);return GT(MBAR('품번별 가공비',a.map(x=>x.model),[{n:'외주',c:C1,v:a.map(x=>x.out)},{n:'사내',c:C2,v:a.map(x=>x.inn)}]),T(['품번','고객사','관리제번','외주가공비','사내가공비','합계','비중'],R.byModel.map(x=>[x.model,x.cust,x.jobs,F(x.out),F(x.inn),F(x.tot),x.pct+'%']),['','','','r','r','r','r']))}),
+ SEC('s113',`11-3. ${R.ym.slice(0,4)}년 월별 부품제작원가 추이`,'외주 · 사내 · 합계 · 전월 대비',()=>GT(ROW(LINE(R.ym.slice(0,4)+'년 월별 부품제작원가',R.trend.map(t=>mLab(t.ym)),[{n:'외주',c:C1,v:R.trend.map(t=>t.out)},{n:'사내',c:C2,v:R.trend.map(t=>t.inn)}]),PIE(`외주·사내 비중 (누계)`,[{k:'외주',v:sum(R.trend,t=>t.out)},{k:'사내',v:sum(R.trend,t=>t.inn)}])),T(['월','외주','사내','합계','전월 대비'],R.trend.map(t=>[t.lab,F(t.out),F(t.inn),F(t.tot),t.diff==null?'-':SGN(t.diff)]).concat([['누계',F(sum(R.trend,t=>t.out)),F(sum(R.trend,t=>t.inn)),F(sum(R.trend,t=>t.tot)),'']]),['c','r','r','r','r']))),
+ SEC('s12','12. 동일부품 단가비교',`이달 확정 ${R.cmp.length}건 — 같은 제번·같은 금형부품의 이전 확정 단가(이전 차수·재발주)와 비교 · 변동 큰 순`,()=>T(['제번','구분','부품','부품명','공정/규격','이달 업체','이달 단가','직전 단가','직전 업체','차이','이력 최저','이력 최고','이력'],R.cmp.slice(0,40).map(x=>[x.job,x.cat,x.part,x.name,x.what,x.ven,F(x.cur)+(x.curMax>x.curMin?` (${F(x.curMin)}~${F(x.curMax)})`:''),x.last==null?'-':F(x.last),x.lastVen,x.diff==null?'첫 발주':(x.diff>0?'+':'')+x.diff+'%',x.min==null?'':F(x.min),x.max==null?'':F(x.max),x.n]),['','c','','','','','r','r','','r','r','r','c'])),
+ SEC('s13','13. 금형유지비용',`양산 금형·수리·개조 — 이달 ${F(R.maintTot)}원 · ${R.maint.length}개 금형`,()=>GT(HBAR('금형별 이달 유지비용',R.maint.slice(0,14).map(x=>({k:x.base,v:x.tot}))),T(['관리제번','고객사','품번','구분','재료·구매','외주가공','외주설계·SET','사내공수','경비','이달 합계','누계'],R.maint.slice(0,40).map(x=>[x.base,x.cust,x.model,x.type,F(x.mat),F(x.out),F(x.dex),F(x.lab),F(x.exp),F(x.tot),F(x.cum)]),['','','','c','r','r','r','r','r','r','r']))),
+ SEC('s14','14. 신작(PRO·PROTO) 금형 제조원가',`누계 원가 vs 수주가 — 이달 발생 ${F(R.newMonTot)}원`,()=>{const a=R.newCost.slice(0,10);return GT(MBAR('금형별 수주가 · 누계 원가',a.map(x=>x.base),[{n:'수주가',c:C1,v:a.map(x=>x.price)},{n:'누계 원가',c:C2,v:a.map(x=>x.tot)}]),T(['관리제번','고객사','품번','금형타입','상태','재료·구매','외주가공','외주설계·SET','사내공수','경비','누계 원가','이달 발생','수주가','원가율'],R.newCost.map(x=>[x.base,x.cust,x.model,x.mold,x.st,F(x.mat),F(x.out),F(x.dex),F(x.lab),F(x.exp),F(x.tot),F(x.mon),F(x.price),x.rate==null?'':x.rate+'%']),['','','','','c','r','r','r','r','r','r','r','r','r']))}),
+ SEC('s15','15. 고객사 금형비 정산','이달 납품 금형비 · 신작 제작비 · 유지·수리비 (제품비는 MES 자료 없음 — 특이사항에 기입)',()=>{const a=R.custSettle.slice(0,8);return GT(MBAR('고객사별 금형비 · 발생원가',a.map(x=>x.cust),[{n:'금형비(수주가)',c:C1,v:a.map(x=>x.mold)},{n:'이달 발생원가',c:C2,v:a.map(x=>x.cost)}]),T(['고객사','납품 금형','금형비(수주가)','판매가','이달 신작 제작비','이달 유지·수리비','이달 발생원가'],R.custSettle.map(x=>[x.cust,x.doneN,F(x.mold),F(x.sale),F(x.newC),F(x.maint),F(x.cost)]).concat(R.custSettle.length?[['합계',sum(R.custSettle,x=>x.doneN),F(sum(R.custSettle,x=>x.mold)),F(sum(R.custSettle,x=>x.sale)),F(sum(R.custSettle,x=>x.newC)),F(sum(R.custSettle,x=>x.maint)),F(sum(R.custSettle,x=>x.cost))]]:[]),['','c','r','r','r','r','r']))}),
+ SEC('s16','16. 특이사항 · 다음 달 계획','직접 입력 — 줄마다 한 항목',()=>`<textarea id="memo" placeholder="예) 26RDE606 T/O 2차 완료, 10월 납품 예정&#10;예) 외주가공 단가 재협의 진행 중">${esc(window.__memo||'')}</textarea>`)].filter(Boolean);
+ b.innerHTML=`
+ <div style="display:flex;justify-content:flex-end;margin-bottom:8px"><table style="width:auto;background:#fff"><tr><th rowspan="3" style="width:28px">결<br>재</th>${['작성','검토','확인','승인'].map(t=>`<th style="width:78px">${t}</th>`).join('')}</tr><tr>${'<td style="height:44px"></td>'.repeat(4)}</tr><tr>${'<td class="c" style="color:#9aa4b5;font-size:10px">/</td>'.repeat(4)}</tr></table></div>
+ <div class="sec"><h3>월간 실적표 <span>${ymK} · 금액 단위: 원</span></h3><div class="in">${GT(VBAR('최근 6개월 수주·납품·매입',R.hist.map(x=>mLab(x.ym)),[{n:'수주',c:C1,v:R.hist.map(x=>x.ordAmt)},{n:'납품',c:C3,v:R.hist.map(x=>x.doneAmt)},{n:'매입',c:C2,v:R.hist.map(x=>x.buyAmt)}]),`<table class="sumt">
+  <thead><tr><th rowspan="2">구분</th>${hd.map(t=>`<th colspan="2">${t}</th>`).join('')}</tr><tr>${['건수·시간','금액','건수·시간','금액','금액','비율','건수·시간','금액'].map(t=>`<th>${t}</th>`).join('')}</tr></thead>
+  <tbody>${sumRows().map((r,i)=>`<tr>${r.map((v,j)=>j?`<td class="${j===1||j===3||j===7||v==='-'||i===5?'c':'r'}${i===5&&j===2&&R.lateN?' neg':''}">${esc(v)}</td>`:`<th>${esc(v)}</th>`).join('')}</tr>`).join('')}</tbody></table>`)}</div></div>
+ ${secs.join('')||`<div class="none">${RG().some(c=>c.checked)?'체크한 항목에 이달 자료가 없습니다.':'위 「보고 항목」에서 볼 항목을 체크하면 여기에 나옵니다.'}</div>`}`;
  const m=document.getElementById('memo');if(m)m.oninput=()=>window.__memo=m.value;
 }
 
@@ -322,84 +378,92 @@ async function makePpt(){
    const AP=['작성','검토','확인','승인'],ax=5.3,aw=0.95;
    s.addTable([[{text:'결\n재',options:{rowspan:3,bold:true,align:'center',valign:'middle',fill:{color:'FFFFFF'},color:'1F2733',fontFace:FONT,fontSize:10}},...AP.map(t=>({text:t,options:{bold:true,align:'center',fill:{color:'EEF2F5'},color:'1F2733',fontFace:FONT,fontSize:10}}))],AP.map(()=>({text:'',options:{fill:{color:'FFFFFF'}}})),AP.map(()=>({text:'   /',options:{align:'center',fill:{color:'FFFFFF'},color:'9AA4B5',fontFace:FONT,fontSize:8}}))],
      {x:ax,y:0.45,w:0.45+aw*4,colW:[0.45,aw,aw,aw,aw],rowH:[0.3,0.62,0.26],border:{type:'solid',pt:0.75,color:'1F2733'}});}
-  /* 2 요약 */
-  {const s=page('월간 요약');
-   tbl(s,['구분','신규 수주','납품·완료 금형','매입 (입고확정)','사내 공수','경비','진행 중 금형'],[
-     ['건수·시간',`${R.newOrd.length}건`,`${R.doneM.length}건`,`${sum(R.byCat,x=>x.n)}건`,`${H(R.laborMin)}h`,`${R.byExp.length}항목`,`${R.progN}건`],
-     ['금액 (원)',F(R.ordAmt),F(R.doneAmt),F(R.buyTot),F(R.laborTot),F(R.expTot),'-'],
-     ['비고','','',`전월 ${F(R.buyPrev)}`,'','',`납기 지연 ${R.lateN}건`+(R.legN?` · 양산 금형 ${R.legN}개 별도`:'')]],{x:0.3,y:1.05,w:9.4,colW:[1.1,1.3,1.4,1.5,1.3,1.1,1.7],align:['center','right','right','right','right','right','center']});
-   const top=R.byCust.slice(0,6);
-   if(top.length)s.addChart(P.ChartType.bar,[{name:'수주 금액',labels:top.map(x=>x.cust),values:top.map(x=>x.ordAmt)},{name:'매입 금액',labels:top.map(x=>x.cust),values:top.map(x=>x.buy)}],{x:0.3,y:2.6,w:9.4,h:2.8,barDir:'bar',barGrouping:'clustered',chartColors:['4472C4','ED7D31'],showLegend:true,legendPos:'r',legendFontSize:8,catAxisLabelFontSize:8,valAxisLabelFontSize:7,valAxisLabelFormatCode:'#,##0',showTitle:true,title:'고객사별 수주·매입 (상위)',titleFontSize:9,dataLabelFontSize:7});}
+  /* v509: 체크한 보고 항목만 넣는다. 그래프가 있는 항목은 그래프 위 · 표 아래, 한 장에 안 들어가면 그래프 장 다음에 표 장 */
+  const BL='4472C4',OR='ED7D31',TL='2E9E8F',has=sers=>sers.some(z=>z.v.some(v=>v>0));
+  const col=(s,title,labels,sers,pos,o={})=>{const m=Math.max(...sers.flatMap(z=>z.v)),U=o.pct?{u:1,d:0}:UNIT(m);
+   s.addChart(P.ChartType.bar,sers.map(z=>({name:z.n||title,labels,values:z.v.map(v=>Number((v/U.u).toFixed(U.d)))})),{barDir:'col',barGrouping:'clustered',barGapWidthPct:labels.length<4?180:70,chartColors:o.cs||sers.map(z=>z.c),valAxisHidden:true,valAxisMinVal:0,valAxisMaxVal:o.pct?115:m/U.u*1.18,valGridLine:{style:'none'},
+    catAxisLabelFontSize:8,catAxisLabelFontFace:FONT,showValue:true,dataLabelFontSize:sers.length>1?7:8,dataLabelFormatCode:o.pct?'0"%"':U.d?'#,##0.0;-#,##0.0;':'#,##0;-#,##0;',showLegend:sers.length>1,legendPos:'r',legendFontSize:8,legendFontFace:FONT,showTitle:true,title:title+(o.pct?'':` (단위: ${U.n})`),titleFontSize:9,titleFontFace:FONT,...pos})};
+  const pie=(s,title,items,pos,pal)=>{const a=PARTS(items,pal);if(a.length)s.addChart(P.ChartType.pie,[{name:title||'비중',labels:a.map(x=>`${x.k} ${x.p}%`),values:a.map(x=>x.v)}],{chartColors:a.map(x=>x.c.slice(1)),dataBorder:{pt:1,color:'FFFFFF'},showLabel:false,showValue:false,showPercent:false,showLegend:true,legendPos:'r',legendFontSize:9,legendFontFace:FONT,legendColor:'344758',showTitle:!!title,title,titleFontSize:9,titleFontFace:FONT,...pos})};
+  /* 순위 — 가로 막대 */
+  const rank=(s,title,items,pos)=>{const m=Math.max(...items.map(x=>x.v)),U=UNIT(m);s.addChart(P.ChartType.bar,[{name:title,labels:items.map(x=>x.k),values:items.map(x=>Number((x.v/U.u).toFixed(U.d)))}],{barDir:'bar',catAxisOrientation:'maxMin',barGapWidthPct:60,chartColors:[BL],valAxisHidden:true,valAxisMinVal:0,valAxisMaxVal:m/U.u*1.25,valGridLine:{style:'none'},catAxisLabelFontSize:8,catAxisLabelFontFace:FONT,showValue:true,dataLabelFontSize:8,dataLabelFormatCode:U.d?'#,##0.0;-#,##0.0;':'#,##0;-#,##0;',showLegend:false,showTitle:true,title:`${title} (단위: ${U.n})`,titleFontSize:9,titleFontFace:FONT,...pos})};
+  const wide=w=>{const t=sum(w,x=>x);return w.map(x=>x*9.4/t)};
+  /* 그래프 + 표 — c:{title,labels,sers,o,pie(비중),rank(가로 막대)} , rh: 표 한 줄 높이(줄바꿈이 많은 표는 크게) */
+  const GTP=(title,note,c,hd,rows,opt,rh=0.27)=>{const o={...opt,colW:wide(opt.colW)};if(!has(c.sers))return tbl(page(title,note),hd,rows,o);
+   const draw=(s,y,h)=>{const pi=c.pie&&PARTS(c.pie.items).length;if(c.rank)rank(s,c.title,c.labels.map((k,i)=>({k,v:c.sers[0].v[i]})),{x:0.3,y,w:9.4,h});else col(s,c.title,c.labels,c.sers,{x:0.3,y,w:pi?6.1:9.4,h},c.o);if(pi)pie(s,c.pie.title,c.pie.items,{x:6.5,y,w:3.2,h},c.pie.pal)};
+   if((rows.length+1)*rh<=2.2&&!(c.rank&&rows.length>5)){const s=page(title,note);draw(s,0.98,1.95);tbl(s,hd,rows,{...o,y:3.0})}
+   else{draw(page(title+' — 그래프',note),1.05,4.0);tbl(page(title,note),hd,rows,o)}};
+  /* 2 월간 실적표 */
+  {const s=page('월간 실적표',`${ymK} · 금액 단위: 원`+(R.legN?` · 양산 금형 ${R.legN}개 별도`:''));
+   const hs=[{n:'수주',c:BL,v:R.hist.map(x=>x.ordAmt)},{n:'납품',c:TL,v:R.hist.map(x=>x.doneAmt)},{n:'매입',c:OR,v:R.hist.map(x=>x.buyAmt)}],g=has(hs);
+   if(g)col(s,'최근 6개월 수주·납품·매입',R.hist.map(x=>mLab(x.ym)),hs,{x:0.3,y:0.98,w:9.4,h:2.05});
+   const th=(t,o)=>({text:t,options:{bold:true,fill:{color:'DBE9F4'},color:'405266',align:'center',valign:'middle',fontFace:FONT,fontSize:9,...o}});
+   s.addTable([[th('구분',{rowspan:2}),...sumHead().map(t=>th(t,{colspan:2}))],['건수·시간','금액','건수·시간','금액','금액','비율','건수·시간','금액'].map(t=>th(t)),
+     ...sumRows().map((r,i)=>r.map((v,j)=>({text:String(v),options:{fontFace:FONT,fontSize:8.5,bold:!j||(i===5&&j===2&&R.lateN>0),align:!j||j===1||j===3||j===7||v==='-'||i===5?'center':'right',valign:'middle',color:i===5&&j===2&&R.lateN?'B3261E':'344758',...(j?{}:{fill:{color:'F1F5F9'}})}})))],
+     {x:0.3,y:g?3.1:1.05,w:9.4,colW:[1.7,0.75,1.2,0.75,1.2,1.15,0.7,0.75,1.2],border:{type:'solid',pt:0.5,color:'C5CED6'},rowH:0.25,margin:0.03});
+  }
   /* 3 신규 수주 */
-  tbl(page('1. 신규 수주',`${ymK} 수주일 기준 · ${R.newOrd.length}건 · 합계 ${F(R.ordAmt)}원`),['관리제번','고객사','품번','품명','유형','수주일','납기예정','수주가'],R.newOrd.map(g=>[g.base,g.cust,g.model,g.name,g.type,g.odate,g.due,F(g.price)]),{colW:[1.3,1.3,1.4,1.7,0.6,0.9,0.9,1.3],align:['l','l','l','l','center','center','center','right']});
+  if(on('s1')){const s=page('1. 신규 수주',`${ymK} 수주일 기준 · ${R.newOrd.length}건 · 합계 ${F(R.ordAmt)}원`);
+   tbl(s,['관리제번','고객사','품번','품명','유형','수주일','납기예정','수주가'],R.newOrd.map(g=>[g.base,g.cust,g.model,g.name,g.type,g.odate,g.due,F(g.price)]),{colW:wide([0.75,0.75,0.75,0.9,0.42,0.75,0.75,0.88]),align:['l','l','l','l','center','center','center','right']});}
   /* 4 납품 */
-  tbl(page('2. 납품·완료 금형',`납품완료일(없으면 정산완료일) 기준 · ${R.doneM.length}건 · 합계 ${F(R.doneAmt)}원`),['관리제번','고객사','품번','유형','수주일','완료일','수주가'],R.doneM.map(g=>[g.base,g.cust,g.model,g.type,g.odate,g.done,F(g.price)]),{colW:[1.5,1.6,1.8,0.7,1.1,1.1,1.6],align:['l','l','l','center','center','center','right']});
+  if(on('s2')){const s=page('2. 납품·완료 금형',doneNote());
+   tbl(s,['관리제번','고객사','품번','유형','수주일','완료일','수주가'],R.doneM.map(g=>[g.base,g.cust,g.model,g.type,g.odate,g.done,F(g.price)]),{colW:wide([0.85,1.0,1.1,0.5,0.8,0.8,0.9]),align:['l','l','l','center','center','center','right']});}
   /* 5 진행 */
-  tbl(page('3. 진행 중 금형',`지연 → 납기 임박 순 · ${R.progN}건 (지연 ${R.lateN}건)`),['관리제번','고객사','품번','유형','진척률','다음 단계','담당','납기예정','잔여일'],R.prog.slice(0,60).map(g=>[g.base,g.cust,g.model,g.type,g.pct+'%',g.next,g.owner,g.due,g.left==null?'':(g.left<0?`${-g.left}일 지연`:g.left+'일')]),{colW:[1.2,1.2,1.3,0.55,0.65,1.6,0.8,0.95,1.15],align:['l','l','l','center','center','l','l','center','center']});
-  if(R.prog.length){const pg=R.prog.slice(0,16),s=page('3. 진행 중 금형 — 진척률','빨강 = 납기 지연 · 지연 → 납기 임박 순'+(R.prog.length>16?` · 위 16건 (전체 ${R.prog.length}건)`:''));
-   s.addChart(P.ChartType.bar,[{name:'진척률',labels:pg.map(g=>g.base),values:pg.map(g=>g.pct)}],{x:0.3,y:1.0,w:9.4,h:Math.min(4.3,0.9+pg.length*0.24),chartColors:pg.map(g=>(g.over||(g.left!=null&&g.left<0))?'C0504D':'4472C4'),valAxisMaxVal:100,valAxisMinVal:0,barDir:'bar',catAxisOrientation:'maxMin',valAxisHidden:true,valGridLine:{style:'none'},showLegend:false,catAxisLabelFontSize:8,catAxisLabelFontFace:FONT,showValue:true,dataLabelFontSize:8,dataLabelFormatCode:'#,##0',showTitle:true,titleFontSize:9,titleFontFace:FONT,dataLabelFormatCode:'0"%"',title:'진척률 (%)'});}
-  /* 6 매입 */
-  {const s=page('4. 매입 현황',`입고확정일 기준 · 합계 ${F(R.buyTot)}원 (전월 ${F(R.buyPrev)}원)`);
-   tbl(s,['구분','건수','금액'],R.byCat.map(x=>[x.cat,x.n,F(x.amt)]).concat([['합계',sum(R.byCat,x=>x.n),F(R.buyTot)]]),{x:0.3,y:1.05,w:4.1,colW:[1.5,0.9,1.7],align:['l','center','right']});
-   if(R.byCat.some(x=>x.amt>0))s.addChart(P.ChartType.bar,[{name:'매입',labels:R.byCat.map(x=>x.cat),values:R.byCat.map(x=>x.amt)}],{x:0.3,y:3.1,w:4.1,h:2.2,chartColors:['4472C4'],barDir:'bar',catAxisOrientation:'maxMin',valAxisHidden:true,valGridLine:{style:'none'},showLegend:false,catAxisLabelFontSize:8,catAxisLabelFontFace:FONT,showValue:true,dataLabelFontSize:8,dataLabelFormatCode:'#,##0',showTitle:true,titleFontSize:9,titleFontFace:FONT,title:'구분별 매입 금액 (원)'});
-   s.addText('업체별 매입 상위',{x:4.7,y:1.0,w:5,h:0.3,fontFace:FONT,fontSize:11,bold:true,color:BLUE});
-   tbl(s,['협력업체','건수','금액'],R.byVen.slice(0,8).map(x=>[x.ven,x.n,F(x.amt)]),{x:4.7,y:1.35,w:5,colW:[2.6,0.8,1.6],align:['l','center','right']});
-   if(R.byVen.some(x=>x.amt>0)){const v=R.byVen.slice(0,8);s.addChart(P.ChartType.bar,[{name:'매입',labels:v.map(x=>x.ven),values:v.map(x=>x.amt)}],{x:4.7,y:3.75,w:5,h:Math.min(1.6,0.7+v.length*0.2),chartColors:['4472C4'],barDir:'bar',catAxisOrientation:'maxMin',valAxisHidden:true,valGridLine:{style:'none'},showLegend:false,catAxisLabelFontSize:8,catAxisLabelFontFace:FONT,showValue:true,dataLabelFontSize:8,dataLabelFormatCode:'#,##0',showTitle:true,titleFontSize:9,titleFontFace:FONT,title:'업체별 매입 금액 (원)'});}}
-  /* 7 공수·경비 */
-  {const s=page('5. 사내 공수 · 경비',`작업일 · 사유일 기준`);
-   s.addText('사내 공수',{x:0.3,y:1.0,w:4.5,h:0.3,fontFace:FONT,fontSize:11,bold:true,color:BLUE});
-   tbl(s,['구분','건수','인원','시간(h)','금액'],R.byWork.map(x=>[x.wt,x.n,x.ppl,H(x.min),F(x.amt)]).concat([['합계',sum(R.byWork,x=>x.n),'',H(R.laborMin),F(R.laborTot)]]),{x:0.3,y:1.35,w:4.5,colW:[0.9,0.7,0.7,0.9,1.3],align:['l','center','center','right','right']});
-   if(R.byWork.some(x=>x.amt>0))s.addChart(P.ChartType.bar,[{name:'금액',labels:R.byWork.map(x=>x.wt),values:R.byWork.map(x=>x.amt)}],{x:0.3,y:3.2,w:4.5,h:2.1,chartColors:['4472C4'],barDir:'bar',catAxisOrientation:'maxMin',valAxisHidden:true,valGridLine:{style:'none'},showLegend:false,catAxisLabelFontSize:8,catAxisLabelFontFace:FONT,showValue:true,dataLabelFontSize:8,dataLabelFormatCode:'#,##0',showTitle:true,titleFontSize:9,titleFontFace:FONT,title:'구분별 사내 인건비 (원)'});
-   s.addText(`경비 · 합계 ${F(R.expTot)}원`,{x:5.2,y:1.0,w:4.5,h:0.3,fontFace:FONT,fontSize:11,bold:true,color:BLUE});
-   tbl(s,['사유','건수','금액'],R.byExp.slice(0,14).map(x=>[x.k,x.n,F(x.amt)]),{x:5.2,y:1.35,w:4.5,colW:[2.4,0.7,1.4],align:['l','center','right']});}
-  /* v381: 조립 금액 (제번별) */
-  if(R.byAsm.length){const s=page('5-1. 조립 금액 (제번별)','조립실적등록 · 작업일 기준 — 부품별로 나누지 않고 제번별 합계');
-   tbl(s,['제번','품번','건수','인원','시간(h)','조립 금액'],R.byAsm.slice(0,18).map(x=>[x.job,R.model(x.job),x.n,x.ppl,H(x.min),F(x.amt)]).concat([['합계','',sum(R.byAsm,x=>x.n),'',H(sum(R.byAsm,x=>x.min)),F(sum(R.byAsm,x=>x.amt))]]),{x:0.3,y:1.0,w:9.4,colW:[1.8,2.6,0.9,0.9,1.3,1.9],align:['l','l','center','center','right','right']});}
-  if(R.byTo.length){const s=page('5-2. T/O 금액 (제번별)','T/O실적등록 · 작업일 기준 — 부품별로 나누지 않고 제번별 합계');
-   tbl(s,['제번','품번','건수','인원','시간(h)','T/O 금액'],R.byTo.slice(0,18).map(x=>[x.job,R.model(x.job),x.n,x.ppl,H(x.min),F(x.amt)]).concat([['합계','',sum(R.byTo,x=>x.n),'',H(sum(R.byTo,x=>x.min)),F(sum(R.byTo,x=>x.amt))]]),{x:0.3,y:1.0,w:9.4,colW:[1.8,2.6,0.9,0.9,1.3,1.9],align:['l','l','center','center','right','right']});}
-  if(R.byInsp.length){const s=page('5-3. 검사 금액 (제번별)','검사실적등록 · 작업일 기준 — 부품별로 나누지 않고 제번별 합계');
-   tbl(s,['제번','품번','건수','인원','시간(h)','검사 금액'],R.byInsp.slice(0,18).map(x=>[x.job,R.model(x.job),x.n,x.ppl,H(x.min),F(x.amt)]).concat([['합계','',sum(R.byInsp,x=>x.n),'',H(sum(R.byInsp,x=>x.min)),F(sum(R.byInsp,x=>x.amt))]]),{x:0.3,y:1.0,w:9.4,colW:[1.8,2.6,0.9,0.9,1.3,1.9],align:['l','l','center','center','right','right']});}
+  if(on('s3')){const pg=R.prog.slice(0,14);GTP('3. 진행 중 금형',`지연 → 납기 임박 순 · ${R.progN}건 (지연 ${R.lateN}건)`,{title:'진척률 (%) — 빨강은 납기 지연',labels:pg.map(g=>g.base),sers:[{c:BL,v:pg.map(g=>g.pct)}],o:{pct:1,cs:pg.map(g=>(g.over||(g.left!=null&&g.left<0))?'C0504D':BL)}},
+   ['관리제번','고객사','품번','유형','진척률','다음 단계','담당','납기예정','잔여일'],R.prog.slice(0,60).map(g=>[g.base,g.cust,g.model,g.type,g.pct+'%',g.next,g.owner,g.due,g.left==null?'':(g.left<0?`${-g.left}일 지연`:g.left+'일')]),{colW:[1.2,1.2,1.3,0.55,0.65,1.6,0.8,0.95,1.15],align:['l','l','l','center','center','l','l','center','center']},0.45)}
+  /* 6 매입 · 7 공수·경비 — 반씩 나란히: 그래프 위 · 표 아래 */
+  const half=(s,x,w,t,items,hd,rows,colW,align,rk)=>{const g=rk?items.some(i=>i.v>0):PARTS(items).length;s.addText(t+(g&&!rk?' · 비중':''),{x,y:1.0,w,h:0.26,fontFace:FONT,fontSize:11,bold:true,color:BLUE});
+   if(g)(rk?rank:pie)(s,rk?'금액':'',items,{x,y:1.26,w,h:1.42});tbl(s,hd,rows,{x,y:g?2.72:1.35,w,colW,align})};
+  if(on('s4')||on('s4v')){const s=page('4. 매입 현황',`입고확정일 기준 · 합계 ${F(R.buyTot)}원 (전월 ${F(R.buyPrev)}원)`),v=R.byVen.slice(0,8);
+   if(on('s4'))half(s,0.3,4.3,'구분별 매입',R.byCat.map(x=>({k:x.cat,v:x.amt})),['구분','건수','금액'],R.byCat.map(x=>[x.cat,x.n,F(x.amt)]).concat([['합계',sum(R.byCat,x=>x.n),F(R.buyTot)]]),[1.6,0.9,1.8],['l','center','right']);
+   if(on('s4v'))half(s,4.8,4.9,'업체별 매입 상위',v.map(x=>({k:x.ven,v:x.amt})),['협력업체','건수','금액'],v.map(x=>[x.ven,x.n,F(x.amt)]),[2.5,0.8,1.6],['l','center','right'],1)}
+  if(on('s5')||on('s5e')){const e=R.byExp.slice(0,14),big=on('s5e')&&e.length>8,eh=['사유','건수','금액'],er=e.map(x=>[x.k,x.n,F(x.amt)]),en=`경비 · 합계 ${F(R.expTot)}원`;
+   if(on('s5')||!big){const s=page(big?'5. 사내 공수':'5. 사내 공수 · 경비',big?'작업일 기준':'작업일 · 사유일 기준');
+    if(on('s5'))half(s,0.3,4.5,'사내 공수',R.byWork.map(x=>({k:x.wt,v:x.amt})),['구분','건수','인원','시간(h)','금액'],R.byWork.map(x=>[x.wt,x.n,x.ppl,H(x.min),F(x.amt)]).concat([['합계',sum(R.byWork,x=>x.n),'',H(R.laborMin),F(R.laborTot)]]),[0.9,0.7,0.7,0.9,1.3],['l','center','center','right','right']);
+    if(on('s5e')&&!big)half(s,5.2,4.5,en,R.byExp.map(x=>({k:x.k,v:x.amt})),eh,er,[2.4,0.7,1.4],['l','center','right'])}
+   if(big)GTP('5. 경비',`사유일 기준 · 합계 ${F(R.expTot)}원`,{title:'사유별 경비',labels:e.map(x=>x.k),sers:[{c:BL,v:e.map(x=>x.amt)}],rank:1,},eh,er,{colW:[2.4,0.7,1.4],align:['l','center','right']})}
+  /* v381: 조립 · T/O · 검사 금액 (제번별) */
+  [['s51','5-1','조립','조립실적등록',R.byAsm],['s52','5-2','T/O','T/O실적등록',R.byTo],['s53','5-3','검사','검사실적등록',R.byInsp]].forEach(([k,no_,nm,src,a])=>{if(!on(k)||!a.length)return;const s=page(`${no_}. ${nm} 금액 (제번별)`,`${src} · 작업일 기준 — 부품별로 나누지 않고 제번별 합계`);
+   tbl(s,['제번','품번','건수','인원','시간(h)',nm+' 금액'],a.slice(0,18).map(x=>[x.job,R.model(x.job),x.n,x.ppl,H(x.min),F(x.amt)]).concat([['합계','',sum(a,x=>x.n),'',H(sum(a,x=>x.min)),F(sum(a,x=>x.amt))]]),{colW:[1.8,2.6,0.9,0.9,1.3,1.9],align:['l','l','center','center','right','right']});});
   /* 8 고객사 */
-  tbl(page('6. 고객사별 수주 · 납품 · 매입'),['고객사','수주 건','수주 금액','납품 건','납품 금액','매입 금액'],R.byCust.map(x=>[x.cust,x.ordN,F(x.ordAmt),x.doneN,F(x.doneAmt),F(x.buy)]).concat([['합계',sum(R.byCust,x=>x.ordN),F(R.ordAmt),sum(R.byCust,x=>x.doneN),F(R.doneAmt),F(R.buyTot)]]),{colW:[2.4,0.9,1.6,0.9,1.6,2],align:['l','center','right','center','right','right']});
-  /* 9 수리개조 + 다음달 */
-  {const s=page('7. 수리·개조 수주  /  8. 다음 달 납기 예정',`수리·개조 ${R.repair.length}건 · ${nextYM(R.ym)} 납기 예정 ${R.nextDue.length}건`);
-   tbl(s,['관리제번','원 금형','고객사','유형','수주일','수주가'],R.repair.slice(0,14).map(g=>[g.base,g.origin,g.cust,g.type,g.odate,F(g.price)]),{x:0.3,y:1.05,w:4.6,colW:[1.0,0.8,0.8,0.45,0.75,0.8],align:['l','l','l','center','center','right']});
-   tbl(s,['관리제번','고객사','품번','납기예정','수주가'],R.nextDue.slice(0,14).map(g=>[g.base,g.cust,g.model,g.due,F(g.price)]),{x:5.1,y:1.05,w:4.6,colW:[1.0,0.9,1.0,0.8,0.9],align:['l','l','l','center','right']});}
+  if(on('s6')){const a=R.byCust.slice(0,8);GTP('6. 고객사별 수주 · 납품 · 매입','',{title:'고객사별 금액',labels:a.map(x=>x.cust),sers:[{n:'수주',c:BL,v:a.map(x=>x.ordAmt)},{n:'납품',c:TL,v:a.map(x=>x.doneAmt)},{n:'매입',c:OR,v:a.map(x=>x.buy)}],pie:{title:'고객사별 수주 비중',items:[...R.byCust].sort((x,y)=>y.ordAmt-x.ordAmt).map(x=>({k:x.cust,v:x.ordAmt})),pal:PB}},
+   ['고객사','수주 건','수주 금액','납품 건','납품 금액','매입 금액'],R.byCust.map(x=>[x.cust,x.ordN,F(x.ordAmt),x.doneN,F(x.doneAmt),F(x.buy)]).concat([['합계',sum(R.byCust,x=>x.ordN),F(R.ordAmt),sum(R.byCust,x=>x.doneN),F(R.doneAmt),F(R.buyTot)]]),{colW:[2.4,0.9,1.6,0.9,1.6,2],align:['l','center','right','center','right','right']})}
+  /* 9 수리개조 · 다음달 */
+  if(on('s7')){const s=page('7. 수리·개조 수주',`수리·개조 ${R.repair.length}건`);
+   tbl(s,['관리제번','원 금형','고객사','유형','수주일','수주가'],R.repair.map(g=>[g.base,g.origin,g.cust,g.type,g.odate,F(g.price)]),{colW:wide([1.1,1.1,1.25,0.6,0.9,1.0]),align:['l','l','l','center','center','right']});}
+  if(on('s8')){const s=page('8. 다음 달 납기 예정',`${nextYM(R.ym)} 납기 예정 ${R.nextDue.length}건`);
+   tbl(s,['관리제번','고객사','품번','납기예정','수주가'],R.nextDue.map(g=>[g.base,g.cust,g.model,g.due,F(g.price)]),{colW:wide([1.2,1.35,1.4,0.95,1.05]),align:['l','l','l','center','right']});}
   /* 부서 월간업무 */
-  {const s=page('10. 가공비 정산 마감 현황','외주가공 · 사내가공 — 마감 전 확정 누락 확인');
+  if(on('s10')){const s=page('10. 가공비 정산 마감 현황','외주가공 · 사내가공 — 마감 전 확정 누락 확인');
    tbl(s,['구분','건수','금액','비고'],[['이달 외주가공 입고',R.close.inN,'',`그중 확정 ${R.close.inConfN}건`],['이달 외주가공 확정(정산)',R.close.confN,F(R.close.confAmt),'입고확정일 기준'],
-     ['입고됐으나 미확정(누적)',R.close.unN,F(R.close.unAmt),R.close.unN?'견적가 기준 — 마감 전 확정 필요':'없음'],['발주 후 미입고',R.close.openN,F(R.close.openAmt),'견적가 기준'],['이달 사내가공 실적',R.close.houseN,F(R.close.houseAmt),`${H(R.close.houseMin)}h`]],
+     ['입고됐으나 미확정(누적)',R.close.unN,F(R.close.unAmt),R.close.unN?'견적가 기준 — 확정 필요':'없음'],['발주 후 미입고',R.close.openN,F(R.close.openAmt),'견적가 기준'],['이달 사내가공 실적',R.close.houseN,F(R.close.houseAmt),`${H(R.close.houseMin)}h`]],
      {x:0.3,y:1.05,w:9.4,colW:[3,1,2,3.4],align:['l','center','right','l']});
    if(R.unconf.length){s.addText('미확정 목록 (오래된 순)',{x:0.3,y:2.75,w:9,h:0.3,fontFace:FONT,fontSize:11,bold:true,color:'8A4F08'});
     tbl(s,['입고일','제번','부품','공정','업체','견적가'],R.unconf.slice(0,40).map(l=>[D(l.receipt_date),l.job_no,l.part_no||'',l.machining_process_name||l.machining_process_code||'',l.vendor_name||'',F(l.quote_price)]),{x:0.3,y:3.1,w:9.4,colW:[1.1,1.6,1.6,1.7,2,1.4],align:['center','l','l','l','l','right']})}}
-  {const s=page('11. 부품제작원가 정산',`정산기준 : 외주 = 입고확정일 · 사내 = 작업일 — 외주 ${F(R.pc.out)} + 사내 ${F(R.pc.inn)} = ${F(R.pc.tot)}원`);
-   s.addText(`사내가공비 · 설비별 (${F(R.eqTot)}원)`,{x:0.3,y:1.0,w:4.6,h:0.3,fontFace:FONT,fontSize:11,bold:true,color:BLUE});
-   if(R.byEq.length)s.addChart(P.ChartType.bar,[{name:'사내가공비',labels:R.byEq.map(x=>x.eq),values:R.byEq.map(x=>x.amt)}],{x:0.3,y:1.3,w:4.6,h:2.0,barDir:'bar',chartColors:[BLUE],showLegend:false,catAxisLabelFontSize:7,valAxisLabelFontSize:6,valAxisLabelFormatCode:'#,##0',showValue:true,dataLabelFontSize:7,dataLabelFormatCode:'#,##0'});
-   tbl(s,['설비','시간(h)','금액','비중'],R.byEq.map(x=>[x.eq,H(x.min),F(x.amt),x.pct+'%']),{x:0.3,y:3.4,w:4.6,colW:[2.0,0.7,1.2,0.7],align:['l','right','right','right']});
-   s.addText(`외주가공비 · 공정별 (${F(R.outTot)}원)`,{x:5.1,y:1.0,w:4.6,h:0.3,fontFace:FONT,fontSize:11,bold:true,color:BLUE});
-   if(R.byOutProc.length)s.addChart(P.ChartType.bar,[{name:'외주가공비',labels:R.byOutProc.map(x=>x.name),values:R.byOutProc.map(x=>x.amt)}],{x:5.1,y:1.3,w:4.6,h:2.0,barDir:'bar',chartColors:[AMB],showLegend:false,catAxisLabelFontSize:7,valAxisLabelFontSize:6,valAxisLabelFormatCode:'#,##0',showValue:true,dataLabelFontSize:7,dataLabelFormatCode:'#,##0'});
-   tbl(s,['공정','건수','금액','비중'],R.byOutProc.map(x=>[x.name,x.n,F(x.amt),x.pct+'%']),{x:5.1,y:3.4,w:4.6,colW:[2.0,0.7,1.2,0.7],align:['l','center','right','right']});}
-  {const s=page('11-2. 품번별 가공비',`외주(소재+외주가공) · 사내 — ${R.byModel.length}개 품번 · ${F(R.pcTot)}원`);
+  if(on('s11')){const s=page('11. 부품제작원가 정산',`정산기준 : 외주 = 입고확정일 · 사내 = 작업일 — 외주 ${F(R.pc.out)} + 사내 ${F(R.pc.inn)} = ${F(R.pc.tot)}원`);
+   half(s,0.3,4.6,`사내가공비 · 설비별 (${F(R.eqTot)}원)`,R.byEq.map(x=>({k:x.eq,v:x.amt})),['설비','시간(h)','금액','비중'],R.byEq.map(x=>[x.eq,H(x.min),F(x.amt),x.pct+'%']),[2.0,0.7,1.2,0.7],['l','right','right','right']);
+   half(s,5.1,4.6,`외주가공비 · 공정별 (${F(R.outTot)}원)`,R.byOutProc.map(x=>({k:x.name,v:x.amt})),['공정','건수','금액','비중'],R.byOutProc.map(x=>[x.name,x.n,F(x.amt),x.pct+'%']),[2.0,0.7,1.2,0.7],['l','center','right','right'])}
+  if(on('s112')){const s=page('11-2. 품번별 가공비',`외주(소재+외주가공) · 사내 — ${R.byModel.length}개 품번 · ${F(R.pcTot)}원`);
    const tp=R.byModel.slice(0,20);
-   if(tp.length)s.addChart(P.ChartType.bar,[{name:'외주가공비',labels:tp.map(x=>x.model),values:tp.map(x=>Math.round(x.out/10000))},{name:'사내가공비',labels:tp.map(x=>x.model),values:tp.map(x=>Math.round(x.inn/10000))}],{x:0.3,y:1.0,w:9.4,h:2.3,barGrouping:'clustered',chartColors:['C0392B','3498DB'],showLegend:true,legendPos:'t',legendFontSize:8,catAxisLabelFontSize:7,catAxisLabelRotate:-45,valAxisLabelFontSize:6,showValue:true,dataLabelFontSize:6,showTitle:true,title:'품번별 가공비 [단위: 만원]',titleFontSize:9});
+   if(tp.length)s.addChart(P.ChartType.bar,[{name:'외주가공비',labels:tp.map(x=>x.model),values:tp.map(x=>Math.round(x.out/10000))},{name:'사내가공비',labels:tp.map(x=>x.model),values:tp.map(x=>Math.round(x.inn/10000))}],{x:0.3,y:1.0,w:9.4,h:2.3,barGrouping:'clustered',chartColors:[BL,OR],showLegend:true,legendPos:'t',legendFontSize:8,catAxisLabelFontSize:7,catAxisLabelRotate:-45,valAxisLabelFontSize:6,showValue:true,dataLabelFontSize:6,showTitle:true,title:'품번별 가공비 [단위: 만원]',titleFontSize:9});
    tbl(s,['품번','고객사','관리제번','외주가공비','사내가공비','합계','비중'],R.byModel.map(x=>[x.model,x.cust,x.jobs,F(x.out),F(x.inn),F(x.tot),x.pct+'%']),{x:0.3,y:3.4,w:9.4,colW:[1.6,1.3,2.0,1.2,1.2,1.3,0.8],align:['l','l','l','right','right','right','right']});}
-  {const s=page(`11-3. ${R.ym.slice(0,4)}년 월별 부품제작원가 추이`,'외주 = 소재+외주가공(입고확정일) · 사내 = 사내가공(작업일) [그래프 단위: 만원]');
-   if(R.trend.length)s.addChart(P.ChartType.line,[{name:'외주',labels:R.trend.map(t=>t.lab),values:R.trend.map(t=>Math.round(t.out/10000))},{name:'사내',labels:R.trend.map(t=>t.lab),values:R.trend.map(t=>Math.round(t.inn/10000))}],{x:0.3,y:1.0,w:9.4,h:2.6,chartColors:['4472C4','ED7D31'],lineSize:2,lineDataSymbolSize:6,showLegend:true,legendPos:'t',legendFontSize:8,legendFontFace:FONT,catAxisLabelFontSize:8,valAxisLabelFontSize:7,valAxisLabelFormatCode:'#,##0'});
+  if(on('s113')){const s=page(`11-3. ${R.ym.slice(0,4)}년 월별 부품제작원가 추이`,'외주 = 소재+외주가공(입고확정일) · 사내 = 사내가공(작업일) [그래프 단위: 만원]');
+   const ti=[{k:'외주',v:sum(R.trend,t=>t.out)},{k:'사내',v:sum(R.trend,t=>t.inn)}],tp=PARTS(ti);pie(s,'외주·사내 비중 (누계)',ti,{x:6.6,y:1.0,w:3.1,h:2.6});
+   if(R.trend.length)s.addChart(P.ChartType.line,[{name:'외주',labels:R.trend.map(t=>t.lab),values:R.trend.map(t=>Math.round(t.out/10000))},{name:'사내',labels:R.trend.map(t=>t.lab),values:R.trend.map(t=>Math.round(t.inn/10000))}],{x:0.3,y:1.0,w:tp.length?6.2:9.4,h:2.6,chartColors:['4472C4','ED7D31'],lineSize:2,lineDataSymbolSize:6,showLegend:true,legendPos:'t',legendFontSize:8,legendFontFace:FONT,catAxisLabelFontSize:8,valAxisLabelFontSize:7,valAxisLabelFormatCode:'#,##0'});
    const cw=Math.min(0.85,(9.4-1.0-1.1)/Math.max(1,R.trend.length));
    tbl(s,['구분',...R.trend.map(t=>t.lab),'누계'],[['외주',...R.trend.map(t=>F(t.out)),F(sum(R.trend,t=>t.out))],['사내',...R.trend.map(t=>F(t.inn)),F(sum(R.trend,t=>t.inn))],['합계',...R.trend.map(t=>F(t.tot)),F(sum(R.trend,t=>t.tot))],['전월 대비',...R.trend.map(t=>t.diff==null?'-':(t.diff>0?'+':'')+F(t.diff)),'']],
      {x:0.3,y:3.75,w:1.0+cw*R.trend.length+1.1,colW:[1.0,...R.trend.map(()=>cw),1.1],align:['center',...R.trend.map(()=>'right'),'right']});}
-  tbl(page('12. 동일부품 단가비교',`이달 확정 ${R.cmp.length}건 — 같은 제번·같은 금형부품의 이전 확정 단가(이전 차수·재발주)와 비교`),['제번','구분','부품','부품명','공정/규격','이달 업체','이달 단가','직전 단가','차이','이력 최저','이력 최고'],
+  if(on('s12')){tbl(page('12. 동일부품 단가비교',`이달 확정 ${R.cmp.length}건 — 같은 제번·같은 금형부품의 이전 확정 단가(이전 차수·재발주)와 비교`),['제번','구분','부품','부품명','공정/규격','이달 업체','이달 단가','직전 단가','차이','이력 최저','이력 최고'],
     R.cmp.slice(0,60).map(x=>[x.job,x.cat,x.part,x.name,x.what,x.ven,F(x.cur),x.last==null?'-':F(x.last),x.diff==null?'첫 발주':(x.diff>0?'+':'')+x.diff+'%',x.min==null?'':F(x.min),x.max==null?'':F(x.max)]),
-    {colW:[1.0,0.6,0.8,0.95,0.85,1.05,0.8,0.8,0.7,0.8,0.85],align:['l','center','l','l','l','l','right','right','right','right','right']});
-  tbl(page('13. 금형유지비용',`양산 금형·수리·개조 — 이달 ${F(R.maintTot)}원 · ${R.maint.length}개 금형`),['관리제번','고객사','품번','구분','재료·구매','외주가공','설계·SET','사내공수','경비','이달 합계','누계'],
-    R.maint.slice(0,60).map(x=>[x.base,x.cust,x.model,x.type,F(x.mat),F(x.out),F(x.dex),F(x.lab),F(x.exp),F(x.tot),F(x.cum)]),{colW:[1.0,0.9,1.0,0.75,0.8,0.8,0.7,0.8,0.65,0.95,1.05],align:['l','l','l','center','right','right','right','right','right','right','right']});
-  tbl(page('14. 신작(PRO·PROTO) 금형 제조원가',`누계 원가 vs 수주가 — 이달 발생 ${F(R.newMonTot)}원`),['관리제번','고객사','품번','상태','재료·구매','외주가공','설계·SET','사내공수','경비','누계 원가','수주가','원가율'],
-    R.newCost.map(x=>[x.base,x.cust,x.model,x.st,F(x.mat),F(x.out),F(x.dex),F(x.lab),F(x.exp),F(x.tot),F(x.price),x.rate==null?'':x.rate+'%']),{colW:[0.95,0.85,0.9,0.65,0.75,0.75,0.7,0.75,0.6,0.85,0.85,0.8],align:['l','l','l','center','right','right','right','right','right','right','right','right']});
-  tbl(page('15. 고객사 금형비 정산','이달 납품 금형비 · 신작 제작비 · 유지·수리비 (제품비는 특이사항에 기입)'),['고객사','납품 금형','금형비(수주가)','판매가','신작 제작비','유지·수리비','이달 발생원가'],
+    {colW:[1.0,0.6,0.8,0.95,0.85,1.05,0.8,0.8,0.7,0.8,0.85],align:['l','center','l','l','l','l','right','right','right','right','right']});}
+  if(on('s13')){const m=R.maint.slice(0,14);GTP('13. 금형유지비용',`양산 금형·수리·개조 — 이달 ${F(R.maintTot)}원 · ${R.maint.length}개 금형`,{title:'금형별 이달 유지비용',labels:m.map(x=>x.base),sers:[{c:BL,v:m.map(x=>x.tot)}],rank:1},['관리제번','고객사','품번','구분','재료·구매','외주가공','설계·SET','사내공수','경비','이달 합계','누계'],
+    R.maint.slice(0,60).map(x=>[x.base,x.cust,x.model,x.type,F(x.mat),F(x.out),F(x.dex),F(x.lab),F(x.exp),F(x.tot),F(x.cum)]),{colW:[1.0,0.9,1.0,0.75,0.8,0.8,0.7,0.8,0.65,0.95,1.05],align:['l','l','l','center','right','right','right','right','right','right','right']})}
+  if(on('s14')){const a=R.newCost.slice(0,10);GTP('14. 신작(PRO·PROTO) 금형 제조원가',`누계 원가 vs 수주가 — 이달 발생 ${F(R.newMonTot)}원`,{title:'금형별 수주가 · 누계 원가',labels:a.map(x=>x.base),sers:[{n:'수주가',c:BL,v:a.map(x=>x.price)},{n:'누계 원가',c:OR,v:a.map(x=>x.tot)}]},['관리제번','고객사','품번','상태','재료·구매','외주가공','설계·SET','사내공수','경비','누계 원가','수주가','원가율'],
+    R.newCost.map(x=>[x.base,x.cust,x.model,x.st,F(x.mat),F(x.out),F(x.dex),F(x.lab),F(x.exp),F(x.tot),F(x.price),x.rate==null?'':x.rate+'%']),{colW:[0.95,0.85,0.9,0.65,0.75,0.75,0.7,0.75,0.6,0.85,0.85,0.8],align:['l','l','l','center','right','right','right','right','right','right','right','right']})}
+  if(on('s15')){const a=R.custSettle.slice(0,8);GTP('15. 고객사 금형비 정산','이달 납품 금형비 · 신작 제작비 · 유지·수리비 (제품비는 특이사항에 기입)',{title:'고객사별 금형비 · 발생원가',labels:a.map(x=>x.cust),sers:[{n:'금형비(수주가)',c:BL,v:a.map(x=>x.mold)},{n:'이달 발생원가',c:OR,v:a.map(x=>x.cost)}]},['고객사','납품 금형','금형비','판매가','신작 제작비','유지·수리비','발생원가'],
     R.custSettle.map(x=>[x.cust,x.doneN,F(x.mold),F(x.sale),F(x.newC),F(x.maint),F(x.cost)]).concat(R.custSettle.length?[['합계',sum(R.custSettle,x=>x.doneN),F(sum(R.custSettle,x=>x.mold)),F(sum(R.custSettle,x=>x.sale)),F(sum(R.custSettle,x=>x.newC)),F(sum(R.custSettle,x=>x.maint)),F(sum(R.custSettle,x=>x.cost))]]:[]),
-    {colW:[2.0,0.9,1.3,1.2,1.3,1.3,1.4],align:['l','center','right','right','right','right','right']});
+    {colW:[2.0,0.9,1.3,1.2,1.3,1.3,1.4],align:['l','center','right','right','right','right','right']})}
   /* 10 특이사항 */
-  {const s=page('16. 특이사항 · 다음 달 계획');const lines=String(window.__memo||'').split('\n').map(x=>x.trim()).filter(Boolean);
+  if(on('s16')&&(!ckEmpty.checked||String(window.__memo||'').trim())){const s=page('16. 특이사항 · 다음 달 계획');const lines=String(window.__memo||'').split('\n').map(x=>x.trim()).filter(Boolean);
    if(lines.length)s.addText(lines.map(t=>({text:t,options:{bullet:true,breakLine:true}})),{x:0.4,y:1.0,w:9.2,h:4.2,fontFace:FONT,fontSize:13,color:'344758',valign:'top',paraSpaceAfter:6});
    else s.addText('(특이사항 없음 — 화면 아래 칸에 적으면 여기에 들어갑니다)',{x:0.4,y:1.0,w:9.2,h:0.5,fontFace:FONT,fontSize:12,color:GRAY});}
   const fn=`${COMPANY}_금형월간보고서_${R.ym}${R.cu?'_'+R.cu:''}${R.bq?'_'+R.bq:''}.pptx`;
